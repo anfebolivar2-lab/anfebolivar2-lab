@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>¿La transferencia es real? | Tienda María</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Inter:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#fbfbfc; --ink:#1b1b1f; --muted:#6c6c75; --line:#e2e2e7; --tint:#f1e7ee;
+  --accent:#7a2f57; --on-accent:#ffffff; --on-tint:#5e2244;
+  --display:"Jost",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141416; --ink:#ececf0; --muted:#9b9ba5; --line:#2d2d33; --tint:#2c2029;
+  --accent:#d98fbb; --on-accent:#1d0f17; --on-tint:#f0c9de; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141416; --ink:#ececf0; --muted:#9b9ba5; --line:#2d2d33; --tint:#2c2029;
+  --accent:#d98fbb; --on-accent:#1d0f17; --on-tint:#f0c9de; color-scheme:dark}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); }
+.shell { width: min(720px, 100% - 32px); margin-inline: auto; }
+.top { padding-block: 16px; border-bottom: 1px solid var(--line); }
+a { color: var(--accent); text-underline-offset: .2em; }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html { scroll-padding-top: 10rem; }
+main { padding-block: 32px 48px; }
+h1, h2 { margin: 0; font-family: var(--display); line-height: 1.15; }
+h1 { margin-bottom: 16px; font-size: clamp(36px, 6vw, 60px); font-weight: 300; }
+h2 { font-size: 28px; font-weight: 400; }
+section { margin-top: 32px; }
+.notice { margin: 0; padding: 12px 16px; background: var(--tint); color: var(--on-tint); font-weight: 500; }
+.sticky { position: sticky; top: 0; z-index: 1; }
+.steps { margin-top: 12px; border-top: 1px solid var(--line); }
+.steps label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.steps input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+#delivery { font-weight: 500; }
+.picker { display: block; margin-block: 16px 6px; }
+#image { width: 100%; min-height: 44px; font: inherit; }
+#image::file-selector-button { min-height: 44px; margin-right: 8px; font: inherit; }
+#preview { display: block; max-width: 100%; max-height: 320px; margin-top: 12px; border: 1px solid var(--line); }
+#preview[hidden] { display: none; }
+button { min-height: 44px; margin-top: 16px; border: 1px solid transparent; border-radius: 99px; padding: 8px 20px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 500; cursor: pointer; }
+button:disabled { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; }
+.note { margin: 8px 0; color: var(--muted); }
+#result { margin: 16px 0 0; padding: 16px; color: #242429; background: #eeedf0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#result.suspicious { background: #f9e2e3; color: #651b23; }
+#result.caution { background: #fff0cf; color: #573900; }
+</style>
+</head>
+<body class="shell">
+  <header class="top"><a class="back" href="index.html">Volver a la tienda</a></header>
+  <main>
+    <h1>¿La transferencia es real?</h1>
+    <p class="notice sticky" id="notice">Una captura no confirma un pago. Antes de entregar el producto, mira que el dinero ya esté en tu cuenta (app del banco, Nequi o Bold).</p>
+
+    <section aria-labelledby="steps-title">
+      <h2 id="steps-title">Lista de pasos</h2>
+      <div class="steps" id="steps">
+        <label><input type="checkbox" autocomplete="off"> Abrí mi app del banco, Nequi o Bold y el dinero ya aparece en mi cuenta.</label>
+        <label><input type="checkbox" autocomplete="off"> El monto es exactamente el que pedí.</label>
+        <label><input type="checkbox" autocomplete="off"> La fecha y la hora son de hoy y de hace pocos minutos.</label>
+        <label><input type="checkbox" autocomplete="off"> La referencia o el número de aprobación aparece en mi app (no solo en la captura).</label>
+        <label><input type="checkbox" autocomplete="off"> El nombre y los últimos dígitos de quien paga coinciden con quien tengo enfrente.</label>
+        <label><input type="checkbox" autocomplete="off"> No acepté una captura, un video ni un «ya te pago ahorita» como prueba.</label>
+      </div>
+      <p id="delivery" role="status">Aún no entregues</p>
+    </section>
+
+    <section aria-labelledby="review-title">
+      <h2 id="review-title">Revisar una captura con IA</h2>
+      <label for="image" class="picker">Elige una imagen o toma una foto</label>
+      <input type="file" id="image" accept="image/*">
+      <img id="preview" alt="Vista previa de la captura elegida" hidden>
+      <p id="setup" hidden><a href="index.html">Activa el asistente en la tienda: Ajustes → Asistente con IA</a></p>
+      <button id="review" type="button" aria-describedby="privacy" disabled>Revisar captura</button>
+      <p id="privacy" class="note">La imagen se envía a Google (Gemini) para analizarla. No subas capturas con datos que no quieras compartir.</p>
+      <p id="error" role="alert" hidden></p>
+      <div role="status">
+        <p id="result" hidden></p>
+        <p class="notice" id="result-notice" hidden></p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const steps = document.getElementById("steps");
+    const boxes = Array.from(steps.querySelectorAll("input"));
+    const delivery = document.getElementById("delivery");
+    const input = document.getElementById("image");
+    const preview = document.getElementById("preview");
+    const review = document.getElementById("review");
+    const error = document.getElementById("error");
+    const result = document.getElementById("result");
+    const resultNotice = document.getElementById("result-notice");
+    resultNotice.textContent = document.getElementById("notice").textContent;
+
+    function updateDelivery() {
+      delivery.textContent = boxes.every(box => box.checked) ? "Listo, puedes entregar" : "Aún no entregues";
+    }
+
+    steps.addEventListener("change", updateDelivery);
+    updateDelivery();
+
+    function readCode() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("altiplano_pos_v2"));
+        const code = saved?.settings?.aiCode;
+        return typeof code === "string" && code.trim() ? code : "";
+      } catch {
+        return "";
+      }
+    }
+
+    const code = readCode();
+    document.getElementById("setup").hidden = Boolean(code);
+    const failures = {
+      401: "El código del asistente no coincide",
+      429: "Demasiadas consultas, espera un minuto",
+      503: "El asistente aún no está activado en el servidor"
+    };
+    const genericError = "No se pudo revisar. Intenta de nuevo";
+    let previewUrl = "";
+
+    function clearFeedback() {
+      error.hidden = true;
+      result.hidden = true;
+      resultNotice.hidden = true;
+    }
+
+    function showError(message) {
+      error.textContent = message;
+      error.hidden = false;
+    }
+
+    input.addEventListener("change", () => {
+      clearFeedback();
+      review.disabled = true;
+      preview.hidden = true;
+      preview.removeAttribute("src");
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = input.files.length ? URL.createObjectURL(input.files[0]) : "";
+      if (previewUrl) preview.src = previewUrl;
+    });
+
+    preview.addEventListener("load", () => {
+      preview.hidden = false;
+      review.disabled = !code;
+    });
+    preview.addEventListener("error", () => {
+      if (previewUrl) showError(genericError);
+    });
+
+    function jpegData() {
+      const scale = Math.min(1, 1600 / Math.max(preview.naturalWidth, preview.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(preview.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(preview.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(preview, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+    }
+
+    review.addEventListener("click", async () => {
+      clearFeedback();
+      review.disabled = true;
+      input.disabled = true;
+      review.textContent = "Revisando…";
+      try {
+        const response = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code, mode: "comprobante", question: "Revisa este comprobante de transferencia.",
+            image: { mediaType: "image/jpeg", data: jpegData() }, context: {}
+          })
+        });
+        if (!response.ok) {
+          showError(failures[response.status] || genericError);
+          return;
+        }
+        const { answer } = await response.json();
+        result.className = answer.startsWith("SOSPECHOSO") ? "suspicious"
+          : answer.startsWith("SIN SEÑALES RARAS") ? "caution" : "";
+        result.textContent = answer;
+        result.hidden = false;
+        resultNotice.hidden = false;
+      } catch {
+        showError(genericError);
+      } finally {
+        input.disabled = false;
+        review.disabled = false;
+        review.textContent = "Revisar captura";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -142,7 +142,11 @@ module.exports = async function handler(req, res) {
   if (!code || !st.ok()) return res.status(503).json({ error: "sin_configurar" });
   const ip = String((req.headers && req.headers["x-forwarded-for"]) || "").split(",")[0].trim() || "local";
   if (limited(ip)) return res.status(429).json({ error: "limite" });
-  if (!same(req.headers["x-sync-code"], code)) return res.status(401).json({ error: "codigo" });
+  // SYNC_OPEN=1 (opcional): la app se conecta sola con el código "AUTO", sin que nadie lo escriba.
+  // Quitar esa variable en Vercel vuelve a exigir el código de la tienda.
+  const sent = req.headers["x-sync-code"];
+  const openOk = process.env.SYNC_OPEN === "1" && String(sent || "") === "AUTO";
+  if (!openOk && !same(sent, code)) return res.status(401).json({ error: "codigo" });
 
   try {
     if (req.method === "GET") {

@@ -235,7 +235,7 @@ tr:last-child td{border-bottom:0}
 .chatopts{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:end}
 @media (max-width:700px){.chatopts{grid-template-columns:1fr}}
 .th.nof{aspect-ratio:5/3}.pname .th.nof,.line .th.nof{aspect-ratio:1}
-@media (max-width:1000px){.pos{grid-template-columns:1fr}.dash{grid-template-columns:1fr}.dfil{position:static;flex-direction:row;flex-wrap:wrap}.dfil>div{flex:1;min-width:150px}}
+@media (max-width:1000px){.pos #cart{order:-1}#cart.empty details.more,#cart.empty .seg,#cart.empty #cashbox,#cart.empty #mixbox,#cart.empty #acctbox{display:none}.pos{grid-template-columns:1fr}.dash{grid-template-columns:1fr}.dfil{position:static;flex-direction:row;flex-wrap:wrap}.dfil>div{flex:1;min-width:150px}}
 @media (max-width:900px){
   .app{grid-template-columns:1fr}
   .sb{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:40;transform:translateX(-100%);transition:transform .2s}
@@ -760,6 +760,7 @@ function drawPOS(){var c=["Todos"].concat(cats());if(c.indexOf(cat)<0)cat="Todos
  $("pills").innerHTML=c.map(function(k){return '<button class="pl" data-c="'+esc(k)+'" aria-pressed="'+(k===cat)+'">'+esc(k)+'</button>'}).join("");
  var q=norm($("q").value.trim());
  var l=S.items.filter(function(x){return (cat==="Todos"||x.c===cat)&&(!q||norm(x.n+" "+x.c+" "+(x.cd||"")).indexOf(q)>=0)});
+ l=l.map(function(x,i){return [x,i]}).sort(function(a,b){return (a[0].stock>0?0:1)-(b[0].stock>0?0:1)||a[1]-b[1]}).map(function(r){return r[0]}); /* con unidades primero, agotados al final */
  $("pgrid").innerHTML=l.length?l.map(function(x){var left=x.stock-inCart(x.id),off=x.stock<=0||left<=0,of=offer(x);
   return '<button class="pc" data-id="'+x.id+'"'+(off?' disabled':'')+'>'+thumb(x)+'<b>'+esc(x.n)+'</b><small>'+esc(x.c)+'</small><span class="pr">'+cop(x.p)+'</span>'+(of?'<span class="of">'+esc(of)+'</span>':'')+
    '<span class="qd'+(x.stock<=0?' low':x.stock<=x.al?' low':'')+'">'+(x.stock<=0?'Agotado':'Quedan '+x.stock)+'</span></button>'}).join(""):'<p class="empty" style="grid-column:1/-1">No hay productos con ese filtro.</p>';
@@ -779,6 +780,7 @@ function payInfo(t){var tot=t.total;
  if(C<need)return {ok:false,msg:"Falta "+cop(need-C)+" en efectivo.",cls:"bad"};
  return {ok:true,msg:"Efectivo "+cop(need)+(C>need?" · Devuelta "+cop(C-need):""),cls:"ok"}}
 function drawCartPanel(){cart=cart.filter(function(c){return find(c.id)});
+ $("cart").classList.toggle("empty",!cart.length);
  $("clines").innerHTML=cart.length?cart.map(function(c){var x=find(c.id);return '<div class="cline"><div><b>'+esc(x.n)+'</b><small>'+cop(x.p)+'</small></div><div class="stepper"><button data-m="'+x.id+'" aria-label="Quitar uno">−</button><span>'+c.q+'</span><button data-p="'+x.id+'" aria-label="Agregar uno">+</button></div><span class="mono" style="font-weight:700">'+cop(lt(x,c.q))+'</span><button class="xbtn" data-cx="'+x.id+'" aria-label="Quitar de la venta" title="Quitar de la venta">✕</button></div>'}).join(""):'<p class="empty">Toca un producto para agregarlo a la venta.</p>';
  var t=totals();$("csum").innerHTML=t.disc?'<div><span>Subtotal</span><span class="mono">'+cop(t.sub)+'</span></div><div><span>Descuento</span><span class="mono">−'+cop(t.disc)+'</span></div>':"";
  $("ctotal").textContent=cop(t.total);
@@ -870,8 +872,31 @@ function rmModal(id){var x=find(id);modal('<div class="mh"><h3>Eliminar producto
 function csv(rows){return "﻿"+rows.map(function(r){return r.map(function(c){c=String(c==null?"":c);return /[",\n;]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(";")}).join("\r\n")}
 function download(name,text){try{var b=new Blob([text],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}catch(e){toast("Tu navegador no permitió la descarga.")}}
 $("xls").onclick=function(){download("inventario.csv",csv([["Producto","Categoría","Precio venta","Costo","Stock","Valor a costo","Valor a precio de venta","Avisar con"]].concat(S.items.map(function(x){return [x.n,x.c,x.p,x.k,x.stock,x.k*x.stock,x.p*x.stock,x.al]}))))};
+function orderRows(l){return l.map(function(x){return [x.n,x.stock,Math.max(x.al*3-x.stock,1)]})}
+function shareFile(blob,name,title){var f=null;try{f=new File([blob],name,{type:blob.type})}catch(e){}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){navigator.share({files:[f],title:title}).catch(function(e){if(e&&e.name!=="AbortError")saveBlob(blob,name)});return}
+ saveBlob(blob,name);toast("Se guardó "+name+". Ábrelo y envíalo por WhatsApp.")}
+function saveBlob(blob,name){try{var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}catch(e){toast("Tu navegador no permitió la descarga.")}}
+function orderImage(l){var rows=orderRows(l);if(!rows.length){toast("No hay productos por pedir.");return}
+ var W=900,rh=46,H=190+rows.length*rh+60,cv=document.createElement("canvas");cv.width=W;cv.height=H;var g=cv.getContext("2d");
+ g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle="#f6e9e5";g.fillRect(0,0,W,110);
+ g.fillStyle="#5e2244";g.font="bold 34px sans-serif";g.fillText(S.settings.store,36,52);g.font="22px sans-serif";g.fillStyle="#7a2f57";g.fillText("Pedido de mercancía",36,88);
+ g.fillStyle="#555";g.font="20px sans-serif";g.textAlign="right";g.fillText(fmtDT(Date.now()),W-36,88);g.textAlign="left";
+ var y=150;g.fillStyle="#7a2f57";g.fillRect(24,y-30,W-48,40);g.fillStyle="#fff";g.font="bold 20px sans-serif";g.fillText("Producto",40,y-2);g.textAlign="right";g.fillText("Quedan",W-190,y-2);g.fillText("Pedir",W-40,y-2);g.textAlign="left";y+=44;
+ rows.forEach(function(r,i){if(i%2===0){g.fillStyle="#faf3f0";g.fillRect(24,y-30,W-48,rh)}g.fillStyle="#1b1b1f";g.font="22px sans-serif";var n=String(r[0]);while(g.measureText(n).width>W-330&&n.length>4)n=n.slice(0,-2);if(n!==String(r[0]))n+="…";g.fillText(n,40,y);g.textAlign="right";g.fillText(String(r[1]),W-190,y);g.font="bold 22px sans-serif";g.fillText(String(r[2]),W-40,y);g.textAlign="left";y+=rh});
+ g.fillStyle="#777";g.font="18px sans-serif";g.fillText("Se sugiere pedir hasta tres veces el aviso de stock de cada producto.",36,H-24);
+ cv.toBlob(function(b){if(!b){toast("No se pudo crear la imagen.");return}shareFile(b,"pedido-"+new Date().toISOString().slice(0,10)+".png","Pedido de mercancía")},"image/png")}
+async function orderPdf(l){var rows=orderRows(l);if(!rows.length){toast("No hay productos por pedir.");return}
+ try{toast("Preparando el PDF...");await loadLib(LIBS.pdf);await loadLib(LIBS.tbl);var J=window.jspdf.jsPDF,doc=new J({unit:"pt",format:"a4",compress:true}),W=595,M=40;
+  doc.setFillColor(246,233,229);doc.rect(0,0,W,86,"F");doc.setTextColor(94,34,68);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(pt(S.settings.store),M,40);
+  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(120,100,60);doc.text("Pedido de mercancia",M,60);doc.text(pt(fmtDT(Date.now())),W-M,60,{align:"right"});
+  doc.autoTable({startY:104,margin:{left:M,right:M},head:[["Producto","Quedan","Pedir"]],body:rows.map(function(r){return [pt(r[0]),String(r[1]),String(r[2])]}),headStyles:{fillColor:[122,47,87]},columnStyles:{1:{halign:"right",cellWidth:70},2:{halign:"right",cellWidth:70,fontStyle:"bold"}},styles:{fontSize:10}});
+  doc.setFontSize(9);doc.setTextColor(120,120,120);doc.text("Se sugiere pedir hasta tres veces el aviso de stock de cada producto.",M,doc.lastAutoTable.finalY+20);
+  shareFile(doc.output("blob"),"pedido-"+new Date().toISOString().slice(0,10)+".pdf","Pedido de mercancía")}
+ catch(e){toast("No se pudo crear el PDF. Revisa tu internet e intenta de nuevo.")}}
 function orderModal(){var l=lowItems(),txt=S.settings.store+" — pedido de mercancía\n"+l.map(function(x){var need=Math.max(x.al*3-x.stock,1);return "• "+x.n+" — quedan "+x.stock+", pedir "+need}).join("\n");
- modal('<div class="mh"><h3>Lista de pedido al proveedor</h3><button class="x" data-close aria-label="Cerrar">×</button></div><textarea id="o-t" rows="'+Math.min(10,l.length+2)+'" readonly>'+esc(txt)+'</textarea><p class="hint" style="margin:0">Sugerimos pedir hasta tres veces el aviso de stock de cada producto.</p><div class="grid2"><button class="btn" id="o-c">Copiar</button><a class="btn wa" target="_blank" rel="noopener" href="'+waLink(txt,"")+'">WhatsApp</a></div>');
+ modal('<div class="mh"><h3>Lista de pedido al proveedor</h3><button class="x" data-close aria-label="Cerrar">×</button></div><textarea id="o-t" rows="'+Math.min(10,l.length+2)+'" readonly>'+esc(txt)+'</textarea><p class="hint" style="margin:0">Sugerimos pedir hasta tres veces el aviso de stock de cada producto.</p><div class="grid2"><button class="btn" id="o-c">Copiar</button><a class="btn wa" target="_blank" rel="noopener" href="'+waLink(txt,"")+'">WhatsApp (texto)</a></div><div class="grid2"><button class="btn" id="o-i" type="button">Enviar como imagen</button><button class="btn" id="o-p" type="button">Enviar como PDF</button></div>');
+ $("o-i").onclick=function(){orderImage(l)};$("o-p").onclick=function(){orderPdf(l)};
  $("o-c").onclick=function(){var t=$("o-t");t.select();var ok=false;try{ok=navigator.clipboard&&navigator.clipboard.writeText(txt);if(ok&&ok.then)ok.then(function(){toast("Lista copiada.")},function(){document.execCommand("copy");toast("Lista copiada.")});else{document.execCommand("copy");toast("Lista copiada.")}}catch(e){try{document.execCommand("copy");toast("Lista copiada.")}catch(_){}}}}
 /* ---------- caja ---------- */
 function sum(from,to){var t=0,n=0;S.sales.forEach(function(s){if(!s.void&&s.ts>=from&&(!to||s.ts<to)){t+=s.total;n++}});return {t:t,n:n}}
@@ -1562,7 +1587,7 @@ $("cat-q").oninput=function(){CATQ=this.value;drawCatalog()};
 $("cat-chips").onclick=function(e){var b=e.target.closest("[data-cc]");if(b){CATC=b.getAttribute("data-cc");drawCatalog()}};
 
 /* ---------- menú: actualizaciones, APK y versión ---------- */
-var APP_VER="2a5abd46";
+var APP_VER="bb0f590a";
 (function(){var web=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);if($("appver"))$("appver").textContent="Versión "+APP_VER;if($("apk-menu")&&!web)$("apk-menu").hidden=true;
  if($("apk-menu"))$("apk-menu").addEventListener("click",function(){setTimeout(closeMenu,200)});
  $("up-check").onclick=async function(){closeMenu();toast("Buscando actualizaciones...");

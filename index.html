@@ -135,6 +135,7 @@ details.more label{margin-top:8px}
 .seg button{background:none;border:0;border-radius:99px;padding:7px;font-weight:500;font-size:13px;color:var(--muted)}
 .seg button.on{background:var(--acc);color:var(--on-acc)}
 .chg{font-weight:500;margin:8px 0 10px;min-height:1.4em;font-family:var(--display);font-size:16px}
+.bills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bills button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 12px;font:inherit;font-size:13px}.chg.big{font-size:26px;font-weight:700;background:var(--acc-soft);border-radius:12px;padding:10px 14px;text-align:center}
 .chg.ok{color:var(--green)}.chg.bad{color:var(--red)}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .srow:first-child{border-top:0}
@@ -528,7 +529,7 @@ html.mw900 .sbf .who{display:none}
               <label>Teléfono (para enviar el recibo)<input id="ct" type="tel" inputmode="tel" placeholder="3001234567"></label>
             </details>
             <div class="seg" id="seg"><button data-pay="Efectivo" class="on">Efectivo</button><button data-pay="Transferencia">Transferencia</button><button data-pay="Mixto">Mixto</button></div>
-            <div id="cashbox"><label>¿Con cuánto paga?<input id="recv" type="text" inputmode="numeric" data-money="1" min="0" inputmode="numeric" placeholder="Ej. 10.000"></label><div class="chg" id="chg"></div></div>
+            <div id="cashbox"><label>¿Con cuánto paga?<input id="recv" type="text" inputmode="numeric" data-money="1" min="0" inputmode="numeric" placeholder="Ej. 10.000"></label><div class="bills" id="bills"><button type="button" data-b="x">Exacto</button><button type="button" data-b="2000">$2.000</button><button type="button" data-b="5000">$5.000</button><button type="button" data-b="10000">$10.000</button><button type="button" data-b="20000">$20.000</button><button type="button" data-b="50000">$50.000</button><button type="button" data-b="100000">$100.000</button></div><div class="chg" id="chg"></div></div>
             <div id="mixbox" hidden><label>Paga por transferencia<input id="mt" type="text" inputmode="numeric" data-money="1" min="0" inputmode="numeric" placeholder="Ej. 8.000"></label><label style="margin-top:8px">Paga en efectivo<input id="mc" type="text" inputmode="numeric" data-money="1" min="0" inputmode="numeric" placeholder="Ej. 7000"></label><div class="chg" id="chg2"></div></div>
             <div id="acctbox" hidden><label>¿A cuál cuenta?<select id="acct"><option>Nequi</option><option>Daviplata</option><option>Bancolombia</option><option>BBVA</option><option>Otro banco</option></select></label><div class="chg"></div></div>
             <button class="btn acc big" id="charge" disabled>Cobrar venta</button>
@@ -768,7 +769,7 @@ function totals(){var sub=0;cart.forEach(function(c){var x=find(c.id);if(x)sub+=
  if(cur&&!rolePerm("disc")){var mx=Math.round(sub*S.settings.maxd/100);if(d>mx){d=mx;msg="Tu descuento máximo es "+S.settings.maxd+"% ("+cop(mx)+")."}}
  $("dmsg").textContent=msg;return {sub:sub,disc:d,total:sub-d}}
 function payInfo(t){var tot=t.total;
- if(pay==="Efectivo"){var r=nm("recv");if(!cart.length||!r)return {ok:true,msg:"",cls:""};return r>=tot?{ok:true,msg:"Devuelta "+cop(r-tot),cls:"ok"}:{ok:false,msg:"Falta "+cop(tot-r),cls:"bad"}}
+ if(pay==="Efectivo"){var r=nm("recv");if(!cart.length||!r)return {ok:true,msg:"",cls:""};return r>=tot?{ok:true,msg:r===tot?"Pago exacto: no hay que devolver":"Devolver "+cop(r-tot),cls:r===tot?"ok":"ok big"}:{ok:false,msg:"Falta "+cop(tot-r),cls:"bad"}}
  if(pay==="Transferencia")return {ok:true,msg:"",cls:""};
  if(!cart.length)return {ok:true,msg:"",cls:""};
  var T=nm("mt"),C=nm("mc"),need=Math.max(tot-T,0);
@@ -797,6 +798,7 @@ $("clines").onclick=function(e){var m=e.target.getAttribute("data-m"),p=e.target
 $("clear").onclick=function(){cart=[];$("recv").value="";drawPOS()};
 $("seg").onclick=function(e){var p=e.target.getAttribute("data-pay");if(!p)return;pay=p;Array.prototype.forEach.call($("seg").children,function(b){b.classList.toggle("on",b.getAttribute("data-pay")===p)});$("cashbox").hidden=p!=="Efectivo";$("mixbox").hidden=p!=="Mixto";$("acctbox").hidden=p==="Efectivo";drawCartPanel()};
 ["recv","dv","mt","mc"].forEach(function(i){$(i).oninput=drawCartPanel});$("dtp").onchange=drawCartPanel;
+$("bills").onclick=function(e){var b=e.target.closest("button[data-b]");if(!b||!cart.length)return;var v=b.getAttribute("data-b")==="x"?totals().total:+b.getAttribute("data-b");$("recv").value=String(v);$("recv").dispatchEvent(new Event("input",{bubbles:true}));drawCartPanel()};
 $("charge").onclick=function(){if(!cart.length)return;var t=totals(),pi=payInfo(t);if(!pi.ok){toast(pi.msg||"Revisa el pago.");return}
  for(var i=0;i<cart.length;i++){var xx=find(cart[i].id);if(cart[i].q>xx.stock){toast("Solo quedan "+xx.stock+" de "+xx.n+".");return}}
  var cash=0,tr=0,recv=0,change=0;

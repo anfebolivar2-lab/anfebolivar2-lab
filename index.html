@@ -1562,7 +1562,7 @@ $("cat-q").oninput=function(){CATQ=this.value;drawCatalog()};
 $("cat-chips").onclick=function(e){var b=e.target.closest("[data-cc]");if(b){CATC=b.getAttribute("data-cc");drawCatalog()}};
 
 /* ---------- menú: actualizaciones, APK y versión ---------- */
-var APP_VER="1f8908fc";
+var APP_VER="2a5abd46";
 (function(){var web=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);if($("appver"))$("appver").textContent="Versión "+APP_VER;if($("apk-menu")&&!web)$("apk-menu").hidden=true;
  if($("apk-menu"))$("apk-menu").addEventListener("click",function(){setTimeout(closeMenu,200)});
  $("up-check").onclick=async function(){closeMenu();toast("Buscando actualizaciones...");
@@ -1686,7 +1686,7 @@ document.addEventListener("click",function(e){var id=e.target.id;
  else if(id==="cl-off"){var b=e.target;if(b.getAttribute("data-sure")){SY.on=false;SY.code="";SY.rev="";SY.h=null;SY.dirty=false;try{localStorage.removeItem(SK)}catch(x){}try{document.cookie="tm_sync=; max-age=0; path=/"}catch(x){}syBadge();drawAjustes();toast("Este celular ya no está conectado a la nube.")}else{b.setAttribute("data-sure","1");b.textContent="¿Seguro? Toca otra vez"}}});
 function cloudCard(){return '<div class="card"><div class="ch"><h2>Nube (misma información en todos los celulares)</h2></div>'+(SY.on?'<p style="margin:0 0 10px"><b>Este celular está conectado.</b> '+(SY.err?esc(SY.err):SY.dirty?'Guardando cambios...':'Todo guardado en la nube.')+(SY.last?' Última revisión: '+fmtT(SY.last)+'.':'')+'</p><div class="tools"><button class="btn sm" id="cl-sync" type="button">Sincronizar ahora</button><button class="btn sm" id="cl-link" type="button">Copiar enlace para conectar otro celular</button><button class="btn red sm" id="cl-off" type="button">Desconectar este celular</button></div>':'<p style="margin:0 0 10px">Este celular <b>no está conectado</b>. Conéctalo para ver y guardar la misma información que en tus otros celulares.</p><button class="btn acc sm" id="cloud-open" type="button">Conectar con la nube</button>')+'</div>'}
 syBadge();if(SY.on)setTimeout(syPull,1500);
-/* conexión automática (solo si el administrador activó SYNC_OPEN en Vercel): al entrar con tu PIN, el celular se conecta solo */
+/* conexión automática (solo si el administrador activó SYNC_OPEN en Vercel): al abrir la página o la app, el celular se conecta solo */
 var _ac=false;
 function autoCloud(){if(SY.on||_ac||!/^https?:$/.test(location.protocol)||/claude/i.test(location.hostname))return;_ac=true;SY.code="AUTO";SY.rev="";
  syFetch("GET").then(function(r){if(r.status!==200){SY.code="";return null}return r.json()}).then(function(j){if(!j)return;
@@ -1695,6 +1695,7 @@ function autoCloud(){if(SY.on||_ac||!/^https?:$/.test(location.protocol)||/claud
   else if(fresh){SY.on=true;syApply(j.data,j.rev);if(cur)render()}
   else cloudChoose(j)}).catch(function(){SY.code=""})}
 var _start2=start;start=function(){_start2();autoCloud()};
+setTimeout(autoCloud,1200);/* también al abrir la página, sin esperar el PIN */
 
 var _hm=/^#nube=([A-Za-z0-9-]+)/.exec(location.hash||"");if(_hm){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}if(!SY.on)setTimeout(function(){cloudModal();$("cl-code").value=_hm[1]},500)}
 

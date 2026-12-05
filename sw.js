@@ -1,5 +1,5 @@
-// Tienda María: se guarda la app para abrirla rápido y sin internet. Versión: bb2ee4c39d
-var V="tm-bb2ee4c39d";
+// Tienda María: se guarda la app para abrirla rápido y sin internet. Versión: 83b6b02e4c
+var V="tm-83b6b02e4c";
 var SHELL=["/","/manifest.webmanifest","/icon-192.png","/icon-512.png","/favicon-32.png"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(SHELL)}))});
 self.addEventListener("message",function(e){if(e.data==="SKIP_WAITING")self.skipWaiting()});

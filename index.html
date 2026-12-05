@@ -1558,7 +1558,7 @@ $("cat-q").oninput=function(){CATQ=this.value;drawCatalog()};
 $("cat-chips").onclick=function(e){var b=e.target.closest("[data-cc]");if(b){CATC=b.getAttribute("data-cc");drawCatalog()}};
 
 /* ---------- menú: actualizaciones, APK y versión ---------- */
-var APP_VER="2ff81c3e";
+var APP_VER="269301c7";
 (function(){var web=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);if($("appver"))$("appver").textContent="Versión "+APP_VER;if($("apk-menu")&&!web)$("apk-menu").hidden=true;
  if($("apk-menu"))$("apk-menu").addEventListener("click",function(){setTimeout(closeMenu,200)});
  $("up-check").onclick=async function(){closeMenu();toast("Buscando actualizaciones...");
@@ -1611,8 +1611,9 @@ lowCheck(true);
 
 /* ---------- nube: la misma información en todos los celulares ---------- */
 var SK="altiplano_sync_v1",SY={code:"",rev:"",h:null,on:false,busy:false,again:false,dirty:false,err:"",last:0},SYT=null;
-function syLoad(){try{var o=JSON.parse(localStorage.getItem(SK)||"null");if(o&&o.code){SY.code=o.code;SY.rev=o.rev||"";SY.h=o.h||null;SY.dirty=!!o.dirty;SY.on=true}}catch(e){}}
-function syStore(){try{localStorage.setItem(SK,JSON.stringify({code:SY.code,rev:SY.rev,h:SY.h,dirty:SY.dirty}))}catch(e){}}
+function syCk(){var m=/(?:^|; )tm_sync=([^;]*)/.exec(document.cookie);return m?decodeURIComponent(m[1]):null}
+function syLoad(){try{var o=JSON.parse(localStorage.getItem(SK)||"null");if(!o){o=JSON.parse(syCk()||"null");if(o&&o.code)try{localStorage.setItem(SK,JSON.stringify(o))}catch(_){}}if(o&&o.code){SY.code=o.code;SY.rev=o.rev||"";SY.h=o.h||null;SY.dirty=!!o.dirty;SY.on=true}}catch(e){}}
+function syStore(){try{localStorage.setItem(SK,JSON.stringify({code:SY.code,rev:SY.rev,h:SY.h,dirty:SY.dirty}))}catch(e){}try{document.cookie="tm_sync="+encodeURIComponent(JSON.stringify({code:SY.code,rev:"",h:null,dirty:false}))+"; max-age=34560000; path=/; samesite=lax; secure"}catch(e){}try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 function hsec(x){var s=JSON.stringify(x==null?null:x),h=5381,i;for(i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h}
 function setNoTheme(s){var o=Object.assign({},s||{});delete o.theme;return o}
 function hashes(d){return {items:hsec(d.items),users:hsec(d.users),roles:hsec(d.roles),shifts:hsec(d.shifts),settings:hsec(setNoTheme(d.settings))}}
@@ -1678,7 +1679,7 @@ document.addEventListener("click",function(e){var id=e.target.id;
  if(id==="cloud-open"||(e.target.closest&&e.target.closest("#cloud-open")))cloudModal();
  else if(id==="cl-sync"){SY.dirty=true;syPush().then(function(){toast(SY.err||"Sincronizado.")});}
  else if(id==="cl-link"){var lk=location.origin+"/#nube="+SY.code;try{navigator.clipboard.writeText(lk).then(function(){toast("Enlace copiado. Envíalo por WhatsApp al otro celular.")},function(){prompt("Copia este enlace:",lk)})}catch(x){prompt("Copia este enlace:",lk)}}
- else if(id==="cl-off"){var b=e.target;if(b.getAttribute("data-sure")){SY.on=false;SY.code="";SY.rev="";SY.h=null;SY.dirty=false;try{localStorage.removeItem(SK)}catch(x){}syBadge();drawAjustes();toast("Este celular ya no está conectado a la nube.")}else{b.setAttribute("data-sure","1");b.textContent="¿Seguro? Toca otra vez"}}});
+ else if(id==="cl-off"){var b=e.target;if(b.getAttribute("data-sure")){SY.on=false;SY.code="";SY.rev="";SY.h=null;SY.dirty=false;try{localStorage.removeItem(SK)}catch(x){}try{document.cookie="tm_sync=; max-age=0; path=/"}catch(x){}syBadge();drawAjustes();toast("Este celular ya no está conectado a la nube.")}else{b.setAttribute("data-sure","1");b.textContent="¿Seguro? Toca otra vez"}}});
 function cloudCard(){return '<div class="card"><div class="ch"><h2>Nube (misma información en todos los celulares)</h2></div>'+(SY.on?'<p style="margin:0 0 10px"><b>Este celular está conectado.</b> '+(SY.err?esc(SY.err):SY.dirty?'Guardando cambios...':'Todo guardado en la nube.')+(SY.last?' Última revisión: '+fmtT(SY.last)+'.':'')+'</p><div class="tools"><button class="btn sm" id="cl-sync" type="button">Sincronizar ahora</button><button class="btn sm" id="cl-link" type="button">Copiar enlace para conectar otro celular</button><button class="btn red sm" id="cl-off" type="button">Desconectar este celular</button></div>':'<p style="margin:0 0 10px">Este celular <b>no está conectado</b>. Conéctalo para ver y guardar la misma información que en tus otros celulares.</p><button class="btn acc sm" id="cloud-open" type="button">Conectar con la nube</button>')+'</div>'}
 syBadge();if(SY.on)setTimeout(syPull,1500);
 

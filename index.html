@@ -1558,7 +1558,7 @@ $("cat-q").oninput=function(){CATQ=this.value;drawCatalog()};
 $("cat-chips").onclick=function(e){var b=e.target.closest("[data-cc]");if(b){CATC=b.getAttribute("data-cc");drawCatalog()}};
 
 /* ---------- menú: actualizaciones, APK y versión ---------- */
-var APP_VER="2277935a";
+var APP_VER="2ff81c3e";
 (function(){var web=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);if($("appver"))$("appver").textContent="Versión "+APP_VER;if($("apk-menu")&&!web)$("apk-menu").hidden=true;
  if($("apk-menu"))$("apk-menu").addEventListener("click",function(){setTimeout(closeMenu,200)});
  $("up-check").onclick=async function(){closeMenu();toast("Buscando actualizaciones...");

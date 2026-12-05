@@ -541,7 +541,7 @@ html.mw900 .sbf .who{display:none}
       <section id="v-inventario" hidden>
         <div class="stats" id="istats"></div>
         <div class="card" style="margin-top:16px">
-          <div class="ch"><h2>Agregar producto</h2><span class="acts"><button class="btn sm" id="invoice-load" type="button" hidden>Cargar productos de la factura (04-12-2026)</button><button class="btn sm" id="invoice-zero" type="button" hidden>Marcar agotado lo que no está en la factura</button></span></div>
+          <div class="ch"><h2>Agregar producto</h2><span class="acts"><button class="btn sm" id="invoice-load" type="button" hidden>Cargar productos de la factura (04-12-2026)</button><button class="btn sm" id="invoice-zero" type="button" hidden>Marcar agotado lo que no está en la factura</button><button class="btn sm" id="invoice-undo" type="button" hidden>Deshacer agotado (devolver las unidades)</button></span></div>
           <form class="addf pform" id="addf">
             <div class="pstep"><h3><span>1</span> ¿Qué producto es?</h3>
               <label>Nombre del producto<input id="a-n" type="text" placeholder="Ej. Chicle Bubbaloo" required></label>
@@ -834,7 +834,7 @@ document.addEventListener("click",function(e){
 window.addEventListener("afterprint",function(){document.body.classList.remove("pr-receipt","pr-list")});
 /* ---------- inventario ---------- */
 function drawInv(){var u=0,v=0,low=0;S.items.forEach(function(x){u+=x.stock;v+=x.stock*x.k;if(x.stock<=x.al)low++});
- $("invoice-load").hidden=!mgr(); $("invoice-zero").hidden=!mgr();
+ $("invoice-load").hidden=!mgr(); $("invoice-zero").hidden=!mgr(); $("invoice-undo").hidden=!mgr();
  $("istats").innerHTML=[["Productos",S.items.length],["Unidades en bodega",u],["Valor del inventario (costo)",cop(v)],["Stock bajo o agotado",low]].map(function(r,i){return '<div class="stat"><small>'+r[0]+'</small><b'+(i===3&&low?' class="bad"':'')+'>'+r[1]+'</b></div>'}).join("");
  $("cats").innerHTML=cats().map(function(c){return '<option value="'+esc(c)+'">'}).join("");
  var q=norm($("iq").value.trim()),l=S.items.filter(function(x){return !q||norm(x.n+" "+x.c+" "+(x.cd||"")).indexOf(q)>=0});
@@ -1407,6 +1407,10 @@ $("invoice-zero").onclick=function(){if(!mgr())return;var keys=INVOICE.map(funct
  if(!rest.length){toast("No hay otros productos con unidades.");return}
  if(!confirm("¿Marcar como agotados los "+rest.length+" productos que no están en la factura? Se guarda la cantidad anterior (stockAnt) por si hay que devolverla."))return;
  rest.forEach(function(x){x.stockAnt=x.stock;x.stock=0});save();render();toast(rest.length+" productos marcados como agotados.")};
+$("invoice-undo").onclick=function(){if(!mgr())return;var back=S.items.filter(function(x){return typeof x.stockAnt==="number"&&x.stock===0});
+ if(!back.length){toast("No hay productos para devolver.");return}
+ if(!confirm("¿Devolver las unidades anteriores a "+back.length+" productos que marqué como agotados?"))return;
+ back.forEach(function(x){x.stock=x.stockAnt;delete x.stockAnt});save();render();toast(back.length+" productos con sus unidades de nuevo.")};
 function recalcAdd(ev){var id=ev&&ev.target?ev.target.id:"",bq=Math.max(1,nm("a-bq")),bk,k,p=nm("a-p"),s=nm("a-s"),t="";
  if(id==="a-k"){k=Math.round(nm("a-k"));bk=k*bq;$("a-bk").value=k>0?bk:""}else{bk=nm("a-bk");k=unitCost(bk,bq);$("a-k").value=bk>0?k:""}
  $("a-live1").textContent=k>0?"Cada unidad te cuesta "+cop(k)+(bq>1?" ("+cop(bk)+" ÷ "+bq+").":"."):"";

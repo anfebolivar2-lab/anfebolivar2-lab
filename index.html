@@ -1398,16 +1398,18 @@ if(!S.settings.clean2){var maria=S.users.filter(function(u){return u.name==="Mar
 
 /* ---------- inventario: costo por caja -> costo por unidad ---------- */
 function unitCost(bk,bq){return bq>0?Math.round(bk/bq):0}
-var INVOICE=[["Club Social Original x9",8300,9,1300,2,"club"],["Colombina Multicereal Miel x6",5550,6,1300,1,"multicereal"],["Muuu Galletas de Leche x18",6600,18,500,1,"muuu-leche"],["Oreo Original x12",15850,12,1800,1,"oreo"],["Wafer Muuu Vainilla x18",9150,18,700,1,"wafer-muuu"],["Wafer Capri Vainilla x24",8250,24,500,1,"capri"],["Wafers Noel Doble Crema x12",7950,12,900,3,"noel-doble"],["Wafers Noel Vainilla x18",10700,18,800,1,"noel-vainilla"],["Nucita Wafer Avellana x8",6250,8,1100,1,"nucita"],["Milo Wafer x8",16900,8,2900,1,"milo"]];
+var INVOICE=[["Club Social Original x9",8300,9,1300,2,"club"],["Colombina Multicereal Miel x6",5550,6,1300,1,"multicereal"],["Muuu Galletas de Leche x18",6600,18,500,1,"muuu-leche"],["Oreo Original x12",15850,12,1800,1,"oreo"],["Wafer Muuu Vainilla x18",9150,18,700,1,"wafer-muuu"],["Wafer Capri Vainilla x24",8250,24,500,1,"capri"],["Wafers Noel Limón-Vainilla Doble Crema x12",7950,12,900,1,"noel-doble"],["Wafers Noel Fresa Doble Crema x12",7950,12,900,1,"noel-fresa"],["Wafers Noel Coco Doble Crema x12",7950,12,900,1,"noel-coco"],["Wafers Noel Vainilla x18",10700,18,800,1,"noel-vainilla"],["Nucita Wafer Avellana x8",6250,8,1100,1,"nucita"],["Milo Wafer x8",16900,8,2900,1,"milo"]];
 $("invoice-load").onclick=function(){if(!mgr()||!confirm("¿Cargar los productos de la factura del 04-12-2026 que faltan en el inventario?"))return;
  var added=0;
  // Nombre, costo por paquete, unidades por paquete, precio de venta, paquetes comprados y foto (carpeta fotos/).
+ var old=S.items.filter(function(x){return norm(x.n)===norm("Wafers Noel Doble Crema x12")})[0];
+ if(old){old.n="Wafers Noel Limón-Vainilla Doble Crema x12";old.stock=Math.min(old.stock,12);if(typeof old.stockAnt==="number")old.stockAnt=Math.min(old.stockAnt,12);added++}
  INVOICE.forEach(function(row){
   var n=row[0],bk=row[1],bq=row[2],p=row[3],key=norm(n);if(S.items.some(function(x){return norm(x.n)===key}))return;
   var col=COLORS[S.idseq%COLORS.length];S.items.push({id:S.idseq++,n:n,c:"Galletas",p:p,k:unitCost(bk,bq),bk:bk,bq:bq,stock:bq*row[4],al:2,cd:"",m:"unit",mq:0,mp:0,bg:col[0],fg:col[1],img:"fotos/"+row[5]+".jpg"});added++});
  if(!added){toast("Todos los productos de la factura ya existen.");return}
  save();render();toast(added+" productos agregados.")};
-$("invoice-zero").onclick=function(){if(!mgr())return;var keys=INVOICE.map(function(r){return norm(r[0])}),rest=S.items.filter(function(x){return keys.indexOf(norm(x.n))<0&&x.stock>0});
+$("invoice-zero").onclick=function(){if(!mgr())return;var keys=INVOICE.map(function(r){return norm(r[0])}).concat([norm("Wafers Noel Doble Crema x12")]),rest=S.items.filter(function(x){return keys.indexOf(norm(x.n))<0&&x.stock>0});
  if(!rest.length){toast("No hay otros productos con unidades.");return}
  if(!confirm("¿Marcar como agotados los "+rest.length+" productos que no están en la factura? Se guarda la cantidad anterior (stockAnt) por si hay que devolverla."))return;
  rest.forEach(function(x){x.stockAnt=x.stock;x.stock=0});save();render();toast(rest.length+" productos marcados como agotados.")};

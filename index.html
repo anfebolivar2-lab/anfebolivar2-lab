@@ -843,7 +843,7 @@ function drawInv(){var u=0,v=0,low=0;S.items.forEach(function(x){u+=x.stock;v+=x
  $("invoice-load").hidden=!mgr(); $("invoice-zero").hidden=!mgr(); $("invoice-undo").hidden=!mgr();
  $("istats").innerHTML=[["Productos",S.items.length],["Unidades en bodega",u],["Valor del inventario (costo)",cop(v)],["Stock bajo o agotado",low]].map(function(r,i){return '<div class="stat"><small>'+r[0]+'</small><b'+(i===3&&low?' class="bad"':'')+'>'+r[1]+'</b></div>'}).join("");
  $("cats").innerHTML=cats().map(function(c){return '<option value="'+esc(c)+'">'}).join("");
- var q=norm($("iq").value.trim()),l=S.items.filter(function(x){return !q||norm(x.n+" "+x.c+" "+(x.cd||"")).indexOf(q)>=0});
+ var q=norm($("iq").value.trim()),l=S.items.filter(function(x){return !q||norm(x.n+" "+x.c+" "+(x.cd||"")).indexOf(q)>=0}); l=l.map(function(x,i){return [x,i]}).sort(function(a,b){return (a[0].stock>0?0:1)-(b[0].stock>0?0:1)||a[1]-b[1]}).map(function(r){return r[0]}); /* con unidades primero, agotados al final */
  $("itable").innerHTML='<table><thead><tr><th>Producto</th><th>Categoría</th><th class="n">Precio</th><th class="n">Costo por unidad</th><th class="n">Stock</th><th></th></tr></thead><tbody>'+l.map(function(x){
   var st=x.stock<=0?'<span class="tag">Agotado</span> 0':x.stock<=x.al?'<span class="tag">Bajo</span> '+x.stock:x.stock;
   return '<tr><td><div class="pname">'+thumb(x)+'<span><b>'+esc(x.n)+'</b>'+(x.cd?'<br><small class="mono" style="color:var(--muted)">'+esc(x.cd)+'</small>':'')+'</span></div></td><td>'+esc(x.c)+'</td><td class="n mono">'+cop(x.p)+'</td><td class="n mono">'+cop(x.k)+'</td><td class="n mono">'+st+'</td>'+

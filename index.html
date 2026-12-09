@@ -205,6 +205,8 @@ tr:last-child td{border-bottom:0}
 .mh h3{font-size:22px;font-weight:300}
 .x{background:none;border:0;font-size:24px;line-height:1;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#scan-ov{z-index:60}
+#scan-video{display:block;width:100%;max-height:50vh;background:#111;border-radius:12px}
 .toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:13px;z-index:70;max-width:90vw;text-align:center}
 .rc{background:#fff;color:#111;font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;font-size:11.5px;padding:16px;border-radius:6px;border:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
 .rc .logo{width:24px;height:24px;margin-right:6px;vertical-align:middle;background:#7a2f57;color:#fff}
@@ -513,7 +515,7 @@ html.mw900 .sbf .who{display:none}
       <section id="v-tienda" hidden>
         <div class="pos">
           <div class="card flat">
-            <input id="q" type="search" placeholder="Buscar producto (café, panela, taza...)" autocomplete="off" aria-label="Buscar producto">
+            <div style="display:flex;gap:8px;align-items:center"><input id="q" type="search" placeholder="Buscar producto (café, panela, taza...)" autocomplete="off" aria-label="Buscar producto"><button class="btn sm" id="scan-q" type="button">Escanear</button></div>
             <div class="pills" id="pills"></div>
             <div class="pgrid" id="pgrid"></div>
           </div>
@@ -565,7 +567,7 @@ html.mw900 .sbf .who{display:none}
               <label>Avísame cuando queden<input id="a-al" type="text" inputmode="numeric" data-money="1" value="5"><small class="ex">Ejemplo: 5. Cuando queden 5 o menos, te sale un aviso para que pidas más.</small></label>
             </div>
             <details class="pmore"><summary>Más opciones (foto y código de barras)</summary>
-              <label>Código de barras (opcional)<input id="a-cd" type="text" placeholder="Código de barras"></label>
+              <label>Código de barras (opcional)<input id="a-cd" type="text" placeholder="Código de barras"></label><button class="btn sm" id="scan-a" type="button">Escanear</button>
               <label>Foto (opcional)<input id="a-f" type="file" accept="image/*"></label>
             </details>
             <button class="btn acc big" type="submit">Agregar producto</button>
@@ -642,6 +644,12 @@ html.mw900 .sbf .who{display:none}
 </div>
 
 <div class="ov" id="ov" hidden><div class="mbox" id="mbox"></div></div>
+<div class="ov" id="scan-ov" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="scan-title">
+  <div class="mh"><h3 id="scan-title">Escanear código</h3><button class="x" id="scan-close" type="button" aria-label="Cerrar escáner">×</button></div>
+  <video id="scan-video" autoplay muted playsinline hidden></video>
+  <p class="hint" id="scan-msg" role="status"></p>
+  <button class="btn acc" id="scan-add" type="button" hidden>Agregar producto con este código</button>
+</div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -726,7 +734,7 @@ function login(){var u=S.users.filter(function(x){return x.id===selU})[0];if(!u)
  if($("pin").value!==u.pin){$("lerr").textContent="PIN incorrecto.";return}
  cur=u;try{localStorage.setItem(SES,String(u.id))}catch(e){}$("pin").value="";$("lerr").textContent="";start()}
 $("enter").onclick=login;$("pin").onkeydown=function(e){if(e.key==="Enter")login()};
-$("logout").onclick=function(){cur=null;cart=[];try{localStorage.removeItem(SES)}catch(e){}$("app").hidden=true;selU=null;drawLogin();$("login").hidden=false};
+$("logout").onclick=function(){closeScan(false);cur=null;cart=[];try{localStorage.removeItem(SES)}catch(e){}$("app").hidden=true;selU=null;drawLogin();$("login").hidden=false};
 function applyTheme(){var t=S.settings.theme;if(t)document.documentElement.setAttribute("data-theme",t);else document.documentElement.removeAttribute("data-theme")}
 $("theme").onclick=function(){var dark=document.documentElement.getAttribute("data-theme")==="dark"||(!S.settings.theme&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);S.settings.theme=dark?"light":"dark";save();applyTheme()};
 function start(){$("login").hidden=true;$("app").hidden=false;$("uname").textContent=cur.name;$("urole").textContent=cur.role;go("tienda")}
@@ -738,7 +746,7 @@ function drawAlert(){var l=lowItems(),a=$("alert");if(!mgr()||!l.length){a.hidde
  a.hidden=false;a.innerHTML='<span><b>Tienda — pedir mercancía:</b> '+l.slice(0,6).map(function(x){return esc(x.n)+' ('+x.stock+')'}).join(" · ")+(l.length>6?' y '+(l.length-6)+' más':'')+'</span><button class="btn sm" id="orderbtn">Lista de pedido</button>'}
 $("alert").onclick=function(e){if(e.target.id==="orderbtn")orderModal()};
 $("nav").onclick=function(e){var b=e.target.closest("[data-v]");if(b)go(b.getAttribute("data-v"))};
-function go(v){if(!can(v))v="tienda";view=v;Object.keys(VIEWS).forEach(function(k){$("v-"+k).hidden=k!==v});$("title").textContent=VIEWS[v];closeMenu();render()}
+function go(v){closeScan(false);if(!can(v))v="tienda";view=v;Object.keys(VIEWS).forEach(function(k){$("v-"+k).hidden=k!==v});$("title").textContent=VIEWS[v];closeMenu();render()}
 function render(){if(!cur)return;drawNav();drawAlert();
  if(view==="tienda")drawPOS();else if(view==="inventario")drawInv();else if(view==="dashboard")drawDash();else if(view==="gastos")drawGastos();else if(view==="asistente")drawChat();else if(view==="caja")drawCaja();else if(view==="calendario")drawCal();else if(view==="cotizacion")drawCot();else if(view==="historial")drawHist();else if(view==="turnos")drawTurnos();else if(view==="ajustes")drawAjustes()}
 $("burger").onclick=function(){$("sb").classList.add("open");var s=document.createElement("div");s.className="scrim";s.id="scrim";s.onclick=closeMenu;document.body.appendChild(s)};
@@ -748,10 +756,65 @@ setInterval(tick,1000);tick();
 window.addEventListener("offline",function(){$("net").hidden=false});window.addEventListener("online",function(){$("net").hidden=true});
 if(navigator.onLine===false)$("net").hidden=false;
 /* ---------- modal ---------- */
-function modal(html,wide){$("mbox").className="mbox"+(wide?" wide":"");$("mbox").innerHTML=html;$("ov").hidden=false;var f=$("mbox").querySelector("input,button");if(f)f.focus()}
-function closeModal(){$("ov").hidden=true;$("mbox").innerHTML="";document.body.classList.remove("pr-receipt")}
+function modal(html,wide){closeScan(false);$("mbox").className="mbox"+(wide?" wide":"");$("mbox").innerHTML=html;$("ov").hidden=false;var f=$("mbox").querySelector("input,button");if(f)f.focus()}
+function closeModal(){closeScan(false);$("ov").hidden=true;$("mbox").innerHTML="";document.body.classList.remove("pr-receipt")}
 $("ov").onclick=function(e){if(e.target===this||e.target.closest("[data-close]"))closeModal()};
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(!$("ov").hidden)closeModal();else closeMenu()}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(scan)closeScan();else if(!$("ov").hidden)closeModal();else closeMenu()}});
+/* ---------- escáner ---------- */
+var scan=null,scanFormats=["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"];
+function byCode(cd,except){return S.items.find(function(x){return x.id!==except&&x.cd!=null&&String(x.cd).trim()===cd})}
+function stopScanCamera(a){clearTimeout(a.timer);if(a.stream){a.stream.getTracks().forEach(function(t){t.stop()});a.stream=null}
+ var v=$("scan-video");v.srcObject=null;v.hidden=true;
+ if(a.audio){a.audio.close().catch(function(){});a.audio=null}}
+function closeScan(focus){if(!scan)return;var a=scan;scan=null;stopScanCamera(a);$("scan-ov").hidden=true;$("app").inert=$("ov").inert=false;
+ if(focus!==false&&a.field.isConnected)a.field.focus()}
+function scanError(a,msg){if(scan!==a)return;stopScanCamera(a);$("scan-msg").textContent=msg+" Cierra el escáner y escribe o pega el código en el campo."}
+function scanBeep(a){try{if(a.audio){var osc=a.audio.createOscillator(),gain=a.audio.createGain();
+ osc.frequency.value=880;gain.gain.value=.12;osc.connect(gain);gain.connect(a.audio.destination);osc.start();osc.stop(a.audio.currentTime+.1)}}catch(e){}
+ if(navigator.vibrate)navigator.vibrate(80)}
+function readScan(a,cd){
+ if(a.field.id!=="q"){var other=byCode(cd,a.id);if(!other)a.field.value=cd;
+  closeScan();if(other)toast("Ese código ya está registrado en "+other.n+".");return}
+ var x=byCode(cd);$("scan-add").hidden=true;
+ if(x){$("scan-msg").textContent="Apunta al siguiente código.";
+  if(x.stock-inCart(x.id)>0){addItem(x.id,1);scanBeep(a);toast(x.n)}else toast("Sin stock de "+x.n);
+ }else{toast("Código no registrado");$("scan-msg").textContent="Código no registrado";a.unknown=cd;$("scan-add").hidden=!(mgr()&&can("inventario"))}}
+async function openScan(field,id){
+ closeScan(false);var a={field:$(field),id:id,seen:new Map()},v=$("scan-video");scan=a;
+ $("app").inert=$("ov").inert=true;$("scan-ov").hidden=false;$("scan-add").hidden=true;$("scan-msg").textContent="Abriendo cámara…";$("scan-close").focus();
+ if(!window.BarcodeDetector){scanError(a,"Este navegador no admite la lectura de códigos con cámara.");return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scanError(a,"La cámara no está disponible.");return}
+ if(field==="q"){var Audio=window.AudioContext||window.webkitAudioContext;try{if(Audio){a.audio=new Audio();a.audio.resume().catch(function(){})}}catch(e){}}
+ var detector;
+ try{var formats=scanFormats;
+  if(BarcodeDetector.getSupportedFormats){var supported=await BarcodeDetector.getSupportedFormats();formats=formats.filter(function(f){return supported.indexOf(f)>=0})}
+  if(scan!==a)return;if(!formats.length)throw Error();
+  detector=new BarcodeDetector({formats:formats})
+ }catch(e){scanError(a,"Este navegador no admite los formatos de código necesarios.");return}
+ try{var stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+  if(scan!==a){stream.getTracks().forEach(function(t){t.stop()});return}
+  a.stream=stream;stream.getVideoTracks().forEach(function(t){t.onended=function(){scanError(a,"La cámara se desconectó.")}});
+  v.srcObject=stream;v.hidden=false;await v.play()
+ }catch(e){scanError(a,"No se pudo abrir la cámara. Revisa el permiso de cámara.");return}
+ if(scan!==a||!a.stream)return;$("scan-msg").textContent="Apunta al código de barras.";
+ async function frame(){if(scan!==a||!a.stream)return;
+  try{if(v.readyState>=2){var codes=await detector.detect(v);if(scan!==a||!a.stream)return;
+   var now=Date.now();a.seen.forEach(function(t,cd){if(now-t>=1500)a.seen.delete(cd)});
+   var code=codes.find(function(c){var cd=c.rawValue.trim();return cd&&!a.seen.has(cd)});
+   if(code){var cd=code.rawValue.trim();a.seen.set(cd,now);readScan(a,cd)}}}
+  catch(e){scanError(a,"No se pudo leer el código con la cámara.");return}
+  if(scan===a&&a.stream)a.timer=setTimeout(frame,100)
+ }
+ frame()
+}
+$("scan-q").onclick=function(){openScan("q")};
+$("scan-a").onclick=function(){openScan("a-cd")};
+$("scan-close").onclick=function(){closeScan()};
+$("scan-ov").onclick=function(e){if(e.target===this)closeScan()};
+$("scan-add").onclick=function(){if(!scan||!mgr()||!can("inventario"))return;var cd=scan.unknown;
+ go("inventario");var f=$("a-cd");f.closest("details").open=true;f.value=cd;f.focus()};
+document.addEventListener("visibilitychange",function(){if(document.hidden)closeScan(false)});
+window.addEventListener("pagehide",function(){closeScan(false)});
 /* ---------- tienda (venta) ---------- */
 function thumb(x){var s=x.img||IMG[x.id];return '<div class="th'+(s?'':' nof')+'" style="background:'+x.bg+'">'+(s?'<img alt="" src="'+s+'">':'<span>Sin foto</span>')+'</div>'}
 function cats(){return S.items.map(function(x){return x.c}).filter(function(v,i,a){return a.indexOf(v)===i})}
@@ -793,9 +856,11 @@ function addItem(id,d){var x=find(id);if(!x)return;var l=cart.filter(function(c)
 $("pills").onclick=function(e){var c=e.target.getAttribute("data-c");if(c){cat=c;drawPOS()}};
 $("pgrid").onclick=function(e){var b=e.target.closest(".pc");if(b&&!b.disabled)addItem(Number(b.getAttribute("data-id")),1)};
 $("q").oninput=drawPOS;
-$("q").onkeydown=function(e){if(e.key!=="Enter")return;var q=norm($("q").value.trim());if(!q)return;
- var x=S.items.filter(function(y){return y.stock-inCart(y.id)>0&&norm(y.n+" "+y.c+" "+(y.cd||"")).indexOf(q)>=0})[0];
- if(x){addItem(x.id,1);$("q").value="";drawPOS()}else toast("No hay un producto disponible con ese nombre.")};
+$("q").onkeydown=function(e){if(e.key!=="Enter")return;var cd=this.value.trim();if(!cd)return;e.preventDefault();
+ var x=byCode(cd);if(x&&x.stock-inCart(x.id)<=0){toast("Sin stock de "+x.n);return}
+ var q=norm(cd);if(!q&&!x)return;
+ x=x||S.items.filter(function(y){return y.stock-inCart(y.id)>0&&norm(y.n+" "+y.c+" "+(y.cd||"")).indexOf(q)>=0})[0];
+ if(x){this.value="";addItem(x.id,1);this.focus()}else toast("No hay un producto disponible con ese nombre.")};
 $("clines").onclick=function(e){var m=e.target.getAttribute("data-m"),p=e.target.getAttribute("data-p");if(m)addItem(Number(m),-1);if(p)addItem(Number(p),1)};
 $("clear").onclick=function(){cart=[];$("recv").value="";drawPOS()};
 $("seg").onclick=function(e){var p=e.target.getAttribute("data-pay");if(!p)return;pay=p;Array.prototype.forEach.call($("seg").children,function(b){b.classList.toggle("on",b.getAttribute("data-pay")===p)});$("cashbox").hidden=p!=="Efectivo";$("mixbox").hidden=p!=="Mixto";$("acctbox").hidden=p==="Efectivo";drawCartPanel()};
@@ -1476,8 +1541,9 @@ function editModal(id){var x=find(id),bq=x.bq||1,bk=x.bk||x.k;
   '<label>¿Cómo lo vendes?<select id="d-m"><option value="unit"'+(x.m==="unit"?' selected':'')+'>Solo por unidad</option><option value="pack"'+(x.m==="pack"?' selected':'')+'>Con precio especial por pack</option><option value="mayor"'+(x.m==="mayor"?' selected':'')+'>Con precio por mayor</option></select></label>'+
   '<label id="d-qw">¿Cuántas unidades forman el pack (o el mayor)?<input id="d-q" type="text" inputmode="numeric" data-money="1" value="'+(x.mq||12)+'"><small class="ex">Ejemplo: 12.</small></label>'+
   '<label id="d-pw">Precio del pack completo, o precio de cada unidad por mayor ($)<input id="d-pp" type="text" inputmode="numeric" data-money="1" value="'+(x.mp||"")+'"><small class="ex">Ejemplo: si llevan 12 les cobras $13.000 en total, escribe 13.000.</small></label>'+
-  '<label>Código de barras<input id="d-cd" value="'+esc(x.cd||"")+'"></label><label>Cambiar foto<input id="d-f" type="file" accept="image/*"></label></details>'+
+  '<label>Código de barras<input id="d-cd" value="'+esc(x.cd||"")+'"></label><button class="btn sm" id="scan-d" type="button">Escanear</button><label>Cambiar foto<input id="d-f" type="file" accept="image/*"></label></details>'+
   '<button class="btn acc big" id="d-ok">Guardar cambios</button></div>');
+ $("scan-d").onclick=function(){openScan("d-cd",x.id)};
  editCalc();var sync=function(){var u=$("d-m").value==="unit";$("d-qw").hidden=$("d-pw").hidden=u};$("d-m").onchange=sync;sync();
  $("d-ok").onclick=function(){var m=$("d-m").value;if(m!=="unit"&&!(nm("d-q")>1&&nm("d-pp")>0)){toast("Completa cuántas unidades forman el pack y su precio.");return}
   readPhoto($("d-f").files[0],function(img){var bk2=Math.round(nm("d-bk")),bq2=Math.max(1,Math.round(nm("d-bq")));x.n=$("d-n").value.trim()||x.n;x.c=$("d-c").value.trim()||x.c;x.p=Math.round(nm("d-p"));x.bk=bk2;x.bq=bq2;x.k=unitCost(bk2,bq2);x.al=Math.round(nm("d-al"));x.stock=Math.max(0,Math.round(nm("d-s")));x.m=m;x.mq=m==="unit"?0:Math.round(nm("d-q"));x.mp=m==="unit"?0:Math.round(nm("d-pp"));x.cd=$("d-cd").value.trim();if(img)x.img=img;save();closeModal();render();toast("Producto guardado.")})}}
@@ -1588,7 +1654,7 @@ $("cat-q").oninput=function(){CATQ=this.value;drawCatalog()};
 $("cat-chips").onclick=function(e){var b=e.target.closest("[data-cc]");if(b){CATC=b.getAttribute("data-cc");drawCatalog()}};
 
 /* ---------- menú: actualizaciones, APK y versión ---------- */
-var APP_VER="9a21456b";
+var APP_VER="b4de3f03";
 (function(){var web=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);if($("appver"))$("appver").textContent="Versión "+APP_VER;if($("apk-menu")&&!web)$("apk-menu").hidden=true;
  if($("apk-menu"))$("apk-menu").addEventListener("click",function(){setTimeout(closeMenu,200)});
  $("up-check").onclick=async function(){closeMenu();toast("Buscando actualizaciones...");

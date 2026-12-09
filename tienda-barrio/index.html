@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tienda de barrio</title>
+<style>
+:root{color-scheme:light;--ink:#172d28;--muted:#50645d;--accent:#12634e;--line:#d8e3dd;--paper:#fff;--bg:#f2f6f3;--red:#9d2924;font:16px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+header{background:#124435;color:white;padding:1.15rem max(1rem,calc((100% - 68rem)/2))}
+header span{display:block;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;color:#cee8dd}
+h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:1.55rem;margin-bottom:0;overflow-wrap:anywhere}h2{font-size:1.45rem}h3{font-size:1.12rem}
+main{max-width:70rem;margin:auto;padding:1rem 1rem calc(6rem + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:1;display:flex;justify-content:center;background:var(--paper);border-top:1px solid var(--line);padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom))}
+button,input,select{font:inherit;min-height:46px;border-radius:.55rem;border:1px solid var(--line);padding:.55rem .72rem;color:inherit;background:var(--paper)}
+button{cursor:pointer;font-weight:650}button:hover{border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #308d74;outline-offset:2px}
+nav button{flex:1;max-width:13.5rem;border-color:transparent;padding:.45rem .2rem}nav button[aria-current]{background:#dff0e7;color:#104c3b}
+.primary{color:white;background:var(--accent);border-color:var(--accent)}.wide{width:100%}.danger,.low{color:var(--red)}.low{font-weight:700}.muted,small{color:var(--muted)}small{display:block}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:.85rem;padding:.95rem;margin-bottom:.85rem;min-width:0}
+.row,.actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.row{justify-content:space-between}
+.stack{display:grid;gap:.65rem}.fields,.columns{display:grid;gap:.8rem}.columns{gap:0}
+label{display:grid;gap:.25rem;font-weight:600;min-width:0}input,select{width:100%;min-width:0}
+.item{border-top:1px solid var(--line);padding:.55rem 0;overflow-wrap:anywhere}.list{margin-top:.6rem}.pick{text-align:left;width:100%;margin:.2rem 0;overflow-wrap:anywhere}
+.total{font-size:1.25rem;font-weight:750}.notice{background:#fff1d9;border:1px solid #ead39f;border-radius:.55rem;padding:.65rem;margin-bottom:.85rem;overflow-wrap:anywhere}
+[hidden]{display:none!important}dialog{width:min(34rem,calc(100% - 1.5rem));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:.9rem;padding:1rem;color:var(--ink)}dialog::backdrop{background:#10251ecc}video{width:100%;max-height:38dvh;background:#12231e;border-radius:.55rem}a{color:var(--accent);font-weight:650}time{white-space:nowrap}
+@media(min-width:45rem){.columns{grid-template-columns:1fr 1fr;gap:1rem;align-items:start}.fields{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><span>Punto de venta</span><h1 id="store"></h1></header>
+<main>
+<div id="warning" class="notice" role="alert" hidden></div>
+<div id="notice" class="notice" role="status" hidden></div>
+<section id="screen"></section>
+</main>
+<nav aria-label="Pantallas">
+<button data-tab="vender">Vender</button><button data-tab="productos">Productos</button><button data-tab="fiado">Fiado</button><button data-tab="caja">Caja</button><button data-tab="mas">Más</button>
+</nav>
+<dialog id="editor" aria-labelledby="editor-title"></dialog>
+<dialog id="scanner" aria-labelledby="scan-title">
+<div class="row"><h2 id="scan-title">Escanear código</h2><button type="button" data-action="close-scan">Cerrar</button></div>
+<video id="camera" autoplay muted playsinline hidden></video>
+<p id="scan-status" role="status">Abriendo la cámara…</p>
+<form id="manual-scan" class="stack">
+<label>Código <input name="codigo" autocomplete="off" required></label>
+<div class="actions"><button>Usar código</button><button type="button" id="create-scanned" data-action="create-scanned" hidden>Crear producto con este código</button></div>
+</form>
+</dialog>
+<script>
+"use strict";
+
+const KEY = "tienda_barrio_v1";
+const money = new Intl.NumberFormat("es-CO", {style:"currency", currency:"COP", maximumFractionDigits:0, minimumFractionDigits:0});
+const dateTime = new Intl.DateTimeFormat("es-CO", {dateStyle:"short", timeStyle:"short"});
+const paymentLabels = {efectivo:"Efectivo", transferencia:"Transferencia", fiado:"Fiado"};
+const $ = id => document.getElementById(id);
+const screen = $("screen"), editor = $("editor"), scanner = $("scanner"), camera = $("camera");
+const empty = () => ({productos:[], clientes:[], ventas:[], gastos:[], abonos:[], seq:0, nombre:"Tienda de barrio"});
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const pesos = value => money.format(value);
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const clean = value => String(value ?? "").trim();
+const normalize = value => clean(value).toLocaleLowerCase("es-CO").normalize("NFD").replace(/\p{Diacritic}/gu,"");
+const live = item => !item.inactivo;
+const sum = (items, value) => items.reduce((total, item) => total + value(item), 0);
+const byId = (items, id) => items.find(item => item.id === id);
+const dateLabel = value => dateTime.format(new Date(value));
+
+function localDay(value = new Date()) {
+  const date = new Date(value);
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+}
+
+function validate(data) {
+  const fail = () => { throw new Error("El archivo no tiene el formato de una copia válida de la tienda."); };
+  const isText = value => typeof value === "string";
+  const isDate = value => isText(value) && Number.isFinite(new Date(value).getTime());
+  const optionalFlag = value => value === undefined || typeof value === "boolean";
+  const payment = value => value === "efectivo" || value === "transferencia";
+  const collections = ["productos","clientes","ventas","gastos","abonos"];
+  if (!data || !integer(data.seq) || !collections.every(key => Array.isArray(data[key])) ||
+      (data.nombre !== undefined && !isText(data.nombre))) fail();
+  const ids = new Set();
+  for (const key of collections) {
+    for (const entry of data[key]) {
+      if (!entry || !integer(entry.id) || entry.id < 1 || entry.id > data.seq || ids.has(entry.id)) fail();
+      ids.add(entry.id);
+    }
+  }
+  const codes = new Set();
+  for (const p of data.productos) {
+    if (!isText(p.nombre) || !clean(p.nombre) || !isText(p.categoria) || !isText(p.codigo) ||
+        ![p.precio,p.costo,p.stock,p.minimo].every(integer) || !optionalFlag(p.inactivo) ||
+        (p.codigo && codes.has(p.codigo))) fail();
+    if (p.codigo) codes.add(p.codigo);
+  }
+  const clients = new Set(data.clientes.map(c => c.id));
+  for (const c of data.clientes) {
+    if (!isText(c.nombre) || !clean(c.nombre) || !isText(c.telefono) || !optionalFlag(c.inactivo)) fail();
+  }
+  const products = new Set(data.productos.map(p => p.id));
+  for (const v of data.ventas) {
+    if (!isDate(v.fecha) || !optionalFlag(v.anulada) ||
+        !(payment(v.pago) || (v.pago === "fiado" && clients.has(v.clienteId))) ||
+        !Array.isArray(v.items) || !v.items.length || !integer(v.total) ||
+        (v.pago === "efectivo" && (!integer(v.recibido) || v.recibido < v.total))) fail();
+    const lineIds = new Set();
+    for (const item of v.items) {
+      if (!item || !products.has(item.productoId) || lineIds.has(item.productoId) || !isText(item.nombre) ||
+          ![item.cantidad,item.precio,item.costo].every(integer) || !item.cantidad ||
+          !integer(item.cantidad * item.precio) || !integer(item.cantidad * item.costo)) fail();
+      lineIds.add(item.productoId);
+    }
+    if (v.total !== sum(v.items, item => item.precio * item.cantidad) ||
+        !integer(sum(v.items, item => item.costo * item.cantidad))) fail();
+  }
+  for (const g of data.gastos) {
+    if (!isText(g.concepto) || !clean(g.concepto) || !isDate(g.fecha) || !payment(g.pago) || !integer(g.valor) || !g.valor) fail();
+  }
+  for (const a of data.abonos) {
+    if (!clients.has(a.clienteId) || !isDate(a.fecha) || !payment(a.pago) || !integer(a.valor) || !a.valor) fail();
+  }
+  return data;
+}
+
+let data = empty();
+let recoveryBlocked = false;
+let savedRaw = null;
+function warn(message) {
+  $("warning").textContent = message;
+  $("warning").hidden = !message;
+}
+function load() {
+  let raw;
+  try {
+    raw = localStorage.getItem(KEY);
+    savedRaw = raw;
+  } catch {
+    warn("No se puede acceder al almacenamiento de este navegador.");
+    return;
+  }
+  if (raw === null) return;
+  try {
+    data = validate(JSON.parse(raw));
+  } catch {
+    recoveryBlocked = true;
+    try {
+      localStorage.setItem(KEY + "_dañado", raw);
+      warn("Los datos guardados están dañados. Se conservaron y se guardó una copia del contenido dañado. Puedes restaurar una copia válida desde Más.");
+    } catch {
+      warn("Los datos guardados están dañados y no se pudo duplicar el contenido. El original sigue guardado.");
+    }
+  }
+}
+
+function save(next) {
+  validate(next);
+  const raw = JSON.stringify(next);
+  localStorage.setItem(KEY, raw);
+  savedRaw = raw;
+  data = next;
+}
+function change(update) {
+  if (recoveryBlocked) throw new Error("Restaura una copia válida desde Más para poder guardar cambios.");
+  if (localStorage.getItem(KEY) !== savedRaw) throw new Error("Los datos cambiaron en otra pestaña. Recarga esta página antes de guardar.");
+  const next = JSON.parse(JSON.stringify(data));
+  update(next);
+  save(next);
+}
+function newId(next) { return ++next.seq; }
+function notice(message = "") {
+  $("notice").textContent = message;
+  $("notice").hidden = !message;
+}
+function errorMessage(error) {
+  return error.name === "QuotaExceededError" || error.name === "SecurityError"
+    ? "El navegador no pudo guardar el cambio en este dispositivo."
+    : error.message;
+}
+function amount(form, key, minimum = 0) {
+  const raw = clean(form.get(key));
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !integer(value) || value < minimum) {
+    throw new Error("Ingresa un número entero válido en " + ({
+      precio:"precio de venta", costo:"costo", stock:"stock", minimo:"stock mínimo",
+      cantidad:"cantidad", recibido:"recibido", valor:"valor"
+    })[key] + ".");
+  }
+  return value;
+}
+const activeSales = () => data.ventas.filter(v => !v.anulada);
+const creditSales = id => activeSales().filter(v => v.pago === "fiado" && v.clienteId === id);
+const repayments = id => data.abonos.filter(a => a.clienteId === id);
+const debt = id => sum(creditSales(id), v => v.total) - sum(repayments(id), a => a.valor);
+
+let tab = "vender";
+let cart = new Map();
+let checkout = {pago:"efectivo", recibido:"", clienteId:""};
+let selectedDate = localDay();
+let productQuery = "";
+let saleQuery = "";
+let lastReceipt = null;
+
+const action = (label, name, id = "", css = "") =>
+  `<button type="button" class="${css}" data-action="${name}" data-id="${id}">${label}</button>`;
+const input = (label, name, value = "", attributes = "") =>
+  `<label>${label}<input name="${name}" value="${esc(value)}" ${attributes}></label>`;
+const numberInput = (label, name, value = "", min = 0) =>
+  input(label,name,value,`type="number" min="${min}" step="1" inputmode="numeric" required`);
+const paymentSelect = (value, credit = false) => `<label>Forma de pago<select name="pago">${Object.entries(paymentLabels)
+  .filter(([key]) => credit || key !== "fiado")
+  .map(([key,label]) => `<option value="${key}" ${value === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>`;
+const itemList = (items, fallback) => items.join("") || `<p class="muted">${fallback}</p>`;
+const searchMatches = query => data.productos.filter(p => live(p) &&
+  (normalize(p.nombre).includes(normalize(query)) || normalize(p.codigo).includes(normalize(query))));
+const stockLabel = p => `<small class="${p.stock <= p.minimo ? "low" : ""}">Stock: ${p.stock}${p.stock <= p.minimo ? " · Stock bajo" : ""}</small>`;
+
+function render() {
+  $("store").textContent = data.nombre || "Tienda de barrio";
+  document.querySelectorAll("[data-tab]").forEach(button => {
+    if (button.dataset.tab === tab) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+  screen.innerHTML = {vender:sellScreen, productos:productsScreen, fiado:creditScreen, caja:cashScreen, mas:moreScreen}[tab]();
+  if (tab === "vender") {
+    renderSaleMatches();
+    renderCart();
+    updatePayment();
+  }
+  if (tab === "productos") renderProducts();
+}
+
+function sellScreen() {
+  return `<h2>Vender</h2><div class="columns">
+  <section class="card"><div class="stack">${input("Buscar por nombre o código","sale-query",saleQuery,'id="sale-query" autocomplete="off"')}${action("Escanear","scan-sale","","primary wide")}</div><div id="sale-matches" class="list"></div></section>
+  <section class="card"><h3>Carrito</h3><div id="cart"></div>
+  <form id="checkout" class="stack">
+    ${paymentSelect(checkout.pago,true)}
+    <div id="cash-fields">${input("Recibido","recibido",checkout.recibido,'type="number" min="0" step="1" inputmode="numeric"')}<p id="change" aria-live="polite"></p></div>
+    <div id="credit-fields"><label>Cliente<select name="clienteId"><option value="">Elige un cliente</option>${data.clientes.filter(live).map(c =>
+      `<option value="${c.id}" ${String(c.id) === checkout.clienteId ? "selected" : ""}>${esc(c.nombre)}</option>`).join("")}</select></label>
+      ${action("Crear cliente","new-client-sale")}</div>
+    <button class="primary" id="charge">Cobrar</button>
+  </form>
+  </section></div>${lastReceipt ? `<section class="card"><h3>Venta registrada</h3>${saleDetails(lastReceipt)}${lastReceipt.pago === "efectivo" ?
+    `<p>Recibido: ${pesos(lastReceipt.recibido)} · Vuelto: ${pesos(lastReceipt.recibido-lastReceipt.total)}</p>` : ""}</section>` : ""}`;
+}
+
+function renderSaleMatches() {
+  $("sale-matches").innerHTML = itemList(searchMatches(saleQuery).map(p =>
+    action(`${esc(p.nombre)} · ${pesos(p.precio)}${stockLabel(p)}`,"add-cart",p.id,"pick")), "No hay productos que coincidan.");
+}
+function cartTotal() {
+  return sum([...cart], ([id,q]) => (byId(data.productos,id)?.precio ?? 0) * q);
+}
+function renderCart() {
+  $("cart").innerHTML = itemList([...cart].map(([id,q]) => {
+    const p = byId(data.productos,id);
+    return `<div class="item row"><div><strong>${esc(p.nombre)}</strong><small>${pesos(p.precio)} por unidad</small></div><div class="actions">
+      <button type="button" data-action="minus-cart" data-id="${id}" aria-label="Quitar una unidad de ${esc(p.nombre)}">−</button>
+      <span>${q}</span><button type="button" data-action="add-cart" data-id="${id}" aria-label="Agregar una unidad de ${esc(p.nombre)}">+</button></div></div>`;
+  }),"El carrito está vacío.") + `<p class="total">Total: ${pesos(cartTotal())}</p>`;
+  $("charge").disabled = !cart.size;
+}
+function updatePayment() {
+  const cash = checkout.pago === "efectivo";
+  const credit = checkout.pago === "fiado";
+  $("cash-fields").hidden = !cash;
+  $("credit-fields").hidden = !credit;
+  const form = $("checkout").elements;
+  form.recibido.disabled = !cash;
+  form.recibido.required = cash;
+  form.clienteId.disabled = !credit;
+  form.clienteId.required = credit;
+  const received = Number(checkout.recibido);
+  const difference = received - cartTotal();
+  $("change").textContent = !checkout.recibido || !integer(received) ? "Vuelto: " + pesos(0) :
+    difference < 0 ? "Faltan " + pesos(-difference) : "Vuelto: " + pesos(difference);
+}
+function addCart(id) {
+  const p = byId(data.productos,id);
+  if (!p || !live(p) || (cart.get(id) || 0) >= p.stock) throw new Error("No hay más stock disponible de " + (p?.nombre || "este producto") + ".");
+  cart.set(id,(cart.get(id) || 0)+1);
+  renderCart();
+  updatePayment();
+}
+function charge(form) {
+  if (!cart.size) throw new Error("Agrega productos al carrito.");
+  const pago = checkout.pago;
+  const total = cartTotal();
+  let recibido = null, clienteId = null;
+  if (pago === "efectivo") {
+    recibido = amount(form,"recibido");
+    if (recibido < total) throw new Error("El efectivo recibido no alcanza para cubrir el total.");
+  }
+  if (pago === "fiado") {
+    clienteId = Number(checkout.clienteId);
+    if (!data.clientes.some(c => c.id === clienteId && live(c))) throw new Error("Elige o crea un cliente para vender fiado.");
+  }
+  let sale;
+  change(next => {
+    const items = [...cart].map(([id,cantidad]) => {
+      const p = byId(next.productos,id);
+      if (!p || !live(p) || cantidad > p.stock) throw new Error("Revisa el stock de " + (p?.nombre || "los productos") + ".");
+      p.stock -= cantidad;
+      return {productoId:id,nombre:p.nombre,cantidad,precio:p.precio,costo:p.costo};
+    });
+    sale = {id:newId(next),fecha:new Date().toISOString(),pago,clienteId,recibido,total,items,anulada:false};
+    next.ventas.push(sale);
+  });
+  lastReceipt = sale;
+  cart.clear();
+  checkout = {pago:"efectivo", recibido:"", clienteId:""};
+  render();
+  notice("Venta registrada por " + pesos(total) + ".");
+}
+
+function productsScreen() {
+  return `<div class="row"><h2>Productos</h2>${action("Agregar producto","new-product","","primary")}</div>
+  <section class="card">${input("Buscar por nombre o código","product-query",productQuery,'id="product-query" autocomplete="off"')}<div id="products-list" class="list"></div></section>`;
+}
+function renderProducts() {
+  $("products-list").innerHTML = itemList(searchMatches(productQuery).map(p => `<div class="item row"><div>
+  <strong>${esc(p.nombre)}</strong><small>${[p.categoria,p.codigo].filter(Boolean).map(esc).join(" · ")}</small>
+  <small>Precio: ${pesos(p.precio)} · Costo: ${pesos(p.costo)}</small>${stockLabel(p)}</div>
+  <div class="actions">${action("Editar","edit-product",p.id)}${action("+ Entrada","add-stock",p.id)}${action("Borrar","delete-product",p.id,"danger")}</div></div>`),"No hay productos que coincidan.");
+}
+function dialog(title, content) {
+  editor.innerHTML = `<div class="row"><h2 id="editor-title">${title}</h2>${action("Cerrar","close-editor")}</div>
+  <div id="editor-error" class="notice" role="alert" hidden></div>${content}`;
+  if (!editor.open) editor.showModal();
+}
+function productEditor(id, code = "") {
+  const p = byId(data.productos,id) || {nombre:"",categoria:"",codigo:code,precio:"",costo:"",stock:0,minimo:0};
+  dialog(id ? "Editar producto" : "Agregar producto", `<form id="product-form" data-id="${id || ""}" class="stack">
+  <div class="fields">${input("Nombre","nombre",p.nombre,"required")}${input("Categoría","categoria",p.categoria)}</div>
+  ${input("Código de barras","codigo",p.codigo,'autocomplete="off"')}${action("Escanear código","scan-product")}
+  <div class="fields">${numberInput("Precio de venta","precio",p.precio)}${numberInput("Costo","costo",p.costo)}
+  ${numberInput("Stock","stock",p.stock)}${numberInput("Stock mínimo","minimo",p.minimo)}</div><button class="primary">Guardar producto</button></form>`);
+}
+function duplicate(code,id) {
+  return code && data.productos.find(p => p.codigo === code && p.id !== id);
+}
+function productSave(form,id) {
+  const nombre = clean(form.get("nombre")), categoria = clean(form.get("categoria")), codigo = clean(form.get("codigo"));
+  if (!nombre) throw new Error("Escribe el nombre del producto.");
+  const existing = duplicate(codigo,id);
+  if (existing) throw new Error("Este código ya pertenece a " + existing.nombre + (existing.inactivo ? " (inactivo)." : "."));
+  const values = {nombre,categoria,codigo,precio:amount(form,"precio"),costo:amount(form,"costo"),stock:amount(form,"stock"),minimo:amount(form,"minimo")};
+  change(next => {
+    if (id) Object.assign(byId(next.productos,id),values);
+    else next.productos.push({id:newId(next),...values});
+  });
+  if (cart.has(id) && values.stock < cart.get(id)) {
+    if (values.stock) cart.set(id,values.stock);
+    else cart.delete(id);
+  }
+  finishEditor("Producto guardado.");
+}
+function deleteProduct(id) {
+  const p = byId(data.productos,id);
+  const linked = data.ventas.some(v => v.items.some(i => i.productoId === id));
+  if (!confirm(linked ? `¿Marcar «${p.nombre}» como inactivo? Tiene ventas registradas.` : `¿Borrar el producto «${p.nombre}»?`)) return;
+  change(next => {
+    if (linked) byId(next.productos,id).inactivo = true;
+    else next.productos = next.productos.filter(product => product.id !== id);
+  });
+  cart.delete(id);
+  render();
+  notice(linked ? "Producto marcado como inactivo." : "Producto borrado.");
+}
+function stockEditor(id) {
+  const p = byId(data.productos,id);
+  dialog("Entrada de mercancía",`<p>${esc(p.nombre)} · Stock actual: ${p.stock}</p><form id="stock-form" data-id="${id}" class="stack">
+    ${numberInput("Cantidad que entra","cantidad","",1)}<button class="primary">Sumar al stock</button></form>`);
+}
+function stockSave(form,id) {
+  const quantity = amount(form,"cantidad",1);
+  change(next => { byId(next.productos,id).stock += quantity; });
+  finishEditor("Entrada registrada.");
+}
+
+function debtLabel(value) {
+  return value < 0 ? "Saldo a favor: " + pesos(-value) : "Debe: " + pesos(value);
+}
+function creditScreen() {
+  const clients = data.clientes.filter(live).map(c => ({...c,saldo:debt(c.id)})).sort((a,b) => b.saldo-a.saldo || a.nombre.localeCompare(b.nombre,"es-CO"));
+  return `<div class="row"><h2>Fiado</h2>${action("Agregar cliente","new-client","","primary")}</div>
+  <section class="card">${itemList(clients.map(c => `<div class="item row"><div><strong>${esc(c.nombre)}</strong><small>${debtLabel(c.saldo)}</small></div>
+    <div class="actions">${action("Ver detalle","client-detail",c.id)}${action("Borrar","delete-client",c.id,"danger")}</div></div>`),"Todavía no hay clientes.")}</section>`;
+}
+function clientEditor(fromSale) {
+  dialog("Agregar cliente",`<form id="client-form" data-from-sale="${fromSale}" class="stack">
+  ${input("Nombre","nombre","","required")}${input("Teléfono","telefono","",'type="tel" autocomplete="tel"')}
+  <button class="primary">Guardar cliente</button></form>`);
+}
+function clientSave(form,fromSale) {
+  const nombre = clean(form.get("nombre")), raw = clean(form.get("telefono"));
+  if (!nombre) throw new Error("Escribe el nombre del cliente.");
+  const digits = raw.replace(/\D/g,"");
+  const telefono = digits.length === 12 && digits.startsWith("57") ? digits.slice(2) : digits;
+  if (raw && (!/^[+\d\s().-]+$/.test(raw) || !/^\d{10}$/.test(telefono))) throw new Error("Escribe un teléfono colombiano de 10 dígitos, con o sin +57.");
+  let id;
+  change(next => {
+    id = newId(next);
+    next.clientes.push({id,nombre,telefono});
+  });
+  if (fromSale) checkout.clienteId = String(id);
+  finishEditor("Cliente guardado.");
+}
+function deleteClient(id) {
+  const c = byId(data.clientes,id);
+  const linked = data.ventas.some(v => v.clienteId === id) || repayments(id).length > 0 || debt(id) !== 0;
+  if (!confirm(linked ? `¿Marcar a «${c.nombre}» como inactivo? Tiene movimientos registrados.` : `¿Borrar al cliente «${c.nombre}»?`)) return;
+  change(next => {
+    if (linked) byId(next.clientes,id).inactivo = true;
+    else next.clientes = next.clientes.filter(client => client.id !== id);
+  });
+  render();
+  notice(linked ? "Cliente marcado como inactivo." : "Cliente borrado.");
+}
+function clientDetail(id) {
+  const c = byId(data.clientes,id), balance = debt(id);
+  const phone = /^\d{10}$/.test(c.telefono) ? c.telefono : "";
+  const message = encodeURIComponent(`Hola, ${c.nombre}. Te escribimos de ${data.nombre || "Tienda de barrio"}. El saldo pendiente de tu fiado es de ${pesos(Math.max(0,balance))}. Gracias.`);
+  dialog(esc(c.nombre),`<p class="total">${debtLabel(balance)}</p><div class="actions">
+  ${balance > 0 ? action("Registrar abono","repay",id,"primary") : ""}
+  ${phone ? `<a target="_blank" rel="noopener noreferrer" href="https://wa.me/57${phone}?text=${message}">Cobrar por WhatsApp</a>` : ""}</div>
+  <h3 class="list">Compras fiadas</h3>${itemList(data.ventas.filter(v => v.pago === "fiado" && v.clienteId === id).slice().reverse().map(v =>
+    `<div class="item">${saleDetails(v)}</div>`),"Sin compras fiadas.")}
+  <h3 class="list">Abonos</h3>${itemList(repayments(id).slice().reverse().map(a =>
+    `<div class="item">${dateLabel(a.fecha)} · ${pesos(a.valor)} · ${paymentLabels[a.pago]}</div>`),"Sin abonos.")}`);
+}
+function repayEditor(id) {
+  dialog("Registrar abono",`<p>${esc(byId(data.clientes,id).nombre)} · ${debtLabel(debt(id))}</p>
+  <form id="repay-form" data-id="${id}" class="stack">${numberInput("Valor","valor","",1)}${paymentSelect("efectivo")}<button class="primary">Guardar abono</button></form>`);
+}
+function repaySave(form,id) {
+  const valor = amount(form,"valor",1);
+  if (valor > debt(id)) throw new Error("El abono no puede superar la deuda.");
+  const pago = form.get("pago");
+  change(next => { next.abonos.push({id:newId(next),clienteId:id,valor,pago,fecha:new Date().toISOString()}); });
+  render();
+  notice("Abono registrado.");
+  clientDetail(id);
+}
+
+function cashScreen() {
+  const onDate = entry => localDay(entry.fecha) === selectedDate;
+  const sales = activeSales().filter(onDate), expenses = data.gastos.filter(onDate), payments = data.abonos.filter(onDate);
+  const totalPaid = method => sum(sales.filter(v => v.pago === method), v => v.total);
+  const cashSales = totalPaid("efectivo");
+  const expected = cashSales + sum(payments.filter(a => a.pago === "efectivo"),a => a.valor) -
+    sum(expenses.filter(g => g.pago === "efectivo"),g => g.valor);
+  const profit = sum(sales,v => sum(v.items,i => (i.precio-i.costo)*i.cantidad));
+  const summary = (label,value) => `<div class="row item"><span>${label}</span><strong>${pesos(value)}</strong></div>`;
+  return `<h2>Caja</h2><div class="columns"><section class="card">
+  ${input("Fecha del resumen","date",selectedDate,'id="cash-date" type="date" required')}
+  <h3 class="list">${selectedDate === localDay() ? "Resumen de hoy" : "Resumen del día"}</h3>
+  ${summary("Ventas en efectivo",cashSales)}${summary("Transferencias",totalPaid("transferencia"))}${summary("Fiado dado",totalPaid("fiado"))}
+  ${summary("Abonos recibidos",sum(payments,a => a.valor))}${summary("Gastos",sum(expenses,g => g.valor))}
+  ${summary("Efectivo esperado en caja",expected)}${summary("Ganancia estimada del día",profit)}
+  </section><section class="card"><h3>Registrar gasto</h3><form id="expense-form" class="stack">
+  ${input("Concepto","concepto","","required")}${numberInput("Valor","valor","",1)}${paymentSelect("efectivo")}
+  <button class="primary">Guardar gasto de hoy</button></form>
+  <h3 class="list">Gastos del día seleccionado</h3>${itemList(expenses.slice().reverse().map(g =>
+    `<div class="item row"><span>${esc(g.concepto)}<small>${paymentLabels[g.pago]}</small></span><strong>${pesos(g.valor)}</strong></div>`),"Sin gastos registrados.")}</section></div>`;
+}
+function expenseSave(form) {
+  const concepto = clean(form.get("concepto")), valor = amount(form,"valor",1), pago = form.get("pago");
+  if (!concepto) throw new Error("Escribe el concepto del gasto.");
+  change(next => { next.gastos.push({id:newId(next),concepto,valor,pago,fecha:new Date().toISOString()}); });
+  selectedDate = localDay();
+  render();
+  notice("Gasto registrado.");
+}
+
+function saleDetails(v) {
+  const client = v.pago === "fiado" ? byId(data.clientes,v.clienteId) : null;
+  return `<div class="row"><strong>${pesos(v.total)}</strong><span>${paymentLabels[v.pago]}${v.anulada ? ' · <strong class="danger">Anulada</strong>' : ""}</span></div>
+  <small>${dateLabel(v.fecha)}${client ? " · " + esc(client.nombre) : ""}</small>
+  <p>${v.items.map(i => `${i.cantidad} × ${esc(i.nombre)}`).join(" · ")}</p>`;
+}
+function moreScreen() {
+  const lowStock = data.productos.filter(p => live(p) && p.stock <= p.minimo).sort((a,b) => a.stock-b.stock);
+  return `<h2>Más</h2><div class="columns"><div><section class="card"><h3>Nombre de la tienda</h3>
+  <form id="store-form" class="stack">${input("Nombre","nombre",data.nombre || "Tienda de barrio","required")}<button>Guardar nombre</button></form></section>
+  <section class="card"><h3>Copia de seguridad</h3><div class="actions">${action("Descargar copia","export")}${action("Restaurar copia","import")}</div>
+  <input id="backup-file" type="file" aria-label="Archivo de copia de seguridad" accept=".json,application/json" hidden></section>
+  <section class="card"><h3>Productos con poco stock</h3>${itemList(lowStock.map(p => `<div class="item"><strong>${esc(p.nombre)}</strong>${stockLabel(p)}</div>`),"No hay productos con poco stock.")}</section></div>
+  <section class="card"><h3>Historial de ventas</h3>${itemList(data.ventas.slice().reverse().map(v =>
+  `<article class="item">${saleDetails(v)}${v.anulada ? "" : action("Anular venta","void",v.id,"danger")}</article>`),"Todavía no hay ventas.")}</section></div>`;
+}
+function voidSale(id) {
+  const sale = byId(data.ventas,id);
+  if (!sale || sale.anulada || !confirm(`¿Anular la venta por ${pesos(sale.total)}? Se devolverán las unidades al stock.`)) return;
+  change(next => {
+    const v = byId(next.ventas,id);
+    v.anulada = true;
+    for (const item of v.items) byId(next.productos,item.productoId).stock += item.cantidad;
+  });
+  if (lastReceipt?.id === id) lastReceipt = null;
+  render();
+  notice("Venta anulada.");
+}
+function download() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `tienda-barrio-${localDay()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+async function restore(file) {
+  if (!file) return;
+  let next;
+  try {
+    next = validate(JSON.parse(await file.text()));
+  } catch {
+    throw new Error("No se pudo leer una copia válida. Revisa el archivo JSON.");
+  }
+  const products = next.productos.length, sales = next.ventas.length;
+  if (!confirm(`La copia trae ${products} ${products === 1 ? "producto" : "productos"} y ${sales} ${sales === 1 ? "venta" : "ventas"}. ¿Reemplazar los datos actuales?`)) return;
+  localStorage.setItem(KEY+"_respaldo",localStorage.getItem(KEY) ?? JSON.stringify(data));
+  save(next);
+  recoveryBlocked = false;
+  cart.clear();
+  checkout = {pago:"efectivo",recibido:"",clienteId:""};
+  lastReceipt = null;
+  productQuery = saleQuery = "";
+  warn("");
+  render();
+  notice("Copia restaurada.");
+}
+
+let scanSession = null;
+let audio;
+const formats = ["ean_13","ean_8","upc_a","upc_e","code_128","code_39","qr_code"];
+function scanStatus(message) { $("scan-status").textContent = message; }
+function feedback() {
+  if (audio?.state === "running") {
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    volume.gain.value = .07;
+    tone.frequency.value = 900;
+    tone.connect(volume);
+    volume.connect(audio.destination);
+    tone.start();
+    tone.stop(audio.currentTime+.085);
+  }
+  navigator.vibrate?.(65);
+}
+function stopScan() {
+  const session = scanSession;
+  scanSession = null;
+  if (session) {
+    clearTimeout(session.timer);
+    session.stream?.getTracks().forEach(track => track.stop());
+  }
+  camera.srcObject = null;
+  camera.hidden = true;
+}
+function closeScan() {
+  stopScan();
+  if (scanner.open) scanner.close();
+}
+function handleCode(raw, liveScan = false) {
+  const session = scanSession, code = clean(raw);
+  if (!session || !code) return;
+  if (liveScan) {
+    const now = performance.now();
+    for (const [key,time] of session.recent) {
+      if (now-time >= 1500) session.recent.delete(key);
+    }
+    if (session.recent.has(code)) return;
+    session.recent.set(code,now);
+  }
+  feedback();
+  $("manual-scan").elements.codigo.value = code;
+  session.unregistered = "";
+  $("create-scanned").hidden = true;
+  if (session.mode === "producto") {
+    const form = $("product-form");
+    const other = duplicate(code,Number(form.dataset.id));
+    form.elements.codigo.value = code;
+    closeScan();
+    showEditorError(other ? "Este código ya pertenece a " + other.nombre + "." : "");
+    form.elements.codigo.focus();
+    return;
+  }
+  const p = data.productos.find(p => p.codigo === code && live(p));
+  if (!p) {
+    const inactive = duplicate(code,0);
+    session.unregistered = inactive ? "" : code;
+    $("create-scanned").hidden = Boolean(inactive);
+    scanStatus(inactive ? "Este código pertenece a un producto inactivo." : "Código sin registrar: " + code);
+    return;
+  }
+  try {
+    addCart(p.id);
+    scanStatus("Agregado: " + p.nombre + ". Total: " + pesos(cartTotal()) + ".");
+  } catch (error) {
+    scanStatus(error.message);
+  }
+}
+async function scanFrame(session) {
+  if (scanSession !== session) return;
+  try {
+    if (camera.readyState >= 2) {
+      const readings = await session.detector.detect(camera);
+      if (scanSession !== session) return;
+      for (const reading of readings) {
+        if (scanSession !== session) return;
+        handleCode(reading.rawValue,true);
+      }
+    }
+  } catch {
+    if (scanSession !== session) return;
+    session.stream?.getTracks().forEach(track => track.stop());
+    camera.srcObject = null;
+    camera.hidden = true;
+    scanStatus("La lectura con cámara se interrumpió. Puedes escribir el código.");
+    return;
+  }
+  session.timer = setTimeout(() => scanFrame(session),120);
+}
+async function openScan(mode) {
+  stopScan();
+  const session = {mode,recent:new Map(),unregistered:""};
+  scanSession = session;
+  $("manual-scan").reset();
+  $("create-scanned").hidden = true;
+  scanStatus("Abriendo la cámara…");
+  scanner.showModal();
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (Audio) {
+      audio ||= new Audio();
+      audio.resume().catch(() => {});
+    }
+  } catch {}
+  if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
+    scanStatus("Este navegador no ofrece escaneo con cámara aquí. Puedes escribir el código o usar un lector.");
+    return;
+  }
+  try {
+    const supported = await BarcodeDetector.getSupportedFormats();
+    if (scanSession !== session) return;
+    const enabled = formats.filter(format => supported.includes(format));
+    if (!enabled.length) {
+      scanStatus("El navegador no admite los formatos de escaneo. Puedes escribir el código.");
+      return;
+    }
+    session.detector = new BarcodeDetector({formats:enabled});
+    const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+    if (scanSession !== session) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    session.stream = stream;
+    camera.srcObject = stream;
+    camera.hidden = false;
+    await camera.play();
+    if (scanSession !== session) return;
+    scanStatus("Acerca el código a la cámara.");
+    scanFrame(session);
+  } catch (error) {
+    if (scanSession !== session) return;
+    session.stream?.getTracks().forEach(track => track.stop());
+    camera.srcObject = null;
+    camera.hidden = true;
+    scanStatus(error.name === "NotAllowedError" ? "No se concedió permiso para usar la cámara. Puedes escribir el código." :
+      "No se pudo iniciar la cámara. Puedes escribir el código.");
+  }
+}
+
+function showEditorError(message) {
+  const box = $("editor-error");
+  box.textContent = message;
+  box.hidden = !message;
+}
+function finishEditor(message) {
+  editor.close();
+  render();
+  notice(message);
+}
+document.addEventListener("click", event => {
+  const button = event.target.closest("button[data-tab],button[data-action]");
+  if (!button) return;
+  if (button.dataset.tab) {
+    closeScan();
+    if (editor.open) editor.close();
+    tab = button.dataset.tab;
+    notice();
+    render();
+    window.scrollTo(0,0);
+    return;
+  }
+  const name = button.dataset.action, id = Number(button.dataset.id);
+  const actions = {
+    "close-editor":() => editor.close(),
+    "close-scan":closeScan,
+    "scan-sale":() => openScan("venta"),
+    "scan-product":() => openScan("producto"),
+    "create-scanned":() => {
+      const code = scanSession?.unregistered;
+      if (!code) return;
+      closeScan();
+      productEditor(0,code);
+    },
+    "add-cart":() => { addCart(id); notice(); },
+    "minus-cart":() => {
+      const q = cart.get(id);
+      if (q > 1) cart.set(id,q-1);
+      else cart.delete(id);
+      renderCart();
+      updatePayment();
+      notice();
+    },
+    "new-product":() => productEditor(0),
+    "edit-product":() => productEditor(id),
+    "delete-product":() => deleteProduct(id),
+    "add-stock":() => stockEditor(id),
+    "new-client":() => clientEditor(false),
+    "new-client-sale":() => clientEditor(true),
+    "client-detail":() => clientDetail(id),
+    "delete-client":() => deleteClient(id),
+    repay:() => repayEditor(id),
+    void:() => voidSale(id),
+    export:download,
+    import:() => $("backup-file").click()
+  };
+  try { actions[name]?.(); }
+  catch (error) { notice(errorMessage(error)); }
+});
+document.addEventListener("submit", event => {
+  event.preventDefault();
+  const target = event.target, form = new FormData(target), id = Number(target.dataset.id);
+  try {
+    switch (target.id) {
+      case "checkout": charge(form); break;
+      case "product-form": productSave(form,id); break;
+      case "stock-form": stockSave(form,id); break;
+      case "client-form": clientSave(form,target.dataset.fromSale === "true"); break;
+      case "repay-form": repaySave(form,id); break;
+      case "expense-form": expenseSave(form); break;
+      case "store-form": {
+        const name = clean(form.get("nombre"));
+        if (!name) throw new Error("Escribe el nombre de la tienda.");
+        change(next => { next.nombre = name; });
+        render();
+        notice("Nombre guardado.");
+        break;
+      }
+      case "manual-scan": handleCode(form.get("codigo")); break;
+    }
+  } catch (error) {
+    if (editor.open) showEditorError(errorMessage(error));
+    else notice(errorMessage(error));
+  }
+});
+document.addEventListener("input", event => {
+  const target = event.target;
+  if (target.id === "sale-query") {
+    saleQuery = target.value;
+    renderSaleMatches();
+  }
+  if (target.id === "product-query") {
+    productQuery = target.value;
+    renderProducts();
+  }
+  if (target.form?.id === "checkout") {
+    checkout[target.name] = target.value;
+    updatePayment();
+  }
+  if (target.form?.id === "manual-scan") {
+    if (scanSession) scanSession.unregistered = "";
+    $("create-scanned").hidden = true;
+  }
+});
+document.addEventListener("change", event => {
+  const target = event.target;
+  if (target.id === "cash-date" && target.value) {
+    selectedDate = target.value;
+    render();
+  }
+  if (target.id === "backup-file") {
+    const file = target.files[0];
+    target.value = "";
+    restore(file).catch(error => notice(errorMessage(error)));
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing || event.target.id !== "sale-query") return;
+  const code = clean(event.target.value);
+  const p = code && data.productos.find(p => live(p) && p.codigo === code);
+  if (!p) return;
+  event.preventDefault();
+  try {
+    addCart(p.id);
+    event.target.value = saleQuery = "";
+    renderSaleMatches();
+    notice("Agregado: " + p.nombre + ".");
+  } catch (error) {
+    event.target.select();
+    notice(errorMessage(error));
+  }
+});
+scanner.addEventListener("cancel", event => {
+  event.preventDefault();
+  closeScan();
+});
+scanner.addEventListener("close", () => {
+  if (!scanner.open) stopScan();
+});
+window.addEventListener("pagehide",closeScan);
+
+load();
+render();
+</script>
+</body>
+</html>

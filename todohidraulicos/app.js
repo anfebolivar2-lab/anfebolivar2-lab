@@ -156,7 +156,7 @@ agenda.addEventListener('submit',e=>{
   e.preventDefault();
   const d=new FormData(agenda);
   const dia=fecha(new Date(d.get('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,...(d.get('lugar')?[`Lugar: ${d.get('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
+  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,...(d.get('correo')?[`Correo: ${d.get('correo')}`]:[]),...(d.get('lugar')?[`Lugar: ${d.get('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
   window.open(`https://wa.me/573158540467?text=${encodeURIComponent(texto)}`,'_blank','noopener');
   pedir.textContent='Solicitud lista ✓';aviso.textContent='Envíe el mensaje en WhatsApp para que le confirmemos la visita.';
 });

@@ -3,12 +3,39 @@ document.documentElement.classList.add('js');
 
 // Portada: la animación arranca cuando las fotos ya están listas (máximo 6 s de espera)
 const root=document.documentElement;
+const portada=document.querySelector('#inicio');
 root.classList.add('espera');
-const empezar=()=>root.classList.remove('espera');
+let contar;
+const empezar=()=>{if(!root.classList.contains('espera'))return;root.classList.remove('espera');contar=setTimeout(cifras,5450)};
 Promise.all([...document.querySelectorAll('.hero img')].map(img=>img.decode().catch(()=>{}))).then(empezar);
 setTimeout(empezar,6000);
-// Si el visitante baja, toca o escribe antes de que termine, se muestra todo de una vez
-['wheel','touchmove','click','keydown'].forEach(tipo=>window.addEventListener(tipo,()=>root.classList.add('ya'),{once:true,passive:true}));
+// Las cifras suben desde cero
+function cifras(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  document.querySelectorAll('.cifras .num').forEach(n=>{
+    const final=n.textContent,meta=parseInt(final.replace(/\D/g,''),10),signo=final.replace(/\d/g,''),t0=performance.now();
+    const paso=t=>{const u=Math.min(Math.max((t-t0)/1300,0),1);n.textContent=u<1?signo+Math.round(meta*(1-(1-u)**3)):final;if(u<1)requestAnimationFrame(paso)};
+    requestAnimationFrame(paso);
+  });
+}
+// Si el visitante baja, toca o escribe antes de que termine la entrada, se muestra todo y la excavadora sigue trabajando
+const adelantar=()=>{
+  if(!document.getAnimations)return;
+  empezar();
+  document.getAnimations().forEach(a=>{
+    const t=a.effect&&a.effect.target;
+    if(!t||a.timeline!==document.timeline||!t.closest('.hero,.nav,.loader'))return;
+    const d=a.effect.getComputedTiming();
+    if(d.iterations===Infinity){if(a.currentTime<d.delay)a.currentTime=d.delay}
+    else if(a.playState!=='finished')a.finish();
+  });
+};
+['wheel','touchmove','click','keydown'].forEach(tipo=>window.addEventListener(tipo,adelantar,{once:true,passive:true}));
+// Fuera de la vista la portada descansa, para no gastar batería
+if('IntersectionObserver' in window)new IntersectionObserver(v=>portada.classList.toggle('lejos',!v[0].isIntersecting)).observe(portada);
+const pausa=document.querySelector('.pausa');
+pausa.hidden=false;
+pausa.addEventListener('click',()=>{const q=root.classList.toggle('quieto');pausa.setAttribute('aria-pressed',String(q));pausa.setAttribute('aria-label',q?'Reanudar el movimiento':'Pausar el movimiento')});
 
 // Menú: marca la sección que se está viendo
 if('IntersectionObserver' in window){

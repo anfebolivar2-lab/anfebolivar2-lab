@@ -140,14 +140,14 @@ function pintarTablero(){
   ].map(([t,n])=>el('div',{},el('span',{textContent:t}),el('b',{textContent:n}))));
   const tipos=frecuentes([...v,...r.filter(o=>!o.visita_id)]),estados=['terminada','cancelada','confirmada','solicitada'],hs=Object.keys(HORAS);
   $('#graficas').replaceChildren(
-    grafica('Visitas por mes','columnas',{etiquetas:MESES,series:[{color:'azul',valores:porMes(V)}],apagado}),
-    grafica('Tipo de equipo','barras',{etiquetas:tipos.map(t=>t[0]),series:[{color:'violeta',valores:tipos.map(t=>t[1])}]}),
-    grafica('Estado de las visitas','dona',{etiquetas:estados.map(e=>NOMBRES[e]),series:[{colores:['azul','naranja','agua','amarillo'],valores:estados.map(cuenta)}]}),
-    grafica('Valor cobrado por mes','linea',{etiquetas:MESES,series:[{nombre:'Pesos',color:'verde',valores:porMes(R.filter(o=>o.estado==='entregado'),'sale',o=>o.valor||0)}],formato:pesos,apagado}),
-    grafica('Equipos recibidos por mes','columnas',{etiquetas:MESES,series:[{color:'naranja',valores:porMes(R)}],apagado}),
-    grafica('Equipos por estado','barras',{etiquetas:PASOS.map(p=>TALLER[p]),series:[{color:'naranja',valores:PASOS.map(p=>r.filter(o=>o.estado===p).length)}]}),
-    grafica('Clientes nuevos y que vuelven','columnas',{etiquetas:MESES,series:[{nombre:'Nuevos',color:'azul',valores:clientes(true)},{nombre:'Vuelven',color:'naranja',valores:clientes(false)}],apagado}),
-    grafica('Horas más pedidas','columnas',{etiquetas:hs.map(h=>HORAS[h]),series:[{color:'azul',valores:hs.map(h=>v.filter(x=>x.hora===h).length)}]}),
-    grafica('Días más pedidos','columnas',{etiquetas:['Lun','Mar','Mié','Jue','Vie','Sáb'],series:[{color:'azul',valores:[1,2,3,4,5,6].map(d=>v.filter(x=>new Date(x.fecha).getUTCDay()===d).length)}]})
+    grafica('Visitas por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(V)}],apagado}),
+    grafica('Tipo de equipo','barras',{etiquetas:tipos.map(t=>t[0]),series:[{color:'amarillo',valores:tipos.map(t=>t[1])}]}),
+    grafica('Estado de las visitas','dona',{etiquetas:estados.map(e=>NOMBRES[e]),series:[{colores:['amarillo','naranja','agua','azul'],valores:estados.map(cuenta)}]}),
+    grafica('Valor cobrado por mes','linea',{etiquetas:MESES,series:[{nombre:'Pesos',color:'amarillo',valores:porMes(R.filter(o=>o.estado==='entregado'),'sale',o=>o.valor||0)}],formato:pesos,apagado}),
+    grafica('Equipos recibidos por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(R)}],apagado}),
+    grafica('Equipos por estado','barras',{etiquetas:PASOS.map(p=>TALLER[p]),series:[{color:'amarillo',valores:PASOS.map(p=>r.filter(o=>o.estado===p).length)}]}),
+    grafica('Clientes nuevos y que vuelven','columnas',{etiquetas:MESES,series:[{nombre:'Nuevos',color:'amarillo',valores:clientes(true)},{nombre:'Vuelven',color:'azul',valores:clientes(false)}],apagado}),
+    grafica('Horas más pedidas','columnas',{etiquetas:hs.map(h=>HORAS[h]),series:[{color:'amarillo',valores:hs.map(h=>v.filter(x=>x.hora===h).length)}]}),
+    grafica('Días más pedidos','columnas',{etiquetas:['Lun','Mar','Mié','Jue','Vie','Sáb'],series:[{color:'amarillo',valores:[1,2,3,4,5,6].map(d=>v.filter(x=>new Date(x.fecha).getUTCDay()===d).length)}]})
   );
 }

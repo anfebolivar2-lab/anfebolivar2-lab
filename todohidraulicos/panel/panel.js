@@ -26,9 +26,10 @@ function guardar(s){
   if(sesion)sessionStorage.setItem('th-sesion',JSON.stringify(sesion));else sessionStorage.removeItem('th-sesion');
 }
 async function pedir(metodo,ruta,datos){
-  const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(15000)});
+  const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':datos instanceof Blob?datos.type:'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(datos instanceof Blob?60000:15000)});
+  if(r.ok&&ruta.startsWith('/storage/v1/object/authenticated/'))return r.blob();
   const t=await r.text(),j=t?JSON.parse(t):null;
-  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:r.status,codigo:j?.code||j?.error_code});
+  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,codigo:j?.code||j?.error_code});
   return j;
 }
 let refrescando=null;
@@ -45,7 +46,7 @@ const mensaje=e=>e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se
 
 function cerrarSesion(texto=''){
   guardar(null);visitas=[];bloqueos=[];ordenes=[];abierta=null;
-  document.querySelectorAll('.alta').forEach(f=>f.reset());
+  document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas').forEach(x=>x.replaceChildren());
   $('#panel').hidden=true;$('#entrada').hidden=false;verOlvido(false);$('#entrar .error').textContent=texto;
@@ -53,7 +54,12 @@ function cerrarSesion(texto=''){
 async function abrir(){
   const rol=await api('POST','/rest/v1/rpc/mi_rol',{});
   if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
-  $('#rol').textContent=rol==='recepcion'?'Recepción':'Administrador';$('#irtablero').hidden=rol!=='administrador';
+  const jefe=rol==='administrador';
+  $('#rol').textContent=jefe?'Administrador':'Recepción';$('#irtablero').hidden=!jefe;
+  $('[data-vista=resumen]').hidden=!jefe;$('[data-vista=ajustes]').hidden=jefe;
+  $(jefe?'.cuenta':'#miscosas').append($('#cambiar'),$('#salir'));
+  if(!jefe&&(vista==='resumen'||vista==='tablero'))vista='recepcion';
+  api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=u.email},()=>{});
   await cargar();
   $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);
 }
@@ -103,7 +109,7 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero'])$('#'+s).hidden=s!==v;
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#globo').hidden=true;pintarTablero();
 }
@@ -122,7 +128,7 @@ function pintar(){
   $('.cifras').replaceChildren(...[[pend.length,'Por confirmar'],[dehoy.length,'Visitas de hoy'],[visitas.filter(v=>viva(v)&&v.fecha>h&&v.fecha<=semana).length,'Próximos 7 días'],[ordenes.filter(enTaller).length,'Equipos en el taller'],[visitas.filter(v=>v.estado==='terminada'&&v.fecha.slice(0,7)===h.slice(0,7)).length,'Terminadas este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   llenar('#pendientes',pend,'No hay solicitudes por confirmar.');
   llenar('#dehoy',dehoy,'Hoy no hay visitas.',false);
-  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();
+  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();pintarRecepcion();
 }
 function pintarMes(){
   const [a,m]=mes.split('-').map(Number),uno=new Date(Date.UTC(a,m-1,1)),cerrados=festivos(a),celdas=[];
@@ -260,21 +266,27 @@ FV.addEventListener('submit',e=>{
 });
 
 // Taller: equipos recibidos y su orden
-const A=$('#altaorden'),FA=A.querySelector('form'),T=$('#orden');
+const FA=$('#recibir'),T=$('#orden');
 let deVisita=null,ordenAbierta=null;
 function altaOrden(v=null){
   FA.reset();FA.querySelector('.error').textContent='';deVisita=v?.id||null;
   if(v)for(const k of ['nombre','telefono','correo','equipo','falla'])FA[k].value=v[k]||'';
-  A.showModal();
+  $('#viene').textContent=v?`Viene de la visita ${v.codigo}.`:'';
+  limpiarFotos();ver('recepcion');scrollTo(0,0);
 }
 $('#nuevaorden').addEventListener('click',()=>altaOrden());
 FA.addEventListener('submit',e=>{
   e.preventDefault();
-  crear(FA,'/rest/v1/ordenes',{...leer(FA),visita_id:deVisita},o=>{ordenes.unshift(o);pintar();A.close();fichaOrden(o.id,`Orden ${ot(o)} creada. Mándele el número al cliente por WhatsApp.`)});
+  crear(FA,'/rest/v1/ordenes',{...leer(FA),visita_id:deVisita},o=>{
+    const f=tomadas();
+    ordenes.unshift(o);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar();
+    fichaOrden(o.id,`Orden ${ot(o)} creada. Mándele el número al cliente por WhatsApp.`);
+    if(f.length)subirFotos(o.id,f);
+  });
 });
 function buscarOrden(){
   const q=plano($('#buscarorden').value.trim()),n=q.replace(/\D/g,''),e=$('#estadoorden').value;
-  const l=ordenes.filter(o=>(e==='todos'||(e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.serie,o.falla].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n)));
+  const l=ordenes.filter(o=>(e==='todos'||(e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n)));
   $('#ordenes').replaceChildren(...l.length?l.map(o=>el('button',{type:'button',className:'tarjeta',onclick:()=>fichaOrden(o.id)},
     el('b',{textContent:o.nombre}),el('span',{className:'etiqueta '+o.estado,textContent:TALLER[o.estado]}),
     el('small',{textContent:ot(o)+' · '+o.equipo+(o.marca?' '+o.marca:'')}),el('span'),
@@ -303,10 +315,11 @@ function fichaOrden(id,texto=''){
     if(i<4)a.push(boton('Anular orden',()=>confirm('¿Anular esta orden? No se borra: queda guardada como anulada.')&&ponerOrden({estado:'anulado'},'Orden anulada.'),'peligro'));
   }
   T.querySelector('.acciones').replaceChildren(...a);
-  T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca y modelo',o.marca],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Valor cobrado',o.valor!=null&&pesos(o.valor)]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
-  $('#onota').value=o.nota||'';$('#ovalor').value=o.valor??'';
+  T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca',o.marca],['Modelo',o.modelo],['Ubicación',o.ubicacion],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Valor cobrado',o.valor!=null&&pesos(o.valor)]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  $('#onota').value=o.nota||'';$('#ovalor').value=o.valor??'';$('#oubicacion').value=o.ubicacion||'';
   T.querySelector('.error').textContent=texto;
   if(!T.open)T.showModal();
+  verFotos(id);
 }
 async function ponerOrden(datos,texto){
   const id=ordenAbierta,botones=v=>T.querySelectorAll('.acciones button,#guardaronota').forEach(b=>{b.disabled=v});
@@ -321,7 +334,7 @@ async function ponerOrden(datos,texto){
 $('#guardaronota').addEventListener('click',()=>{
   if(!$('#ovalor').reportValidity())return;
   const v=$('#ovalor').value;
-  ponerOrden({nota:$('#onota').value.trim()||null,valor:v===''?null:+v},'Guardado.');
+  ponerOrden({nota:$('#onota').value.trim()||null,ubicacion:$('#oubicacion').value.trim()||null,valor:v===''?null:+v},'Guardado.');
 });
 $('#vertablas').addEventListener('click',()=>{tab.tablas=!tab.tablas;pintarTablero()});
 
@@ -340,10 +353,12 @@ C.querySelector('form').addEventListener('submit',async e=>{
 // Se actualiza sola cada minuto mientras se está viendo
 setInterval(()=>{if(sesion&&!document.hidden&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
 // Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
-const vuelta=new URLSearchParams(location.hash.slice(1));
-if(vuelta.has('access_token')||vuelta.has('error'))history.replaceState(null,'',location.pathname);
-if(vuelta.has('error'))cerrarSesion('El enlace venció o ya se usó. Pida uno nuevo.');
-else if(vuelta.get('type')==='recovery'&&vuelta.has('access_token')){
-  guardar({access_token:vuelta.get('access_token'),refresh_token:vuelta.get('refresh_token')});
-  abrir().then(()=>{if(sesion)pedirClave('Cree su contraseña nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
-}else if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();
+addEventListener('DOMContentLoaded',()=>{
+  const vuelta=new URLSearchParams(location.hash.slice(1));
+  if(vuelta.has('access_token')||vuelta.has('error'))history.replaceState(null,'',location.pathname);
+  if(vuelta.has('error'))cerrarSesion('El enlace venció o ya se usó. Pida uno nuevo.');
+  else if(vuelta.get('type')==='recovery'&&vuelta.has('access_token')){
+    guardar({access_token:vuelta.get('access_token'),refresh_token:vuelta.get('refresh_token')});
+    abrir().then(()=>{if(sesion)pedirClave('Cree su contraseña nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
+  }else if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();
+});

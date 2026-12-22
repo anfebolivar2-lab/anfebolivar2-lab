@@ -216,6 +216,22 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .gpslinks{display:flex;gap:20px;margin:8px 0 0;font-size:14px}
 .gpslinks[hidden]{display:none}
 .gpslinks a,.gpslinks button{padding:4px 0;border:0;background:none;color:var(--yellow);font:inherit;text-decoration:underline}
+.cita .lleno span{color:#7a8696;font-weight:400;text-decoration:line-through;box-shadow:none}
+.cita .lleno input{cursor:not-allowed}
+.cita .lleno input:hover+span{border-color:transparent}
+.agenda[hidden],.listo[hidden],.porwa[hidden]{display:none}
+.porwa{text-align:center}
+.form .autorizo{display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.form .autorizo input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--yellow)}
+.autorizo a{text-decoration:underline}
+.listo{display:grid;justify-items:center;gap:12px;padding:44px 24px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(160deg,#151e2b,#0d131c);text-align:center}
+.listo:focus{outline:none}
+.listo h3{margin:0;font-size:26px}
+.listo p{margin:0}
+.listo .cuando{font-size:18px;color:var(--yellow);font-weight:700}
+.listo .btn{width:min(100%,320px);text-align:center}
+.listo button{background:none;color:var(--white);cursor:pointer}
+.visto{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--yellow);color:#11151b;font-size:32px}
 .pasos{margin:24px 0;padding-left:22px}
 .pasos li{padding:5px 0}
 .pasos li::marker{color:var(--yellow);font-weight:700}

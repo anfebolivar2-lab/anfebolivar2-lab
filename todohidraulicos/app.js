@@ -58,24 +58,10 @@ document.querySelector('#contact-form').addEventListener('submit',event=>{
 });
 document.querySelector('#contact-form button').disabled=false;
 
-// Agendar visita: próximos días hábiles (sin domingos ni festivos de Colombia) y envío por WhatsApp
-const DIA=864e5;
-const clave=f=>f.toISOString().slice(0,10);
-function festivos(a){
-  const f=(m,d)=>new Date(Date.UTC(a,m-1,d));
-  const mas=(x,n)=>new Date(+x+n*DIA);
-  const lunes=x=>mas(x,(8-x.getUTCDay())%7);
-  const g=a%19,s=Math.floor(a/100),h=(s-Math.floor(s/4)-Math.floor((8*s+13)/25)+19*g+15)%30;
-  const i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11));
-  const l=i-(a+Math.floor(a/4)+i+2-s+Math.floor(s/4))%7,mes=3+Math.floor((l+40)/44);
-  const pascua=f(mes,l+28-31*Math.floor(mes/4));
-  return new Set([f(1,1),f(5,1),f(7,20),f(8,7),f(12,8),f(12,25),
-    ...[[1,6],[3,19],[6,29],[8,15],[10,12],[11,1],[11,11]].map(([m,d])=>lunes(f(m,d))),
-    ...[-3,-2,43,64,71].map(n=>mas(pascua,n))].map(clave));
-}
+// Agendar visita: días hábiles, horas libres y solicitud a la base de datos
 const agenda=document.querySelector('#visita-form');
 const horas=agenda.querySelector('.horas');
-const pedir=agenda.querySelector('[type=submit]'),aviso=agenda.querySelector('.aviso');
+const pedir=agenda.querySelector('[type=submit]'),aviso=agenda.querySelector('.aviso'),porWa=agenda.querySelector('.porwa'),listo=document.querySelector('.listo');
 function opcion(nombre,valor,texto,leido){
   const l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span');
   r.type='radio';r.name=nombre;r.value=valor;r.required=true;t.textContent=texto;
@@ -83,9 +69,6 @@ function opcion(nombre,valor,texto,leido){
   l.append(r,t);
   return l;
 }
-const fecha=(f,o)=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',...o}).format(f);
-const mayus=t=>t[0].toUpperCase()+t.slice(1);
-const hoy=new Date(clave(new Date(Date.now()-5*36e5)));
 const tope=+hoy+60*DIA;
 const meses=[];
 for(let n=0;n<4;n++){
@@ -104,9 +87,11 @@ for(let n=0;n<4;n++){
 agenda.querySelector('.meses').append(...meses.map(m=>m.hoja));
 const antes=agenda.querySelector('.antes'),despues=agenda.querySelector('.despues');
 let actual=0;
+const ocupadas=new Set();
+const lleno=dia=>horasDe(new Date(dia)).every(h=>ocupadas.has(dia+h));
 function verMes(n){
   actual=n;
-  meses.forEach((m,k)=>{m.hoja.hidden=k!==n;m.hoja.querySelectorAll('input').forEach(r=>{r.disabled=k!==n&&!r.checked})});
+  meses.forEach((m,k)=>{m.hoja.hidden=k!==n;m.hoja.querySelectorAll('input').forEach(r=>{const nada=lleno(r.value);r.disabled=nada||k!==n&&!r.checked;r.parentNode.classList.toggle('lleno',nada)})});
   agenda.querySelector('.mesnombre').textContent=meses[n].nombre;
   antes.disabled=!n;despues.disabled=n===meses.length-1;
 }
@@ -114,27 +99,48 @@ antes.addEventListener('click',()=>verMes(actual-1));
 despues.addEventListener('click',()=>verMes(actual+1));
 function verHoras(valor){
   const f=new Date(valor),previa=horas.querySelector('input:checked')?.value;
-  const turnos=['8:00 a. m.','10:00 a. m.'];
-  if(f.getUTCDay()!==6)turnos.push('2:00 p. m.','4:00 p. m.');
   agenda.querySelector('.elegido').textContent=mayus(fecha(f,{weekday:'long'}))+' '+fecha(f,{day:'numeric',month:'long'});
-  horas.replaceChildren(...turnos.map(x=>opcion('hora',x,x)));
-  horas.querySelectorAll('input').forEach(r=>{r.checked=r.value===previa});
+  horas.replaceChildren(...horasDe(f).map(h=>{
+    const nada=ocupadas.has(valor+h),o=opcion('hora',h,HORAS[h],nada?HORAS[h]+', ocupada':''),r=o.firstChild;
+    r.disabled=nada;r.checked=!nada&&h===previa;o.classList.toggle('lleno',nada);
+    return o;
+  }));
 }
-const primero=meses[0].hoja.querySelector('input');
-primero.checked=true;verMes(0);verHoras(primero.value);
+const dias=[...agenda.querySelectorAll('[name=dia]')];
+function pintar(){
+  const puesto=dias.find(r=>r.checked);
+  const dia=puesto&&!lleno(puesto.value)?puesto:dias.find(r=>!lleno(r.value));
+  if(!dia){horas.replaceChildren();agenda.querySelector('.elegido').textContent='No hay horas libres';return}
+  dia.checked=true;
+  verMes(dia===puesto?actual:meses.findIndex(m=>m.hoja.contains(dia)));verHoras(dia.value);
+}
+pintar();
+async function bd(funcion,datos){
+  const r=await fetch(`${BD}/rest/v1/rpc/${funcion}`,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(12000)});
+  const t=await r.json();
+  if(!r.ok)throw new Error(t.message);
+  return t;
+}
+async function verOcupadas(){
+  try{const t=await bd('horas_ocupadas',{});ocupadas.clear();t.forEach(x=>ocupadas.add(x.fecha+x.hora));pintar()}catch{/* sin conexión: la base valida al enviar */}
+}
+if('IntersectionObserver' in window){
+  const cerca=new IntersectionObserver(v=>{if(v[0].isIntersecting){cerca.disconnect();verOcupadas()}},{rootMargin:'1200px'});
+  cerca.observe(agenda);
+}else verOcupadas();
 agenda.addEventListener('input',e=>{
   if(e.target.name==='dia')verHoras(e.target.value);
-  pedir.textContent='Solicitar visita por WhatsApp';aviso.textContent='';
+  aviso.textContent='';porWa.hidden=true;
 });
-// Ubicación GPS: solo se pide al tocar el botón y solo viaja en el mensaje de WhatsApp
+// Ubicación GPS: solo se pide al tocar el botón
 const ubicar=agenda.querySelector('.ubicar'),gpsNota=agenda.querySelector('.gpsnota'),gpsLinks=agenda.querySelector('.gpslinks');
 const gpsAyuda=gpsNota.textContent,lugar=agenda.elements.lugar;
-let mapa='';
+let mapa='',punto=null;
 function ponerMapa(url,nota,boton){
-  mapa=url;gpsNota.textContent=nota;ubicar.querySelector('span').textContent=boton;
+  mapa=url;if(!url)punto=null;gpsNota.textContent=nota;ubicar.querySelector('span').textContent=boton;
   gpsLinks.hidden=!url;lugar.required=!url;
   if(url)agenda.querySelector('.gpsver').href=url;
-  pedir.textContent='Solicitar visita por WhatsApp';aviso.textContent='';
+  aviso.textContent='';porWa.hidden=true;
 }
 if('geolocation' in navigator)ubicar.disabled=false;else ubicar.closest('.gps').hidden=true;
 ubicar.addEventListener('click',()=>{
@@ -145,6 +151,7 @@ ubicar.addEventListener('click',()=>{
     ponerMapa(`https://www.google.com/maps?q=${c.latitude.toFixed(6)},${c.longitude.toFixed(6)}`,
       lejos?`Ubicación poco exacta (unos ${m>=1000?Math.round(m/1000)+' km':m+' m'}). Encienda el GPS e intente de nuevo, o escriba la dirección.`:`Ubicación agregada ✓ (precisión: unos ${m} m)`,
       lejos?'Intentar de nuevo':'Actualizar ubicación');
+    punto={p_latitud:+c.latitude.toFixed(6),p_longitud:+c.longitude.toFixed(6),p_precision:m};
     if(lejos){lugar.required=true;mapa+=` (aproximada, unos ${m} m)`}
   },e=>{
     ubicar.disabled=false;
@@ -152,13 +159,34 @@ ubicar.addEventListener('click',()=>{
   },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 });
 agenda.querySelector('.gpsquitar').addEventListener('click',()=>{ponerMapa('',gpsAyuda,'Usar mi ubicación GPS');ubicar.focus()});
-agenda.addEventListener('submit',e=>{
+const FALLOS={
+  hora_ocupada:'Esa hora se acaba de ocupar. Escoja otra, por favor.',
+  dia_no_disponible:'Ese día ya no está disponible. Escoja otro, por favor.',
+  datos_invalidos:'Revise los datos: el teléfono y el correo deben estar completos.',
+  demasiadas_solicitudes:'Ya hay varias solicitudes suyas. Escríbanos por WhatsApp y le ayudamos.'
+};
+agenda.addEventListener('submit',async e=>{
   e.preventDefault();
-  const d=new FormData(agenda);
-  const dia=fecha(new Date(d.get('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,...(d.get('correo')?[`Correo: ${d.get('correo')}`]:[]),...(d.get('lugar')?[`Lugar: ${d.get('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
-  window.open(`https://wa.me/573158540467?text=${encodeURIComponent(texto)}`,'_blank','noopener');
-  pedir.textContent='Solicitud lista ✓';aviso.textContent='Envíe el mensaje en WhatsApp para que le confirmemos la visita.';
+  if(pedir.disabled)return;
+  const d=new FormData(agenda),v=n=>d.get(n)?.trim()||null;
+  const dia=fecha(new Date(v('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora=HORAS[v('hora')];
+  const enlace=codigo=>'https://wa.me/573158540467?text='+encodeURIComponent(['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',...(codigo?[`Solicitud: ${codigo}`]:[]),`Día: ${dia}`,`Hora: ${hora}`,`Nombre: ${v('nombre')}`,`Teléfono: ${v('telefono')}`,...(v('correo')?[`Correo: ${v('correo')}`]:[]),...(v('lugar')?[`Lugar: ${v('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${v('equipo')}`,'',`Falla: ${v('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n'));
+  pedir.disabled=true;pedir.textContent='Guardando…';aviso.textContent='';porWa.hidden=true;
+  try{
+    const codigo=await bd('solicitar_visita',{p_fecha:v('dia'),p_hora:v('hora'),p_nombre:v('nombre'),p_telefono:v('telefono'),p_correo:v('correo'),p_lugar:v('lugar'),p_equipo:v('equipo'),p_falla:v('falla'),p_autorizo:d.has('autorizo'),...punto});
+    listo.querySelector('.cuando').textContent=`${mayus(dia)}, ${hora}`;
+    listo.querySelector('.codigo').textContent=codigo;
+    listo.querySelector('a').href=enlace(codigo);
+    agenda.hidden=true;listo.hidden=false;listo.focus();
+  }catch(x){
+    aviso.textContent=FALLOS[x.message]||'No pudimos guardar la solicitud. Envíela por WhatsApp y la agendamos.';
+    if(x.message==='hora_ocupada'||x.message==='dia_no_disponible')verOcupadas();
+    else if(x.message!=='datos_invalidos'){porWa.href=enlace();porWa.hidden=false}
+  }
+  pedir.disabled=false;pedir.textContent='Solicitar visita';
+});
+listo.querySelector('button').addEventListener('click',()=>{
+  agenda.reset();ponerMapa('',gpsAyuda,'Usar mi ubicación GPS');listo.hidden=true;agenda.hidden=false;actual=0;pintar();verOcupadas();
 });
 pedir.disabled=false;
 

@@ -25,8 +25,32 @@ document.querySelector('#contact-form').addEventListener('submit',event=>{
   const data=new FormData(event.currentTarget);
   const lines=['Hola, TODOHIDRAULICOS. Escribo desde la página web.','',`Nombre: ${data.get('nombre')}`,`Correo: ${data.get('correo')}`];
   if(data.get('telefono'))lines.push(`Teléfono: ${data.get('telefono')}`);
-  lines.push(`Asunto: ${data.get('asunto')}`,'',data.get('mensaje'));
+  if(data.get('ciudad'))lines.push(`Ciudad: ${data.get('ciudad')}`);
+  lines.push(`Equipo: ${data.get('equipo')}`,`Servicio: ${data.get('servicio')}`,'',data.get('mensaje'));
   window.open(`https://wa.me/573158540467?text=${encodeURIComponent(lines.join('\n'))}`,'_blank','noopener');
 });
 document.querySelector('#contact-form button').disabled=false;
 
+// Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
+const fijo=document.querySelector('.wa-fijo');
+if('IntersectionObserver' in window){
+const tapado=new Set();
+const vigia=new IntersectionObserver(vistas=>{vistas.forEach(v=>v.isIntersecting?tapado.add(v.target):tapado.delete(v.target));fijo.classList.toggle('visible',!tapado.size)});
+vigia.observe(document.querySelector('#inicio'));
+vigia.observe(document.querySelector('#contact-form'));
+}else fijo.classList.add('visible');
+
+// Galería: abre la foto en grande
+const visor=document.querySelector('.visor');
+const marco=visor.querySelector('figure');
+document.querySelectorAll('.obra').forEach(obra=>obra.addEventListener('click',()=>{
+  const pie=obra.querySelector('span').textContent;
+  const foto=new Image();
+  foto.src=obra.dataset.grande;
+  foto.alt=pie;
+  marco.querySelector('img')?.remove();
+  marco.prepend(foto);
+  marco.querySelector('figcaption').textContent=pie;
+  visor.showModal();
+}));
+visor.addEventListener('click',e=>{if(e.target===visor||e.target.closest('.cerrar'))visor.close()});

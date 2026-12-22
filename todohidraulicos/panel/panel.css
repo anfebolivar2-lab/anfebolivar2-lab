@@ -12,7 +12,7 @@ button:hover:enabled,.boton:hover{border-color:var(--yellow)}button:disabled{opa
 .peligro{border-color:#e5746d;color:#ffb4ae}
 label{display:block;font-size:14px;color:#d5dbe2}
 input,select,textarea{display:block;width:100%;min-height:44px;margin-top:5px;padding:10px 12px;border:1px solid #596575;border-radius:10px;background:#0b1018;color:var(--white)}
-.error{margin:0;color:#ffb4ae}.error:empty{display:none}.nota{color:var(--muted);font-size:13px}
+.error{margin:0;color:#ffb4ae}.error[role=status]{color:var(--white)}.error:empty{display:none}.nota{color:var(--muted);font-size:13px}
 .entrada{display:grid;place-items:center;min-height:100vh;padding:20px}
 .entrada form{display:grid;gap:16px;width:min(100%,380px);padding:30px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
 .enlace{border-color:transparent;text-decoration:underline}.entrada .nota{margin:0}

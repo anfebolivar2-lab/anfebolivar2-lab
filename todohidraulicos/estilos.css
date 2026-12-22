@@ -210,6 +210,12 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .cita .nota{margin:0;font-size:13px}
 .aviso{margin:0}
 .aviso:empty{display:none}
+.gps .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;background:none;color:var(--white)}
+.gps svg{color:var(--yellow);flex:none}
+.gps .nota{margin:8px 0 0;font-size:13px}
+.gpslinks{display:flex;gap:20px;margin:8px 0 0;font-size:14px}
+.gpslinks[hidden]{display:none}
+.gpslinks a,.gpslinks button{padding:4px 0;border:0;background:none;color:var(--yellow);font:inherit;text-decoration:underline}
 .pasos{margin:24px 0;padding-left:22px}
 .pasos li{padding:5px 0}
 .pasos li::marker{color:var(--yellow);font-weight:700}

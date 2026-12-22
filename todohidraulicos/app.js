@@ -126,11 +126,37 @@ agenda.addEventListener('input',e=>{
   if(e.target.name==='dia')verHoras(e.target.value);
   pedir.textContent='Solicitar visita por WhatsApp';aviso.textContent='';
 });
+// Ubicación GPS: solo se pide al tocar el botón y solo viaja en el mensaje de WhatsApp
+const ubicar=agenda.querySelector('.ubicar'),gpsNota=agenda.querySelector('.gpsnota'),gpsLinks=agenda.querySelector('.gpslinks');
+const gpsAyuda=gpsNota.textContent,lugar=agenda.elements.lugar;
+let mapa='';
+function ponerMapa(url,nota,boton){
+  mapa=url;gpsNota.textContent=nota;ubicar.querySelector('span').textContent=boton;
+  gpsLinks.hidden=!url;lugar.required=!url;
+  if(url)agenda.querySelector('.gpsver').href=url;
+  pedir.textContent='Solicitar visita por WhatsApp';aviso.textContent='';
+}
+if('geolocation' in navigator)ubicar.disabled=false;else ubicar.closest('.gps').hidden=true;
+ubicar.addEventListener('click',()=>{
+  ubicar.disabled=true;gpsNota.textContent='Buscando su ubicación…';
+  navigator.geolocation.getCurrentPosition(({coords:c})=>{
+    ubicar.disabled=false;
+    const m=Math.round(c.accuracy),lejos=m>500;
+    ponerMapa(`https://www.google.com/maps?q=${c.latitude.toFixed(6)},${c.longitude.toFixed(6)}`,
+      lejos?`Ubicación poco exacta (unos ${m>=1000?Math.round(m/1000)+' km':m+' m'}). Encienda el GPS e intente de nuevo, o escriba la dirección.`:`Ubicación agregada ✓ (precisión: unos ${m} m)`,
+      lejos?'Intentar de nuevo':'Actualizar ubicación');
+    if(lejos){lugar.required=true;mapa+=` (aproximada, unos ${m} m)`}
+  },e=>{
+    ubicar.disabled=false;
+    gpsNota.textContent=e.code===1?'No hay permiso para ver la ubicación. Actívelo en el navegador o escriba la dirección.':'No pudimos encontrar la ubicación. Encienda el GPS e intente de nuevo, o escriba la dirección.';
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});
+agenda.querySelector('.gpsquitar').addEventListener('click',()=>{ponerMapa('',gpsAyuda,'Usar mi ubicación GPS');ubicar.focus()});
 agenda.addEventListener('submit',e=>{
   e.preventDefault();
   const d=new FormData(agenda);
   const dia=fecha(new Date(d.get('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,`Lugar: ${d.get('lugar')}`,`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
+  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,...(d.get('lugar')?[`Lugar: ${d.get('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
   window.open(`https://wa.me/573158540467?text=${encodeURIComponent(texto)}`,'_blank','noopener');
   pedir.textContent='Solicitud lista ✓';aviso.textContent='Envíe el mensaje en WhatsApp para que le confirmemos la visita.';
 });

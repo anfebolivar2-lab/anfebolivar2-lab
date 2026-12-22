@@ -58,6 +58,53 @@ document.querySelector('#contact-form').addEventListener('submit',event=>{
 });
 document.querySelector('#contact-form button').disabled=false;
 
+// Agendar visita: próximos días hábiles (sin domingos ni festivos de Colombia) y envío por WhatsApp
+const DIA=864e5;
+const clave=f=>f.toISOString().slice(0,10);
+function festivos(a){
+  const f=(m,d)=>new Date(Date.UTC(a,m-1,d));
+  const mas=(x,n)=>new Date(+x+n*DIA);
+  const lunes=x=>mas(x,(8-x.getUTCDay())%7);
+  const g=a%19,s=Math.floor(a/100),h=(s-Math.floor(s/4)-Math.floor((8*s+13)/25)+19*g+15)%30;
+  const i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11));
+  const l=i-(a+Math.floor(a/4)+i+2-s+Math.floor(s/4))%7,mes=3+Math.floor((l+40)/44);
+  const pascua=f(mes,l+28-31*Math.floor(mes/4));
+  return new Set([f(1,1),f(5,1),f(7,20),f(8,7),f(12,8),f(12,25),
+    ...[[1,6],[3,19],[6,29],[8,15],[10,12],[11,1],[11,11]].map(([m,d])=>lunes(f(m,d))),
+    ...[-3,-2,43,64,71].map(n=>mas(pascua,n))].map(clave));
+}
+const agenda=document.querySelector('#visita-form');
+const horas=agenda.querySelector('.horas');
+function opcion(nombre,valor,texto){
+  const l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span');
+  r.type='radio';r.name=nombre;r.value=valor;r.required=true;t.textContent=texto;l.append(r,t);
+  return l;
+}
+const fecha=(f,o)=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',...o}).format(f);
+const hoy=new Date(clave(new Date(Date.now()-5*36e5)));
+for(let n=1,puestos=0;puestos<10;n++){
+  const f=new Date(+hoy+n*DIA);
+  if(!f.getUTCDay()||festivos(f.getUTCFullYear()).has(clave(f)))continue;
+  agenda.querySelector('.dias').append(opcion('dia',clave(f),fecha(f,{weekday:'short',day:'numeric',month:'short'})));
+  puestos++;
+}
+agenda.addEventListener('change',e=>{
+  if(e.target.name!=='dia')return;
+  const antes=agenda.elements.hora?.value;
+  const franjas=['8 a 10 a. m.','10 a. m. a 12 m.'];
+  if(new Date(e.target.value).getUTCDay()!==6)franjas.push('2 a 4 p. m.','4 a 6 p. m.');
+  horas.replaceChildren(...franjas.map(x=>opcion('hora',x,x)));
+  horas.querySelectorAll('input').forEach(r=>{r.checked=r.value===antes});
+});
+agenda.addEventListener('submit',e=>{
+  e.preventDefault();
+  const d=new FormData(agenda);
+  const dia=fecha(new Date(d.get('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,`Lugar: ${d.get('lugar')}`,`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
+  window.open(`https://wa.me/573158540467?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+});
+agenda.querySelector('button').disabled=false;
+
 // Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
 const fijo=document.querySelector('.wa-fijo');
 if('IntersectionObserver' in window){
@@ -65,6 +112,7 @@ const tapado=new Set();
 const vigia=new IntersectionObserver(vistas=>{vistas.forEach(v=>v.isIntersecting?tapado.add(v.target):tapado.delete(v.target));fijo.classList.toggle('visible',!tapado.size)});
 vigia.observe(document.querySelector('#inicio'));
 vigia.observe(document.querySelector('#contact-form'));
+vigia.observe(agenda);
 }else fijo.classList.add('visible');
 
 // Galería: abre la foto en grande

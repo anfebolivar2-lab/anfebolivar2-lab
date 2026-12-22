@@ -183,6 +183,24 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .redes a{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border:1px solid var(--line);transition:background .2s,color .2s}
 .redes a:hover{background:var(--yellow);color:#111}
 
+/* Agendar visita */
+.agenda fieldset{border:0;padding:0;margin:0;min-width:0}
+.agenda legend{padding:0;margin-bottom:8px;font-size:13px}
+.opciones{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.opciones.horas{grid-template-columns:repeat(4,1fr)}
+.opciones .nota{grid-column:1/-1;margin:0}
+.opciones label{position:relative;display:block}
+.opciones input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opciones span{display:grid;place-items:center;min-height:48px;padding:6px 4px;border:1px solid #596575;text-align:center;font-size:13px;line-height:1.3}
+.opciones input:hover+span{border-color:var(--yellow)}
+.opciones input:checked+span{background:var(--yellow);border-color:var(--yellow);color:#11151b;font-weight:700}
+.opciones input:focus-visible+span{outline:3px solid var(--white);outline-offset:2px}
+.pasos{margin:24px 0;padding-left:22px}
+.pasos li{padding:5px 0}
+.pasos li::marker{color:var(--yellow);font-weight:700}
+.nota{color:var(--muted);font-size:14px}
+.nota a{color:var(--white);text-decoration:underline}
+@media(max-width:1000px){.opciones,.opciones.horas{grid-template-columns:repeat(2,1fr)}}
 /* Última tarjeta de servicios: invita a cotizar */
 .otro{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:26px;border-color:#f5b30188}
 .otro .tag{letter-spacing:.04em}

@@ -135,6 +135,8 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 
 /* Portafolio en PDF */
 .porta{display:grid;grid-template-columns:1.05fr 1fr;gap:60px;align-items:center}
+.agro{margin-top:80px;padding-top:70px;border-top:1px solid var(--line)}
+@media(min-width:761px){.agro .hojas{order:-1}.agro{grid-template-columns:1fr 1.05fr}}
 .portadato{font-family:var(--mono);font-size:13px}
 .portabtn{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 .hojas{position:relative;display:block;width:min(76%,330px);margin:20px auto;aspect-ratio:640/828}

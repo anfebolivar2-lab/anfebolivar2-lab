@@ -25,6 +25,11 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .links a[aria-current]:after{content:"";position:absolute;left:0;bottom:-5px;width:18px;height:2px;background:var(--yellow)}
 .links .cotizar{padding:9px 16px;background:var(--yellow);color:#111;font:500 12px/1.5 var(--mono)}
 .links .cotizar:hover{background:#ffc62e}
+.ingresar{flex:none;margin-left:14px;padding:8px 15px;border:1px solid var(--yellow);color:var(--yellow);font:500 12px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.ingresar:hover{background:var(--yellow);color:#111}
+@media(min-width:901px){.links{margin-left:auto}}
+@media(min-width:901px) and (max-width:1200px){.links{gap:12px;font-size:11px}.links [href="#inicio"]{display:none}.links .cotizar,.ingresar{padding-inline:10px}.ingresar{margin-left:10px}}
+@media(max-width:900px){.ingresar{order:1;margin:0 10px 0 auto;padding:9px 14px}.toggle{order:2}}
 
 /* Portada: cada capa es una foto recortada y se mueve por separado */
 .hero{position:relative;overflow:hidden;isolation:isolate;height:max(100svh,660px);background:#0a0d13}
@@ -388,7 +393,7 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .js.espera .hero *,.js.espera .nav,.js.espera .loader{animation-play-state:paused}
 
 @media(max-width:1080px){
-.links{gap:17px;letter-spacing:.02em}
+.links{letter-spacing:.02em}
 }
 @media(max-width:900px){
 .navin{height:66px}

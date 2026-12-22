@@ -60,10 +60,15 @@ $('#entrar').addEventListener('submit',async e=>{
   try{
     guardar(null);
     guardar(await pedir('POST','/auth/v1/token?grant_type=password',{email:f.correo.value.trim(),password:f.clave.value}));
-    f.clave.value='';vista='resumen';await abrir();
-  }catch(x){err.textContent=x.estado===400?'El correo o la clave no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.'}
+    f.clave.value='';verContrasena(false);vista='resumen';await abrir();
+  }catch(x){err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.'}
   b.disabled=false;
 });
+function verContrasena(si){
+  const v=$('#ver');$('#contrasena').type=si?'text':'password';
+  v.setAttribute('aria-pressed',si);v.setAttribute('aria-label',si?'Ocultar contraseña':'Mostrar contraseña');
+}
+$('#ver').addEventListener('click',()=>verContrasena($('#contrasena').type==='password'));
 $('#salir').addEventListener('click',async()=>{try{await pedir('POST','/auth/v1/logout')}catch{/* igual se borra aquí */}cerrarSesion()});
 
 // Recuperar la clave: llega un enlace al correo que vuelve aquí con una sesión corta
@@ -205,13 +210,13 @@ document.querySelectorAll('dialog .cerrar').forEach(b=>b.addEventListener('click
 // Cambiar clave
 const C=$('#clave');
 function pedirClave(titulo){C.querySelector('form').reset();C.querySelector('.error').textContent='';$('#ctitulo').textContent=titulo;C.showModal()}
-$('#cambiar').addEventListener('click',()=>pedirClave('Cambiar clave'));
+$('#cambiar').addEventListener('click',()=>pedirClave('Cambiar contraseña'));
 C.querySelector('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,err=f.querySelector('.error');
-  if(f.nueva.value!==f.otra.value){err.textContent='Las dos claves no son iguales.';return}
-  try{await api('PUT','/auth/v1/user',{password:f.nueva.value});f.reset();err.textContent='Clave cambiada ✓'}
-  catch(x){err.textContent=x.codigo==='same_password'?'Esa es la clave actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa clave es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la clave. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
+  if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
+  try{await api('PUT','/auth/v1/user',{password:f.nueva.value});f.reset();err.textContent='Contraseña cambiada ✓'}
+  catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });
 
 // Se actualiza sola cada minuto mientras se está viendo
@@ -222,5 +227,5 @@ if(vuelta.has('access_token')||vuelta.has('error'))history.replaceState(null,'',
 if(vuelta.has('error'))cerrarSesion('El enlace venció o ya se usó. Pida uno nuevo.');
 else if(vuelta.get('type')==='recovery'&&vuelta.has('access_token')){
   guardar({access_token:vuelta.get('access_token'),refresh_token:vuelta.get('refresh_token')});
-  abrir().then(()=>{if(sesion)pedirClave('Cree su clave nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
+  abrir().then(()=>{if(sesion)pedirClave('Cree su contraseña nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
 }else if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();

@@ -65,7 +65,7 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .herotext>*{animation:sube .7s 5.25s var(--entra) both}
 .herotext .tag{animation:entra .8s 5s var(--entra) both}
 .herotext .linea{margin:0 0 14px;color:#c0c6ce;font:500 11px/1.5 var(--mono);letter-spacing:.12em;animation:entra .8s 5.05s var(--entra) both}
-.herotext h1{margin:0 0 18px;font-size:clamp(36px,4.6vw,64px);animation:entra .8s 5.1s var(--entra) both}
+.herotext h1{margin:0 0 18px;font-size:clamp(34px,3.9vw,56px);animation:entra .8s 5.1s var(--entra) both}
 .herotext .texto{max-width:500px;margin:0;color:#dfe4ea}
 .herotext .actions{margin:26px 0;animation-delay:5.35s}
 .cifras{display:grid;grid-template-columns:repeat(3,1fr);max-width:500px;margin:0;border:1px solid #ffffff1f;background:#111925b3;backdrop-filter:blur(6px);animation-delay:5.45s!important}

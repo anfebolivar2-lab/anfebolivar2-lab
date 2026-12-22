@@ -1,5 +1,6 @@
 // Tablero: indicadores y gráficas hechas con los mismos datos de visitas y órdenes
 const MESES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESES_LARGOS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const tab={anio:null,mes:-1,tablas:false};
 const pesos=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const corto=n=>n>=1e6?'$'+(n/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M':n>=1e3?'$'+Math.round(n/1e3).toLocaleString('es-CO')+' mil':'$'+n;
@@ -112,6 +113,20 @@ function frecuentes(lista,max=6){
   if(otros)r.push(['Otros',otros]);
   return r;
 }
+function medir(V,R,actos,anio,mes){
+  const entra=d=>d?.slice(0,4)===anio&&(mes<0||+d.slice(5,7)-1===mes);
+  const v=V.filter(x=>entra(x.dia)),r=R.filter(x=>entra(x.dia)),s=R.filter(x=>x.estado==='entregado'&&entra(x.sale));
+  const cuenta=e=>v.filter(x=>x.estado===e).length,pct=n=>v.length?Math.round(n/v.length*100)+' %':'—';
+  const dias=s.map(o=>(new Date(o.entregada_en)-new Date(o.creada_en))/DIA),prom=dias.length?dias.reduce((a,b)=>a+b,0)/dias.length:null;
+  const cobrado=s.reduce((a,o)=>a+(o.valor||0),0),parte=n=>v.length?n/v.length:null,si=cuenta('confirmada')+cuenta('terminada');
+  // [nombre, texto en pantalla, valor exacto, formato para Excel]
+  const indicadores=[
+    ['Visitas pedidas',v.length,v.length],['Visitas aceptadas',pct(si),parte(si),'pct'],['Visitas canceladas',pct(cuenta('cancelada')),parte(cuenta('cancelada')),'pct'],
+    ['Clientes',new Set(actos.filter(x=>entra(x.dia)).map(quien)).size],['Equipos recibidos',r.length],['Equipos entregados',s.length],
+    ['Días promedio en taller',prom===null?'—':prom.toLocaleString('es-CO',{maximumFractionDigits:1}),prom,'dec'],['Valor cobrado',corto(cobrado),cobrado,'pesos']
+  ].map(([t,n,x=n,f])=>[t,n,x,f]);
+  return {v,r,s,cuenta,indicadores};
+}
 function pintarTablero(){
   if(vista!=='tablero')return;
   const V=visitas.map(v=>({...v,dia:v.fecha})),R=ordenes.filter(o=>o.estado!=='anulado').map(o=>({...o,dia:enBogota(o.creada_en),sale:o.entregada_en&&enBogota(o.entregada_en)}));
@@ -123,31 +138,31 @@ function pintarTablero(){
   $('#losmeses').replaceChildren(...['Todo el año',...MESES].map((m,i)=>ficha(m,tab.mes===i-1,()=>{tab.mes=i-1})));
   if(foco)[...document.getElementById(foco[0]).children].find(b=>b.textContent===foco[1])?.focus();
   $('#vertablas').textContent=tab.tablas?'Ver gráficas':'Ver tablas';
-  const esAnio=d=>d?.slice(0,4)===tab.anio,mesDe=d=>+d.slice(5,7)-1,entra=d=>esAnio(d)&&(tab.mes<0||mesDe(d)===tab.mes);
+  const esAnio=d=>d?.slice(0,4)===tab.anio,mesDe=d=>+d.slice(5,7)-1;
   const apagado=tab.mes<0?null:i=>i!==tab.mes;
   const porMes=(l,campo='dia',suma=()=>1)=>MESES.map((_,i)=>l.filter(x=>esAnio(x[campo])&&mesDe(x[campo])===i).reduce((a,x)=>a+suma(x),0));
-  const v=V.filter(x=>entra(x.dia)),r=R.filter(x=>entra(x.dia)),s=R.filter(x=>x.estado==='entregado'&&entra(x.sale));
-  const cuenta=e=>v.filter(x=>x.estado===e).length,pct=n=>v.length?Math.round(n/v.length*100)+' %':'—';
-  const dias=s.map(o=>(new Date(o.entregada_en)-new Date(o.creada_en))/DIA),prom=dias.length?dias.reduce((a,b)=>a+b,0)/dias.length:null;
   // Un cliente es un teléfono; es nuevo en el mes de su primera visita o equipo
   const actos=[...V.filter(x=>x.estado!=='cancelada'),...R],primera=new Map();
   for(const x of actos){const k=quien(x),m=x.dia.slice(0,7);if(!primera.has(k)||m<primera.get(k))primera.set(k,m)}
   const clientes=nuevo=>MESES.map((_,i)=>{const m=`${tab.anio}-${String(i+1).padStart(2,'0')}`;return new Set(actos.filter(x=>x.dia.slice(0,7)===m&&(primera.get(quien(x))===m)===nuevo).map(quien)).size});
-  $('#indicadores').replaceChildren(...[
-    ['Visitas pedidas',v.length],['Visitas aceptadas',pct(cuenta('confirmada')+cuenta('terminada'))],['Visitas canceladas',pct(cuenta('cancelada'))],
-    ['Clientes',new Set(actos.filter(x=>entra(x.dia)).map(quien)).size],['Equipos recibidos',r.length],['Equipos entregados',s.length],
-    ['Días promedio en taller',prom===null?'—':prom.toLocaleString('es-CO',{maximumFractionDigits:1})],['Valor cobrado',corto(s.reduce((a,o)=>a+(o.valor||0),0))]
-  ].map(([t,n])=>el('div',{},el('span',{textContent:t}),el('b',{textContent:n}))));
+  const {v,r,s,cuenta,indicadores}=medir(V,R,actos,tab.anio,tab.mes);
+  $('#indicadores').replaceChildren(...indicadores.map(([t,n])=>el('div',{},el('span',{textContent:t}),el('b',{textContent:n}))));
   const tipos=frecuentes([...v,...r.filter(o=>!o.visita_id)]),estados=['terminada','cancelada','confirmada','solicitada'],hs=Object.keys(HORAS);
-  $('#graficas').replaceChildren(
-    grafica('Visitas por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(V)}],apagado}),
-    grafica('Tipo de equipo','barras',{etiquetas:tipos.map(t=>t[0]),series:[{color:'amarillo',valores:tipos.map(t=>t[1])}]}),
-    grafica('Estado de las visitas','dona',{etiquetas:estados.map(e=>NOMBRES[e]),series:[{colores:['amarillo','naranja','agua','azul'],valores:estados.map(cuenta)}]}),
-    grafica('Valor cobrado por mes','linea',{etiquetas:MESES,series:[{nombre:'Pesos',color:'amarillo',valores:porMes(R.filter(o=>o.estado==='entregado'),'sale',o=>o.valor||0)}],formato:pesos,apagado}),
-    grafica('Equipos recibidos por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(R)}],apagado}),
-    grafica('Equipos por estado','barras',{etiquetas:PASOS.map(p=>TALLER[p]),series:[{color:'amarillo',valores:PASOS.map(p=>r.filter(o=>o.estado===p).length)}]}),
-    grafica('Clientes nuevos y que vuelven','columnas',{etiquetas:MESES,series:[{nombre:'Nuevos',color:'amarillo',valores:clientes(true)},{nombre:'Vuelven',color:'azul',valores:clientes(false)}],apagado}),
-    grafica('Horas más pedidas','columnas',{etiquetas:hs.map(h=>HORAS[h]),series:[{color:'amarillo',valores:hs.map(h=>v.filter(x=>x.hora===h).length)}]}),
-    grafica('Días más pedidos','columnas',{etiquetas:['Lun','Mar','Mié','Jue','Vie','Sáb'],series:[{color:'amarillo',valores:[1,2,3,4,5,6].map(d=>v.filter(x=>new Date(x.fecha).getUTCDay()===d).length)}]})
-  );
+  const graficas=[
+    ['Visitas por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(V)}],apagado}],
+    ['Tipo de equipo','barras',{etiquetas:tipos.map(t=>t[0]),series:[{color:'amarillo',valores:tipos.map(t=>t[1])}]}],
+    ['Estado de las visitas','dona',{etiquetas:estados.map(e=>NOMBRES[e]),series:[{colores:['amarillo','naranja','agua','azul'],valores:estados.map(cuenta)}]}],
+    ['Valor cobrado por mes','linea',{etiquetas:MESES,series:[{nombre:'Pesos',color:'amarillo',valores:porMes(R.filter(o=>o.estado==='entregado'),'sale',o=>o.valor||0)}],formato:pesos,apagado}],
+    ['Equipos recibidos por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(R)}],apagado}],
+    ['Equipos por estado','barras',{etiquetas:PASOS.map(p=>TALLER[p]),series:[{color:'amarillo',valores:PASOS.map(p=>r.filter(o=>o.estado===p).length)}]}],
+    ['Clientes nuevos y que vuelven','columnas',{etiquetas:MESES,series:[{nombre:'Nuevos',color:'amarillo',valores:clientes(true)},{nombre:'Vuelven',color:'azul',valores:clientes(false)}],apagado}],
+    ['Horas más pedidas','columnas',{etiquetas:hs.map(h=>HORAS[h]),series:[{color:'amarillo',valores:hs.map(h=>v.filter(x=>x.hora===h).length)}]}],
+    ['Días más pedidos','columnas',{etiquetas:['Lun','Mar','Mié','Jue','Vie','Sáb'],series:[{color:'amarillo',valores:[1,2,3,4,5,6].map(d=>v.filter(x=>new Date(x.fecha).getUTCDay()===d).length)}]}]
+  ];
+  $('#graficas').replaceChildren(...graficas.map(g=>grafica(...g)));
+  // Lo mismo que se ve es lo que se lleva al PDF y al Excel
+const antes=tab.mes<0?[String(tab.anio-1),-1]:tab.mes?[tab.anio,tab.mes-1]:[String(tab.anio-1),11],previo=medir(V,R,actos,...antes);
+  const periodo=(a,m)=>m<0?a:MESES_LARGOS[m]+' de '+a,dd=n=>String(n).padStart(2,'0'),m1=tab.mes<0?1:tab.mes+1,m2=tab.mes<0?12:m1;
+  tab.informe={periodo:mayus(periodo(tab.anio,tab.mes)),anterior:previo.v.length+previo.r.length+previo.s.length?periodo(...antes):null,desde:`01/${dd(m1)}/${tab.anio}`,hasta:`${new Date(Date.UTC(tab.anio,m2,0)).getUTCDate()}/${dd(m2)}/${tab.anio}`,
+    archivo:'TODOHIDRAULICOS-informe-'+tab.anio+(tab.mes<0?'':'-'+dd(m1)),indicadores:indicadores.map((x,i)=>[...x.slice(0,4),previo.indicadores[i][1]]),graficas,visitas:v,equipos:R.filter(o=>r.includes(o)||s.includes(o)),recibidos:r,entregados:s,cuenta};
 }

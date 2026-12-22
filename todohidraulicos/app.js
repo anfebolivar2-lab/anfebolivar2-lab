@@ -75,26 +75,56 @@ function festivos(a){
 }
 const agenda=document.querySelector('#visita-form');
 const horas=agenda.querySelector('.horas');
-function opcion(nombre,valor,texto){
+const pedir=agenda.querySelector('[type=submit]'),aviso=agenda.querySelector('.aviso');
+function opcion(nombre,valor,texto,leido){
   const l=document.createElement('label'),r=document.createElement('input'),t=document.createElement('span');
-  r.type='radio';r.name=nombre;r.value=valor;r.required=true;t.textContent=texto;l.append(r,t);
+  r.type='radio';r.name=nombre;r.value=valor;r.required=true;t.textContent=texto;
+  if(leido)r.setAttribute('aria-label',leido);
+  l.append(r,t);
   return l;
 }
 const fecha=(f,o)=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',...o}).format(f);
+const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const hoy=new Date(clave(new Date(Date.now()-5*36e5)));
-for(let n=1,puestos=0;puestos<10;n++){
-  const f=new Date(+hoy+n*DIA);
-  if(!f.getUTCDay()||festivos(f.getUTCFullYear()).has(clave(f)))continue;
-  agenda.querySelector('.dias').append(opcion('dia',clave(f),fecha(f,{weekday:'short',day:'numeric',month:'short'})));
-  puestos++;
+const tope=+hoy+60*DIA;
+const meses=[];
+for(let n=0;n<4;n++){
+  const uno=new Date(Date.UTC(hoy.getUTCFullYear(),hoy.getUTCMonth()+n,1)),cerrados=festivos(uno.getUTCFullYear());
+  const hoja=document.createElement('div');hoja.className='hoja';
+  for(let k=(uno.getUTCDay()+6)%7;k;k--)hoja.append(document.createElement('i'));
+  for(let f=uno;f.getUTCMonth()===uno.getUTCMonth();f=new Date(+f+DIA)){
+    const abierto=f>hoy&&+f<=tope&&f.getUTCDay()&&!cerrados.has(clave(f));
+    let celda;
+    if(abierto)celda=opcion('dia',clave(f),f.getUTCDate(),fecha(f,{weekday:'long',day:'numeric',month:'long'}));
+    else{celda=document.createElement('span');celda.className=+f===+hoy?'no hoy':'no';celda.textContent=f.getUTCDate()}
+    hoja.append(celda);
+  }
+  if(hoja.querySelector('input'))meses.push({hoja,nombre:mayus(fecha(uno,{month:'long'}))+' '+uno.getUTCFullYear()});
 }
-agenda.addEventListener('change',e=>{
-  if(e.target.name!=='dia')return;
-  const antes=agenda.elements.hora?.value;
-  const franjas=['8 a 10 a. m.','10 a. m. a 12 m.'];
-  if(new Date(e.target.value).getUTCDay()!==6)franjas.push('2 a 4 p. m.','4 a 6 p. m.');
-  horas.replaceChildren(...franjas.map(x=>opcion('hora',x,x)));
-  horas.querySelectorAll('input').forEach(r=>{r.checked=r.value===antes});
+agenda.querySelector('.meses').append(...meses.map(m=>m.hoja));
+const antes=agenda.querySelector('.antes'),despues=agenda.querySelector('.despues');
+let actual=0;
+function verMes(n){
+  actual=n;
+  meses.forEach((m,k)=>{m.hoja.hidden=k!==n;m.hoja.querySelectorAll('input').forEach(r=>{r.disabled=k!==n&&!r.checked})});
+  agenda.querySelector('.mesnombre').textContent=meses[n].nombre;
+  antes.disabled=!n;despues.disabled=n===meses.length-1;
+}
+antes.addEventListener('click',()=>verMes(actual-1));
+despues.addEventListener('click',()=>verMes(actual+1));
+function verHoras(valor){
+  const f=new Date(valor),previa=horas.querySelector('input:checked')?.value;
+  const turnos=['8:00 a. m.','10:00 a. m.'];
+  if(f.getUTCDay()!==6)turnos.push('2:00 p. m.','4:00 p. m.');
+  agenda.querySelector('.elegido').textContent=mayus(fecha(f,{weekday:'long'}))+' '+fecha(f,{day:'numeric',month:'long'});
+  horas.replaceChildren(...turnos.map(x=>opcion('hora',x,x)));
+  horas.querySelectorAll('input').forEach(r=>{r.checked=r.value===previa});
+}
+const primero=meses[0].hoja.querySelector('input');
+primero.checked=true;verMes(0);verHoras(primero.value);
+agenda.addEventListener('input',e=>{
+  if(e.target.name==='dia')verHoras(e.target.value);
+  pedir.textContent='Solicitar visita por WhatsApp';aviso.textContent='';
 });
 agenda.addEventListener('submit',e=>{
   e.preventDefault();
@@ -102,8 +132,9 @@ agenda.addEventListener('submit',e=>{
   const dia=fecha(new Date(d.get('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const texto=['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',`Día: ${dia}`,`Hora: ${d.get('hora')}`,`Nombre: ${d.get('nombre')}`,`Teléfono: ${d.get('telefono')}`,`Lugar: ${d.get('lugar')}`,`Equipo: ${d.get('equipo')}`,'',`Falla: ${d.get('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n');
   window.open(`https://wa.me/573158540467?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+  pedir.textContent='Solicitud lista ✓';aviso.textContent='Envíe el mensaje en WhatsApp para que le confirmemos la visita.';
 });
-agenda.querySelector('button').disabled=false;
+pedir.disabled=false;
 
 // Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
 const fijo=document.querySelector('.wa-fijo');

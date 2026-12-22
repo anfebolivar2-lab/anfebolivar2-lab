@@ -121,6 +121,18 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .lema:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#0a0d13f2 0%,#0a0d13d9 45%,#0a0d1359 75%,#0a0d1326 100%)}
 .lema h2{max-width:720px;margin:0;padding:40px 44px;font-size:clamp(28px,3.7vw,46px);text-wrap:balance}
 
+/* Respuesta a "¿Quiénes somos?" */
+.two .somos{padding-left:18px;border-left:3px solid var(--yellow);color:#fff;font-size:20px;line-height:1.5}
+.somos strong{color:var(--yellow)}
+
+/* Sellos de certificación */
+.selltit{margin:34px 0 16px;font-size:22px}
+.sellos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:0;padding:0;list-style:none}
+.sellos li{display:grid;gap:4px;padding:20px;border:1px solid var(--line);border-top:3px solid var(--yellow);background:#0b0f17e6}
+.sellos img{display:block;width:100%;max-width:300px;height:auto;margin:0 auto 14px;border-radius:999px;background:#fff}
+.sellos b{font-size:18px}
+.sellos span{color:#dfe5ec}
+
 /* Última tarjeta de servicios: invita a cotizar */
 .otro{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:26px;border-color:#f5b30188}
 .otro .tag{letter-spacing:.04em}
@@ -290,6 +302,7 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .sistemas .capgrid{grid-template-columns:1fr;gap:30px}
 }
 @media(max-width:760px){
+.sellos{grid-template-columns:1fr}
 .lema{min-height:380px;align-items:end}
 .lema:before{background:linear-gradient(0deg,#0a0d13f7 0%,#0a0d13e0 50%,#0a0d1326 100%)}
 .lema h2{padding:26px 20px}

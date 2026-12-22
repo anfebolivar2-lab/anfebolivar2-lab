@@ -42,7 +42,7 @@ function cerrarSesion(texto=''){
   guardar(null);visitas=[];bloqueos=[];abierta=null;
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras').forEach(x=>x.replaceChildren());
-  $('#panel').hidden=true;$('#entrada').hidden=false;$('#entrar .error').textContent=texto;
+  $('#panel').hidden=true;$('#entrada').hidden=false;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
   if(!await api('POST','/rest/v1/rpc/soy_admin',{})){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
@@ -65,6 +65,22 @@ $('#entrar').addEventListener('submit',async e=>{
   b.disabled=false;
 });
 $('#salir').addEventListener('click',async()=>{try{await pedir('POST','/auth/v1/logout')}catch{/* igual se borra aquí */}cerrarSesion()});
+
+// Recuperar la clave: llega un enlace al correo que vuelve aquí con una sesión corta
+const O=$('#olvido');
+function verOlvido(si){O.hidden=!si;$('#entrar').hidden=si;O.querySelector('.error').textContent=''}
+$('#olvide').addEventListener('click',()=>{verOlvido(true);O.correo.value=$('#entrar').correo.value;O.correo.focus()});
+$('#volver').addEventListener('click',()=>{verOlvido(false);$('#entrar').correo.focus()});
+O.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=O.querySelector('.fuerte'),err=O.querySelector('.error');
+  b.disabled=true;err.textContent='Enviando…';
+  try{
+    await pedir('POST','/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/panel'),{email:O.correo.value.trim()});
+    err.textContent='Si ese correo tiene acceso al panel, le llegará un enlace en unos minutos. Revise también el correo no deseado.';
+  }catch(x){err.textContent=x.estado===429?'Ya se pidieron varios enlaces. Espere una hora e intente de nuevo.':x.estado?'No se pudo enviar el correo. Intente más tarde.':'No hay conexión. Revise internet e intente de nuevo.'}
+  b.disabled=false;
+});
 
 // Vistas
 function ver(v){
@@ -188,7 +204,8 @@ document.querySelectorAll('dialog .cerrar').forEach(b=>b.addEventListener('click
 
 // Cambiar clave
 const C=$('#clave');
-$('#cambiar').addEventListener('click',()=>{C.querySelector('form').reset();C.querySelector('.error').textContent='';C.showModal()});
+function pedirClave(titulo){C.querySelector('form').reset();C.querySelector('.error').textContent='';$('#ctitulo').textContent=titulo;C.showModal()}
+$('#cambiar').addEventListener('click',()=>pedirClave('Cambiar clave'));
 C.querySelector('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,err=f.querySelector('.error');
@@ -199,4 +216,11 @@ C.querySelector('form').addEventListener('submit',async e=>{
 
 // Se actualiza sola cada minuto mientras se está viendo
 setInterval(()=>{if(sesion&&!document.hidden&&!$('#panel').hidden&&!abierta)cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar las visitas.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
-if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();
+// Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
+const vuelta=new URLSearchParams(location.hash.slice(1));
+if(vuelta.has('access_token')||vuelta.has('error'))history.replaceState(null,'',location.pathname);
+if(vuelta.has('error'))cerrarSesion('El enlace venció o ya se usó. Pida uno nuevo.');
+else if(vuelta.get('type')==='recovery'&&vuelta.has('access_token')){
+  guardar({access_token:vuelta.get('access_token'),refresh_token:vuelta.get('refresh_token')});
+  abrir().then(()=>{if(sesion)pedirClave('Cree su clave nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
+}else if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();

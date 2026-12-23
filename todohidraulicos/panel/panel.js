@@ -7,7 +7,7 @@ const ot=o=>'OT-'+String(o.numero).padStart(4,'0');
 const viva=v=>v.estado==='solicitada'||v.estado==='confirmada';
 const largo=f=>mayus(fecha(new Date(f),{weekday:'long',day:'numeric',month:'long'}));
 const HOY=()=>clave(new Date(Date.now()-5*36e5));
-let sesion=null,visitas=[],bloqueos=[],ordenes=[],pagos=[],cotizas=[],equipo=[],rol='',vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
+let sesion=null,visitas=[],bloqueos=[],ordenes=[],pagos=[],cotizas=[],equipo=[],productos=[],precios=[],movimientos=[],rol='',vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
 try{sesion=JSON.parse(sessionStorage.getItem('th-sesion'))}catch{/* sesión dañada: se pide entrar */}
 
 // Todo el texto entra con textContent: lo que escribe un cliente nunca se ejecuta
@@ -42,11 +42,11 @@ async function api(metodo,ruta,datos){
     return pedir(metodo,ruta,datos);
   }
 }
-const AVISOS={pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ese pago ya estaba anulado.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
+const AVISOS={pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se usó en esta orden.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
 const mensaje=e=>AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];rol='';abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
+  guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol='';abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
@@ -72,7 +72,7 @@ async function traer(ruta){
 }
 async function cargar(){
   const suyo=rol!=='tecnico',si=r=>suyo?r():[];
-  const n=await Promise.all([si(()=>traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id')),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{}))]);
+  const n=await Promise.all([si(()=>traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id')),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{})),traerInventario()]);
   [visitas,bloqueos,ordenes,pagos,cotizas,equipo]=n;avisarNuevas();$('#fallo').textContent='';pintar();
 }
 $('#entrar').addEventListener('submit',async e=>{
@@ -112,8 +112,8 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados'])$('#'+s).hidden=s!==v;
-  document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===({cartera:'tablero',empleados:'resumen'}[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados','inventario'])$('#'+s).hidden=s!==v;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===({cartera:'tablero',empleados:'resumen',inventario:'taller'}[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#globo').hidden=true;pintarTablero();
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.vista)));
@@ -128,10 +128,10 @@ const orden=(a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora);
 function pintar(){
   const h=HOY(),semana=clave(new Date(+new Date(h)+7*DIA));
   const pend=visitas.filter(v=>v.estado==='solicitada').sort(orden),dehoy=visitas.filter(v=>v.fecha===h&&v.estado!=='cancelada').sort(orden);
-  $('.cifras').replaceChildren(...[[pend.length,'Por confirmar'],[dehoy.length,'Visitas de hoy'],[visitas.filter(v=>viva(v)&&v.fecha>h&&v.fecha<=semana).length,'Próximos 7 días'],[ordenes.filter(enTaller).length,'Equipos en el taller'],[visitas.filter(v=>v.estado==='terminada'&&v.fecha.slice(0,7)===h.slice(0,7)).length,'Terminadas este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  $('.cifras').replaceChildren(...[[pend.length,'Por confirmar'],[dehoy.length,'Visitas de hoy'],[visitas.filter(v=>viva(v)&&v.fecha>h&&v.fecha<=semana).length,'Próximos 7 días'],[ordenes.filter(enTaller).length,'Equipos en el taller'],[pedido().length,'Productos por pedir'],[visitas.filter(v=>v.estado==='terminada'&&v.fecha.slice(0,7)===h.slice(0,7)).length,'Terminadas este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   llenar('#pendientes',pend,'No hay solicitudes por confirmar.');
   llenar('#dehoy',dehoy,'Hoy no hay visitas.',false);
-  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();pintarRecepcion();pintarCartera();pintarEmpleados();
+  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();pintarRecepcion();pintarCartera();pintarEmpleados();pintarInventario();
 }
 function pintarMes(){
   const [a,m]=mes.split('-').map(Number),uno=new Date(Date.UTC(a,m-1,1)),cerrados=festivos(a),celdas=[];

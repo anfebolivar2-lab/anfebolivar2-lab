@@ -1,0 +1,139 @@
+// Inventario: repuestos, aceites y filtros. La cantidad solo cambia con movimientos que guarda la base
+const CLASES={repuesto:'Repuesto',aceite:'Aceite',filtro:'Filtro',otro:'Otro'};
+const UNIDADES={unidad:['unidad','unidades'],juego:['juego','juegos'],metro:['metro','metros'],litro:['litro','litros'],cuarto:['cuarto','cuartos'],galon:['galón','galones'],balde:['balde','baldes'],tambor:['tambor','tambores'],kilo:['kilo','kilos']};
+const MUEVE={entrada:'Entrada',salida:'Salida',devolucion:'Devolución',conteo:'Conteo',venta:'Venta'};
+const numero=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2});
+const cuanto=(n,p)=>`${numero(n)} ${UNIDADES[p.unidad][n===1?0:1]}`;
+const rotulo=p=>[p.nombre,p.marca,p.codigo].filter(Boolean).join(' · ');
+const producto=id=>productos.find(p=>p.id===id);
+const preciosDe=id=>precios.find(x=>x.producto_id===id)||{};
+const porPedir=p=>p.activo&&(p.existencia===0||p.existencia<=p.minimo);
+const pedido=()=>productos.filter(porPedir).sort((a,b)=>a.existencia-b.existencia);
+const ventas=()=>movimientos.filter(m=>m.tipo==='venta'&&!m.anulado_en);
+const detalleVenta=m=>{const p=producto(m.producto_id);return p?`${p.nombre}, ${cuanto(m.cantidad,p)}`:''};
+// Todo el dinero que entra: pagos de órdenes y ventas de mostrador
+const ingresos=()=>[...pagos.filter(p=>!p.anulado_en),...ventas().map(m=>({...m,orden_id:null,nota:detalleVenta(m)}))].sort((a,b)=>a.creado_en<b.creado_en?1:-1);
+// Lo que lleva una orden: salidas menos devoluciones
+function usados(id){
+  const m=new Map();
+  for(const x of movimientos)if(x.orden_id===id)m.set(x.producto_id,(m.get(x.producto_id)||0)+(x.tipo==='salida'?x.cantidad:-x.cantidad));
+  return [...m].map(([k,n])=>[producto(k),Math.round(n*100)/100]).filter(([p,n])=>p&&n>0);
+}
+async function traerInventario(){
+  const suyo=rol!=='tecnico';
+  [productos,precios,movimientos]=await Promise.all([traer('/rest/v1/productos?select=*&order=nombre,id'),suyo?traer('/rest/v1/productos_precios?select=*&order=producto_id'):[],traer('/rest/v1/movimientos?select=*&order=creado_en.desc,id')]);
+}
+
+const G=$('#producto'),FG=G.querySelector('#datosproducto'),FM=$('#mover2'),FW=$('#vender'),avisoG=G.querySelector('.error');
+let productoAbierto=null;
+for(const [s,o] of [[FG.tipo,CLASES],[$('#claseinv'),CLASES],[FG.unidad,UNIDADES]])s.append(...Object.entries(o).map(([k,v])=>el('option',{value:k,textContent:Array.isArray(v)?mayus(v[0]):v})));
+
+function pintarInventario(){
+  $('#lproductos').replaceChildren(...productos.filter(p=>p.activo).map(p=>el('option',{value:rotulo(p)})));
+  const suyo=rol!=='tecnico',act=productos.filter(p=>p.activo),mesHoy=HOY().slice(0,7);
+  const valor=act.reduce((a,p)=>a+p.existencia*(preciosDe(p.id).costo||0),0),vendido=ventas().filter(m=>enBogota(m.creado_en).slice(0,7)===mesHoy).reduce((a,m)=>a+m.valor,0);
+  $('#cifrasinv').replaceChildren(...[[act.length,'Productos'],[pedido().length,'Por pedir'],...suyo?[[corto(valor),'Valor a costo'],[corto(vendido),'Vendido este mes']]:[]].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  const q=plano($('#buscarinv').value.trim()),c=$('#claseinv').value,e=$('#estadoinv').value;
+  const l=productos.filter(p=>(e==='retirado'?!p.activo:p.activo&&(!e||(e==='pedir'?porPedir(p):p.existencia===0)))&&(!c||p.tipo===c)&&q.split(/\s+/).every(w=>plano([p.nombre,p.codigo,p.marca,p.ubicacion,CLASES[p.tipo]].join(' ')).includes(w)));
+  $('#productos').replaceChildren(...l.length?l.slice(0,100).map(p=>{
+    const f=fichita(p.nombre,cuanto(p.existencia,p),[[CLASES[p.tipo],p.marca,p.codigo,p.ubicacion].filter(Boolean).join(' · '),suyo&&preciosDe(p.id).precio!=null&&`Precio de venta: ${pesos(preciosDe(p.id).precio)}`],...suyo?[boton('Abrir',()=>fichaProducto(p.id)),...p.activo&&p.existencia?[boton('Vender',()=>{fichaProducto(p.id);$('#dvender').open=true;FW.cantidad.focus()})]:[]]:[]);
+    if(porPedir(p))f.children[0].after(el('i',{className:'senal',textContent:p.existencia?'Por pedir':'Agotado'}));
+    return f;
+  }):[vacio(productos.length?'No hay productos con esos datos.':'Todavía no hay productos.')]);
+  $('#masinv').textContent=l.length>100?`Se muestran 100 de ${l.length}. Use el buscador para ver los demás.`:'';
+}
+for(const s of ['#buscarinv','#claseinv','#estadoinv'])$(s).addEventListener('input',pintarInventario);
+
+function filaMovimiento(m,conProducto){
+  const p=producto(m.producto_id),o=m.orden_id&&ordenes.find(x=>x.id===m.orden_id);
+  const f=fichita(MUEVE[m.tipo]+(m.anulado_en?' (anulada)':''),m.tipo==='venta'?pesos(m.valor):cuanto(m.cantidad,p),[[conProducto&&p.nombre,m.tipo==='venta'&&cuanto(m.cantidad,p),`Quedaron ${numero(m.queda)}`].filter(Boolean).join(' · '),[momento(m.creado_en),nombreDe(m.creado_por)].filter(Boolean).join(' · '),o&&`${ot(o)} · ${o.nombre}`,[m.cliente,m.medio&&MEDIOS[m.medio]].filter(Boolean).join(' · '),m.nota],
+    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(m),avisoG)),...rol==='administrador'?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
+  if(m.anulado_en)f.classList.add('anulado');
+  return f;
+}
+function fichaProducto(id=null){
+  const p=id&&producto(id),x=id?preciosDe(id):{};
+  productoAbierto=id;avisoG.textContent='';FG.reset();FM.reset();FW.reset();
+  $('#prtitulo').textContent=p?p.nombre:'Producto nuevo';$('#prhay').textContent=p?`Hay ${cuanto(p.existencia,p)}${p.minimo?`. Pedir cuando queden ${numero(p.minimo)}.`:'.'}`:'';
+  if(p){for(const k of ['nombre','tipo','codigo','marca','ubicacion','unidad','minimo'])FG[k].value=p[k]??'';FG.costo.value=x.costo??'';FG.precio.value=x.precio??''}
+  $('#prcantidad').hidden=!!p;FG.cantidad.disabled=!!p;FG.querySelector('.fuerte').textContent=p?'Guardar cambios':'Crear producto';
+  for(const s of ['#dvender','#dmover','#dhistoria'])$(s).hidden=!p||(s!=='#dhistoria'&&!p.activo);
+  $('#retirar').hidden=!p;$('#retirar').textContent=p?.activo?'Retirar del inventario':'Volver a activar';
+  G.querySelectorAll('details').forEach(d=>{d.open=false});$('#ddatos').open=!p;
+  if(p)$('#prhistoria').replaceChildren(...movimientos.filter(m=>m.producto_id===id).slice(0,30).map(m=>filaMovimiento(m)));
+  if(!G.open)G.showModal();
+}
+const falloG=e=>({'23505':'Ya hay un producto con ese nombre o ese código.','23514':'Revise los datos del producto.'}[e.codigo]||mensaje(e));
+let guardandoG=false;
+async function enG(hacer,texto){
+  if(guardandoG)return;
+  guardandoG=true;avisoG.textContent='Guardando…';
+  try{const id=await hacer()||productoAbierto;pintar();fichaProducto(id);avisoG.textContent=texto}catch(e){avisoG.textContent=falloG(e)}
+  guardandoG=false;
+}
+async function mover(datos){
+  const [m]=await api('POST','/rest/v1/movimientos',datos);
+  movimientos.unshift(m);productos=productos.map(p=>p.id===m.producto_id?{...p,existencia:m.queda}:p);
+}
+const guardarProducto=d=>async()=>{const id=await api('POST','/rest/v1/rpc/guardar_producto',{p:d});await traerInventario();return id};
+const datosG=()=>{const d=Object.fromEntries([...new FormData(FG)].map(([k,v])=>[k,v.trim()||null]));for(const k of ['minimo','cantidad','costo','precio'])if(d[k])d[k]=+d[k];return {...d,id:productoAbierto,activo:producto(productoAbierto)?.activo??true}};
+FG.addEventListener('submit',e=>{e.preventDefault();enG(guardarProducto(datosG()),productoAbierto?'Guardado.':'Producto creado.')});
+$('#retirar').addEventListener('click',()=>{
+  const p=producto(productoAbierto),x=preciosDe(p.id);
+  if(!p.activo||confirm('¿Retirar este producto? No se borra: deja de salir en las listas y puede volver a activarlo.'))enG(guardarProducto({...p,costo:x.costo,precio:x.precio,activo:!p.activo}),p.activo?'Retirado.':'Activo otra vez.');
+});
+FM.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:FM.tipo.value,cantidad:+FM.cantidad.value,nota:FM.nota.value.trim()||null}),'Movimiento guardado.')});
+// El valor se calcula con el precio, y se puede cambiar si hay descuento
+FW.cantidad.addEventListener('input',()=>{const v=preciosDe(productoAbierto).precio;if(v!=null)FW.valor.value=Math.round(v*FW.cantidad.value)||''});
+FW.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:'venta',cantidad:+FW.cantidad.value,valor:+FW.valor.value,medio:FW.medio.value,cliente:FW.cliente.value.trim()||null}).then(()=>{}),'Venta guardada. El comprobante está en el historial.').then(()=>{if(avisoG.textContent.startsWith('Venta'))$('#dhistoria').open=true})});
+const anularVenta=m=>enG(async()=>{await api('PATCH','/rest/v1/movimientos?id=eq.'+m.id,{anulado_en:new Date().toISOString()});await traerInventario()},'Venta anulada. La cantidad volvió al inventario.');
+$('#nuevoproducto').addEventListener('click',()=>fichaProducto());
+
+// Productos usados en una orden
+const FU=$('#usar');
+function pintarUsados(o){
+  $('#ousados').replaceChildren(...usados(o.id).map(([p,n])=>fichita(p.nombre,cuanto(n,p),[p.marca,p.codigo].filter(Boolean).join(' · '))));
+  FU.hidden=o.estado==='anulado'||rol==='tecnico'&&o.estado==='entregado';
+}
+FU.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=e.submitter?.value||'salida',p=productos.find(x=>x.activo&&rotulo(x)===FU.producto.value.trim()),o=orden1();
+  if(!p){dice('Elija un producto de la lista.');return}
+  const b=FU.querySelectorAll('button');b.forEach(x=>{x.disabled=true});dice('Guardando…');
+  try{
+    await mover({producto_id:p.id,orden_id:o.id,tipo:v,cantidad:+FU.cantidad.value});
+    FU.reset();pintar();if(ordenAbierta===o.id)pintarUsados(o);dice(v==='salida'?`Descontado del inventario. Quedan ${cuanto(producto(p.id).existencia,p)}.`:'Devuelto al inventario.');
+  }catch(x){dice(mensaje(x))}
+  b.forEach(x=>{x.disabled=false});
+});
+// En la cotización: al elegir un producto se llena su precio
+$('#renglones').addEventListener('change',e=>{
+  if(!e.target.matches('.d'))return;
+  const p=productos.find(x=>rotulo(x)===e.target.value),v=p&&preciosDe(p.id).precio;
+  if(v!=null){e.target.closest('.renglon').querySelector('.v').value=v;totalZ()}
+});
+$('#traerusados').addEventListener('click',()=>{
+  const l=usados(ordenAbierta);
+  if(!l.length){FZ.querySelector('.error').textContent='Esta orden todavía no tiene productos usados.';return}
+  for(const r of [...$('#renglones').children])if(!r.querySelector('.d').value.trim())r.remove();
+  for(const [p,n] of l.slice(0,30-$('#renglones').children.length)){const r=renglon();r.querySelector('.d').value=rotulo(p).slice(0,160);r.querySelector('.c').value=n;r.querySelector('.v').value=preciosDe(p.id).precio??''}
+  FZ.querySelector('.error').textContent='';totalZ();
+});
+
+async function pdfVenta(m){
+  const p=producto(m.producto_id),{H,fin}=await documento('Comprobante de venta',fechaDia(enBogota(m.creado_en)),[['Cliente',m.cliente],['Fecha de venta',momento(m.creado_en)],['Medio de pago',MEDIOS[m.medio]]]);
+  H.titulo('Producto');
+  H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],[[rotulo(p),cuanto(m.cantidad,p),pesos(m.valor)],{total:['Total','',pesos(m.valor)]}]);
+  H.parrafo('Este comprobante no es una factura.',{t:8.5,c:GRIS});
+  return fin(`Venta-${enBogota(m.creado_en)}-TODOHIDRAULICOS`);
+}
+const columnasPedido=[{t:'Producto',w:205},{t:'Marca',w:80},{t:'Código',w:80},{t:'Hay',w:80,a:'d',n:true},{t:'Mínimo',w:70,a:'d'}];
+const filaPedido=p=>[p.nombre,p.marca,p.codigo,cuanto(p.existencia,p),numero(p.minimo)];
+async function pdfInventario(){
+  const act=productos.filter(p=>p.activo),l=pedido(),{H,fin}=await documento('Inventario',fechaDia(HOY()),[['Productos',String(act.length)],['Por pedir',String(l.length)]]);
+  if(l.length){H.titulo('Por pedir',90);H.tabla(columnasPedido,l.map(filaPedido))}
+  for(const [k,t] of Object.entries(CLASES)){const x=act.filter(p=>p.tipo===k);if(x.length){H.titulo(`${t} (${x.length})`,90);H.tabla([{t:'Producto',w:175},{t:'Marca',w:75},{t:'Código',w:75},{t:'Ubicación',w:95},{t:'Hay',w:95,a:'d',n:true}],x.map(p=>[p.nombre,p.marca,p.codigo,p.ubicacion,cuanto(p.existencia,p)]))}}
+  if(!act.length)H.parrafo('Todavía no hay productos.');
+  return fin('TODOHIDRAULICOS-inventario-'+HOY());
+}
+$('#inventariopdf').addEventListener('click',()=>crearArchivo(pdfInventario,$('#avisoinv')));

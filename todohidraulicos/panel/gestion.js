@@ -38,7 +38,7 @@ function fichita(titulo,monto,detalle,...botones){
 function pintarCartera(){
   if(rol!=='administrador')return;
   const l=deudas(),c=porCliente(l),mes=HOY().slice(0,7),suma=x=>x.reduce((a,y)=>a+(y.saldo??y.valor),0);
-  $('#cifrascartera').replaceChildren(...[[corto(suma(l)),'Por cobrar'],[corto(suma(l.filter(x=>x.atraso))),'Vencido'],[c.length,'Clientes que deben'],[corto(suma(pagos.filter(p=>!p.anulado_en&&enBogota(p.creado_en).slice(0,7)===mes))),'Recibido este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
+  $('#cifrascartera').replaceChildren(...[[corto(suma(l)),'Por cobrar'],[corto(suma(l.filter(x=>x.atraso))),'Vencido'],[c.length,'Clientes que deben'],[corto(suma(ingresos().filter(p=>enBogota(p.creado_en).slice(0,7)===mes))),'Recibido este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('#deudores').replaceChildren(...c.length?c.map(x=>fichita(x.nombre,pesos(x.saldo),plazo(x),...x.lista.map(y=>boton(ot(y.o),()=>fichaOrden(y.o.id))),ir('Cobrar por WhatsApp',cobrar(x)),boton('Estado de cuenta',()=>crearArchivo(()=>pdfCuenta(x))))):[vacio('Nadie debe nada.')]);
   $('#ultimospagos').replaceChildren(...pagos.length?pagos.slice(0,8).map(pagoFila):[vacio('Todavía no hay pagos.')]);
 }
@@ -59,7 +59,7 @@ function fichaTrabajo(o){
   t.replaceChildren(el('option',{value:'',textContent:'Sin asignar'}),...equipo.filter(e=>e.id&&(e.activo&&e.rol==='tecnico'||e.id===o.tecnico_id)).map(e=>el('option',{value:e.id,textContent:e.nombre||e.correo})));
   t.value=o.tecnico_id||'';
   for(const k of ['prioridad','prometida','horometro','diagnostico','solucion','valor','vence'])$('#o'+k).value=o[k]??'';
-  $('#pagar').reset();pintarDinero();
+  $('#pagar').reset();$('#usar').reset();pintarDinero();pintarUsados(o);
   const serie=plano(o.serie),otras=ordenes.filter(x=>x.id!==o.id&&x.estado!=='anulado'),misma=x=>serie&&plano(x.serie)===serie;
   const l=[...otras.filter(misma).map(x=>[x,'Esta misma máquina']),...otras.filter(x=>!misma(x)&&quien(x)===quien(o)).map(x=>[x,'Otro equipo de este cliente'])];
   $('#ohistorial').replaceChildren(...l.length?l.map(([x,t])=>fichita(`${ot(x)} · ${x.equipo}`,TALLER[x.estado],[t+' · '+momento(x.creada_en),'Falla: '+x.falla,x.solucion&&'Solución: '+x.solucion],boton('Abrir',()=>{T.scrollTop=0;T.querySelectorAll('details').forEach(d=>{d.open=false});fichaOrden(x.id)}))):[vacio('No hay trabajos anteriores.')]);
@@ -99,7 +99,7 @@ $('#pagar').addEventListener('submit',async e=>{
 // Cotización por renglones
 const Z=$('#cotizacion'),FZ=Z.querySelector('form');
 function renglon(){
-  const r=el('div',{className:'renglon'},el('label',{},'Descripción',el('input',{className:'d',maxLength:160,required:true})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'9999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'0',max:'999999999',step:'1',required:true})),boton('×',()=>{if($('#renglones').children.length>1)r.remove();totalZ()}));
+  const r=el('div',{className:'renglon'},el('label',{},'Descripción',el('input',{className:'d',maxLength:160,required:true,autocomplete:'off',list:'lproductos'})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'9999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'0',max:'999999999',step:'1',required:true})),boton('×',()=>{if($('#renglones').children.length>1)r.remove();totalZ()}));
   r.lastChild.setAttribute('aria-label','Quitar renglón');$('#renglones').append(r);return r;
 }
 const itemsZ=()=>[...$('#renglones').children].map(r=>({d:r.querySelector('.d').value.trim(),c:+r.querySelector('.c').value,v:+r.querySelector('.v').value}));
@@ -160,8 +160,8 @@ $('#nuevoempleado').addEventListener('click',()=>fichaEmpleado());
 
 // Informe a la medida
 const I=$('#hacerinforme'),FI=I.querySelector('form');
-const PARTES={resumen:'Resumen explicado',cifras:'Cifras clave',graficas:'Gráficas',tipos:'Tipos de equipo',valor:'Trabajos de mayor valor',cartera:'Cartera',pagos:'Pagos recibidos',tecnicos:'Trabajo por técnico',equipos:'Lista de equipos',visitas:'Lista de visitas'};
-const MODELOS={Completo:Object.keys(PARTES),Gerencia:['resumen','cifras','graficas','valor','cartera'],Dinero:['resumen','cifras','valor','cartera','pagos'],Taller:['resumen','tipos','tecnicos','equipos'],Visitas:['resumen','visitas']};
+const PARTES={resumen:'Resumen explicado',cifras:'Cifras clave',graficas:'Gráficas',tipos:'Tipos de equipo',valor:'Trabajos de mayor valor',cartera:'Cartera',pagos:'Dinero recibido',tecnicos:'Trabajo por técnico',inventario:'Inventario y ventas',equipos:'Lista de equipos',visitas:'Lista de visitas'};
+const MODELOS={Completo:Object.keys(PARTES),Gerencia:['resumen','cifras','graficas','valor','cartera'],Dinero:['resumen','cifras','valor','cartera','pagos','inventario'],Taller:['resumen','tipos','tecnicos','inventario','equipos'],Visitas:['resumen','visitas']};
 $('#partes').append(...Object.entries(PARTES).map(([k,t])=>el('label',{},el('input',{type:'checkbox',name:'parte',value:k,checked:true}),t)));
 const marcadas=()=>[...FI.querySelectorAll('[name=parte]:checked')].map(x=>x.value);
 function verModelo(){const m=marcadas().join();for(const b of $('#tiposinforme').children)b.setAttribute('aria-pressed',MODELOS[b.textContent].join()===m)}

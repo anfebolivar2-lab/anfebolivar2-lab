@@ -14,11 +14,17 @@ const verVisita=v=>boton(`${HORAS[v.hora]} · ${v.nombre} · ${v.equipo}`,()=>{A
 const lista=(l,nada,texto,nodo)=>l.length?[texto+(l.length>8?' Estos son los primeros 8.':''),...l.slice(0,8).map(nodo)]:[nada];
 const SABE=[
   [/ot[- ]?0*(\d+)|orden (?:numero )?0*(\d+)/,(q,m)=>{const o=ordenes.find(x=>x.numero===+(m[1]||m[2]));return o?[`${ot(o)} de ${o.nombre}: ${TALLER[o.estado].toLowerCase()}. ${o.equipo}. Falla: ${o.falla}`,verOrden(o)]:['No encuentro esa orden.']}],
+  [/^(?!.*(fuga|bota|gote|pierde|tapad|danad|quema|calient|ruido)).*(inventario|repuesto|producto|filtro|agotad|por pedir|comprar|(hay|queda|precio|vale).*aceite|aceite.*(hay|queda|precio|vale))/,q=>{
+    const w=claves(q).filter(p=>!/^(invent|repues|produc|agotad|pedir|compra|hay|queda|quedan|precio|vale|ventas)$/.test(p)),l=w.length?productos.filter(p=>p.activo&&w.every(x=>claves(rotulo(p)+' '+CLASES[p.tipo]).includes(x))):[];
+    const abrir=boton('Abrir inventario',()=>{A.close();ver('inventario')}),n=p=>`${p.nombre}: ${cuanto(p.existencia,p)}${rol!=='tecnico'&&preciosDe(p.id).precio!=null?`, a ${pesos(preciosDe(p.id).precio)}`:''}`;
+    if(w.length)return [l.length?'Esto hay en el inventario:\n'+l.slice(0,10).map(n).join('\n'):'No encontré ese producto en el inventario.',abrir];
+    const f=pedido();return [f.length?`Hay ${f.length} ${f.length===1?'producto':'productos'} por pedir:\n`+f.slice(0,10).map(n).join('\n'):'No hay productos por pedir.',abrir];
+  }],
   [/atras|demorad|incumpl/,()=>lista(ordenes.filter(atrasada),'No hay equipos atrasados.','Equipos que pasaron la fecha prometida:',verOrden)],
   [/urgen|emergen|priorid/,()=>lista(ordenes.filter(o=>enTaller(o)&&o.prioridad!=='normal'),'No hay trabajos urgentes.','Trabajos urgentes en el taller:',verOrden)],
   [/\blist[oa]s?\b|recoger|entregar/,()=>lista(ordenes.filter(o=>o.estado==='listo'),'No hay equipos listos para entregar.','Equipos listos para entregar:',verOrden)],
   [/deb(e|en|o)\b|cartera|deuda|cobrar|saldo/,()=>{const l=deudas(),c=porCliente(l);return c.length?[`Los clientes deben ${pesos(l.reduce((a,x)=>a+x.saldo,0))}. Vencido: ${pesos(l.filter(x=>x.atraso).reduce((a,x)=>a+x.saldo,0))}.\n`+c.slice(0,5).map(x=>`${x.nombre}: ${pesos(x.saldo)} (${plazo(x).toLowerCase()})`).join('\n'),...rol==='administrador'?[boton('Abrir cartera',()=>{A.close();ver('cartera')})]:[]]:['Nadie debe nada.']},1],
-  [/pago|recib.*(dinero|plata)|(dinero|plata).*recib|ingres|gan(o|amos)|vend/,()=>{const s=c=>pagos.filter(p=>!p.anulado_en&&enBogota(p.creado_en).startsWith(c)).reduce((a,p)=>a+p.valor,0);return [`Dinero recibido.\nHoy: ${pesos(s(HOY()))}\nEste mes: ${pesos(s(HOY().slice(0,7)))}\nEste año: ${pesos(s(HOY().slice(0,4)))}`]},1],
+  [/pago|recib.*(dinero|plata)|(dinero|plata).*recib|ingres|gan(o|amos)|vend/,()=>{const s=c=>ingresos().filter(p=>enBogota(p.creado_en).startsWith(c)).reduce((a,p)=>a+p.valor,0);return [`Dinero recibido.\nHoy: ${pesos(s(HOY()))}\nEste mes: ${pesos(s(HOY().slice(0,7)))}\nEste año: ${pesos(s(HOY().slice(0,4)))}`]},1],
   [/visita|cita|agenda|\bhoy\b|manana/,q=>{const m=/manana/.test(q)&&!/(de|por) la manana/.test(q),d=m?clave(new Date(+new Date(HOY())+DIA)):HOY();return lista(visitas.filter(v=>v.fecha===d&&viva(v)).sort(orden),`${m?'Mañana':'Hoy'} no hay visitas.`,`Visitas de ${m?'mañana':'hoy'}:`,verVisita)},1],
   [/tecnico|asignad|quien.*(trabaj|repara)/,()=>{const t=equipo.filter(e=>e.id&&e.activo&&e.rol==='tecnico'),n=id=>ordenes.filter(o=>enTaller(o)&&(o.tecnico_id||null)===id).length;return [t.length?`Equipos en el taller por técnico:\n${t.map(e=>`${e.nombre||e.correo}: ${n(e.id)}`).join('\n')}\nSin asignar: ${n(null)}`:'Todavía no hay técnicos creados. Se crean en Resumen, Empleados.']},1],
   [/cuant.*(equipo|maquina|orden)|(equipo|maquina|orden)\w* .*taller|como va el taller/,()=>[`En el taller hay ${ordenes.filter(enTaller).length} equipos.\n${PASOS.slice(0,4).map(p=>`${TALLER[p]}: ${ordenes.filter(o=>o.estado===p).length}`).join('\n')}`]],
@@ -55,7 +61,7 @@ function preguntar(t){
   }).catch(()=>{aviso.textContent='La búsqueda con IA no está disponible en este momento.'}).finally(()=>n.scrollIntoView({block:'nearest'}));
 }
 function abrirAsistente(){
-  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?']:['¿Cómo vamos?','¿Quién debe más?','¿Qué está atrasado?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?'];
+  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?']:['¿Cómo vamos?','¿Quién debe más?','¿Qué está atrasado?','¿Qué hay por pedir?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?'];
   $('#sugeridas').replaceChildren(...l.map(t=>boton(t,()=>preguntar(t))));A.showModal();FAs.q.focus();
 }
 FAs.addEventListener('submit',e=>{e.preventDefault();const t=FAs.q.value.trim();if(t){FAs.q.value='';preguntar(t)}});

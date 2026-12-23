@@ -33,14 +33,14 @@ const FICHA={
     ver:f=>['',[f.datos.telefono,f.datos.equipo,f.datos.falla,f.fecha&&'La quiere para el '+fechaDia(f.fecha)]],mas:f=>[boton('Agendar',()=>{altaVisita();for(const [k,v] of Object.entries({nombre:f.titulo,telefono:f.datos.telefono,equipo:f.datos.equipo,falla:f.datos.falla}))if(FV[k])FV[k].value=v||''},'fuerte'),wa(f.datos.telefono,`Hola, ${f.titulo}. Le escribimos de TODOHIDRAULICOS: se abrió un espacio para su visita técnica. ¿Todavía la necesita?`)]},
   meta:{uno:'Meta',otros:'Metas del mes',nueva:'Poner metas del mes',campos:f=>[['mes','Mes (cualquier día)','fecha',{req:true,valor:f?.fecha||HOY()}],['dinero','Dinero por recibir','numero',{max:999999999999,valor:f?.datos.dinero}],['equipos','Equipos por entregar','numero',{max:9999,valor:f?.datos.equipos}],['visitas','Visitas por hacer','numero',{max:9999,valor:f?.datos.visitas}]],titulo:d=>'Metas de '+mesDicho(d.mes).toLowerCase(),arma:({mes,...d})=>({...d,fecha:mes.slice(0,8)+'01'}),
     ver:f=>['',[]],dibuja:f=>avanceMeta(f)},
-  caja:{uno:'Cierre de caja',otros:'Cierres de caja',nueva:'Cerrar la caja de hoy',campos:()=>[['base','Con cuánto empezó','numero',{req:true,valor:deTipo('caja').sort((a,b)=>a.creado_en<b.creado_en?1:-1)[0]?.datos.contado||0}],['contado','Cuánto efectivo hay ahora','numero',{req:true}],['nota','Nota','texto',{max:300}]],titulo:()=>'Caja del '+fechaDia($('#fechacaja').value||HOY()),arma:d=>{const f=$('#fechacaja').value||HOY(),c=cajaDe(f);return {...d,fecha:f,entro:c.entro,salio:c.salio}},
+  caja:{fija:true,uno:'Cierre de caja',otros:'Cierres de caja',nueva:'Cerrar la caja de hoy',campos:()=>[['base','Con cuánto empezó','numero',{req:true,valor:deTipo('caja').sort((a,b)=>a.creado_en<b.creado_en?1:-1)[0]?.datos.contado||0}],['contado','Cuánto efectivo hay ahora','numero',{req:true}],['nota','Nota','texto',{max:300}]],titulo:()=>'Caja del '+fechaDia($('#fechacaja').value||HOY()),arma:d=>{const f=$('#fechacaja').value||HOY(),c=cajaDe(f);return {...d,fecha:f,entro:c.entro,salio:c.salio}},
     ver:f=>{const x=f.datos.contado-(f.datos.base+f.datos.entro-f.datos.salio);return [x===0?'Cuadró':(x>0?'Sobran ':'Faltan ')+pesos(Math.abs(x)),[`Empezó con ${pesos(f.datos.base)}, entró ${pesos(f.datos.entro)}, salió ${pesos(f.datos.salio)}, se contó ${pesos(f.datos.contado)}`,nombreDe(f.creado_por),f.datos.nota]]}}
 };
 const COLUMNAS=['titulo','persona_id','fecha','hasta'];
 async function guardarFicha(f,d){const n=f?await cambiarFila('fichas',f.id,d):(await api('POST','/rest/v1/fichas',d))[0];fichas=f?fichas.map(x=>x.id===n.id?n:x):[n,...fichas];return n}
 function pedirFicha(tipo,f=null,extra){
   const c=FICHA[tipo];
-  if(['turno','curso'].includes(tipo)&&!Object.keys(gente()).length){tostar('Primero cree los perfiles en Equipo.');return}
+  if(['turno','curso','tarea','anticipo','dotacion'].includes(tipo)&&!Object.keys(gente()).length){tostar('Primero cree los perfiles en Equipo.');return}
   formulario(f?'Cambiar: '+f.titulo:c.nueva,c.campos(f,extra),d=>{
     const t=c.titulo?.(d)||d.titulo,x=c.arma?c.arma(d):d,fila={titulo:t},datos={...f?.datos};
     for(const [k,v] of Object.entries(x))if(COLUMNAS.includes(k))fila[k]=v;else datos[k]=v;
@@ -48,9 +48,10 @@ function pedirFicha(tipo,f=null,extra){
     return guardarFicha(f,{...fila,datos,...!f&&{tipo}});
   });
 }
-const escribe=t=>jefe()||rol==='recepcion'&&!['turno','curso','meta'].includes(t);
+const escribe=t=>jefe()||rol==='recepcion'&&!['turno','curso','meta','anticipo','dotacion','accidente','jornada'].includes(t)||rol==='tecnico'&&t==='pieza';
+const crea=t=>escribe(t)||t==='accidente';
 function filaFicha(f){
-  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...f.tipo==='caja'?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]:[]);
+  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]:f.persona_id===miId?c.propia?.(f)||[]:[]);
   if(c.dibuja)x.querySelector('.cabeza').after(...c.dibuja(f));return x;
 }
 function pintarFichas(){
@@ -58,7 +59,7 @@ function pintarFichas(){
     const t=caja.dataset.fichas,c=FICHA[t],q=c.busca?plano($('#buscarcompatible').value.trim()):'',l=deTipo(t).filter(f=>!c.oculta?.(f)&&(!q||plano(f.titulo+' '+f.datos.producto).includes(q)));
     l.sort(t==='caja'||t==='meta'?(a,b)=>a.creado_en<b.creado_en?1:-1:porFecha);caja.replaceChildren(...l.length?l.slice(0,60).map(filaFicha):[vacio('No hay nada en esta lista.')]);
   });
-  document.querySelectorAll('[data-crea]').forEach(b=>{b.hidden=!escribe(b.dataset.crea)});
+  document.querySelectorAll('[data-crea]').forEach(b=>{b.hidden=!crea(b.dataset.crea)});
   $('#lproveedores').replaceChildren(...deTipo('proveedor').map(p=>el('option',{value:p.titulo})));
 }
 document.querySelectorAll('[data-crea]').forEach(b=>b.addEventListener('click',()=>pedirFicha(b.dataset.crea)));
@@ -102,6 +103,7 @@ function porVencer(){
   for(const f of deTipo('herramienta'))if(f.datos.tiene&&f.hasta&&f.hasta<h)pon(f.hasta,'Herramienta sin devolver: '+f.titulo,'La tiene '+f.datos.tiene);
   for(const a of actas)if(a.tipo==='externo'&&!a.anulado_en&&!a.datos.volvio&&a.datos.regresa&&a.datos.regresa<=h){const o=ordenes.find(x=>x.id===a.orden_id);if(o)pon(a.datos.regresa,`${ot(o)} en otro taller: ${a.datos.taller}`,a.datos.trabajo,boton('Abrir',()=>fichaOrden(o.id)))}
   for(const c of cotizas)if(c.estado==='enviada'){const o=ordenes.find(x=>x.id===c.orden_id),f=suma(enBogota(c.creada_en),c.dias);if(o&&enTaller(o)&&f>=h&&f<=suma(h,3))pon(f,`${cz(c)} sin respuesta: ${o.nombre}`,`${pesos(c.total)} · vence el ${fechaDia(f)}`,boton('Enviar enlace',()=>enviarCotiza(c,o)))}
+  otrosPorVencer(pon,h);
   return l.sort((a,b)=>a.f<b.f?-1:1);
 }
 function pintarPendientes(){

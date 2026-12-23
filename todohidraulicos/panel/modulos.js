@@ -349,5 +349,5 @@ function pintarModulos(){
   for(const s of ['#fecharuta','#fechagasto','#fechainicio'])if(!$(s).value)$(s).value=HOY();
   if(!FG2.fecha.value)FG2.fecha.value=HOY();if(!FD.desde.value)FD.desde.value=HOY();
   if(!$('#fechaanalisis').value)$('#fechaanalisis').value=HOY();
-  for(const [f] of MODULOS)f();pintarAnalitica();
+  for(const [f] of MODULOS)f();pintarAnalitica();pintarGrupos();
 }

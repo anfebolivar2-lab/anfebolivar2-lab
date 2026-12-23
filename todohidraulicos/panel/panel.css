@@ -201,3 +201,5 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .claro nav,.claro .portada,.claro .captura .visor{--white:#f4f5f7;--muted:#aab4c1;--oro:#f5b301;--borde:#596575;color:#f4f5f7;color-scheme:dark}.claro #dias .cerrado{color:#5b6774}.claro .barra{background:#e1e6ec}.claro .tiras canvas,.claro .tiras i{background:#e8ecf1}.claro .entrada{--white:#1b2430}
 .grande #panel main,.grande dialog{zoom:1.18}.grande dialog{max-height:calc((100dvh - 24px)/1.18)}.grande nav button{font-size:18px}
 @media(max-width:360px){.grande #panel main,.grande dialog{zoom:1.06}.grande dialog{max-height:calc((100dvh - 24px)/1.06)}}
+.grupo .elegir{align-items:end}.grupo .lista{margin-top:12px}.renglonhora{display:block;margin-top:6px}#mijornada .fuerte{margin:10px 0}
+#lhoras{margin-top:12px}

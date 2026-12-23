@@ -1,6 +1,6 @@
 // Cartera, pagos, cotizaciones, empleados e informes a la medida
 const CARGOS={administrador:'Administrador',recepcion:'Recepción',tecnico:'Técnico'};
-const PERMISOS={administrador:['resumen','recepcion','agenda','todas','taller','tablero'],recepcion:['recepcion','agenda','todas','taller','ajustes'],tecnico:['taller','ajustes']};
+const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes'],recepcion:['recepcion','panelhoy','taller','agenda','todas','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
 const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};

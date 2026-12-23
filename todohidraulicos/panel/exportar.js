@@ -231,6 +231,7 @@ async function pdfCotizacion(c,o){
   const largas=c.items.filter(i=>anchoDe(i.d,8)>265);
   if(largas.length){H.titulo('Descripción completa');largas.forEach(i=>H.parrafo('• '+i.d))}
   if(c.nota){H.titulo('Condiciones');H.parrafo(c.nota)}
+  pdfCuentas(H);
   H.parrafo('Esta cotización no es una factura. Para aceptarla, respóndanos por WhatsApp.',{t:8.5,c:GRIS});
   return fin(`${cz(c)}-TODOHIDRAULICOS`);
 }
@@ -258,6 +259,7 @@ async function pdfCuenta(c){
   const {H,fin}=await documento('Estado de cuenta',fechaDia(HOY()),[['Cliente',c.nombre],['Teléfono',c.telefono],['Saldo pendiente',pesos(c.saldo)]]),sumar=f=>pesos(c.lista.reduce((a,x)=>a+f(x),0));
   H.titulo('Trabajos con saldo');
   H.tabla([{t:'Orden',w:55},{t:'Equipo',w:145},{t:'Entregado',w:65},{t:'Vence',w:65},{t:'Valor',w:62,a:'d'},{t:'Abonado',w:61,a:'d'},{t:'Saldo',w:62,a:'d',n:true}],[...c.lista.map(x=>[ot(x.o),x.o.equipo,fechaDia(enBogota(x.o.entregada_en)),fechaDia(x.vence),pesos(x.o.valor),pesos(x.pagado),pesos(x.saldo)]),{total:['Total','','','',sumar(x=>x.o.valor),sumar(x=>x.pagado),sumar(x=>x.saldo)]}]);
+  pdfCuentas(H);
   H.parrafo('Si ya hizo el pago, envíenos el comprobante por WhatsApp al 315 854 0467. Este documento no es una factura.',{t:8.5,c:GRIS});
   return fin(`Estado-de-cuenta-${plano(c.nombre).replace(/[^a-z0-9]+/g,'-').slice(0,40)}`);
 }

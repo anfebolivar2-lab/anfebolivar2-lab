@@ -47,7 +47,7 @@ for(const s of ['#buscarinv','#claseinv','#estadoinv'])$(s).addEventListener('in
 function filaMovimiento(m,conProducto){
   const p=producto(m.producto_id),o=m.orden_id&&ordenes.find(x=>x.id===m.orden_id);
   const f=fichita(MUEVE[m.tipo]+(m.anulado_en?' (anulada)':''),m.tipo==='venta'?pesos(m.valor):cuanto(m.cantidad,p),[[conProducto&&p.nombre,m.tipo==='venta'&&cuanto(m.cantidad,p),`Quedaron ${numero(m.queda)}`].filter(Boolean).join(' · '),[momento(m.creado_en),nombreDe(m.creado_por)].filter(Boolean).join(' · '),o&&`${ot(o)} · ${o.nombre}`,[m.cliente,m.medio&&MEDIOS[m.medio]].filter(Boolean).join(' · '),m.nota],
-    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(m),avisoG)),...rol==='administrador'?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
+    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(m),avisoG)),...rol==='administrador'&&!m.pedido_id?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
   if(m.anulado_en)f.classList.add('anulado');
   return f;
 }
@@ -84,7 +84,7 @@ $('#retirar').addEventListener('click',()=>{
 });
 FM.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:FM.tipo.value,cantidad:+FM.cantidad.value,nota:FM.nota.value.trim()||null}),'Movimiento guardado.')});
 // El valor se calcula con el precio, y se puede cambiar si hay descuento
-FW.cantidad.addEventListener('input',()=>{const v=preciosDe(productoAbierto).precio;if(v!=null)FW.valor.value=Math.round(v*FW.cantidad.value)||''});
+FW.cantidad.addEventListener('input',()=>{const v=precioHoy(producto(productoAbierto));if(v!=null)FW.valor.value=Math.round(v*FW.cantidad.value)||''});
 FW.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:'venta',cantidad:+FW.cantidad.value,valor:+FW.valor.value,medio:FW.medio.value,cliente:FW.cliente.value.trim()||null}).then(()=>{}),'Venta guardada. El comprobante está en el historial.').then(()=>{if(avisoG.textContent.startsWith('Venta'))$('#dhistoria').open=true})});
 const anularVenta=m=>enG(async()=>{await api('PATCH','/rest/v1/movimientos?id=eq.'+m.id,{anulado_en:new Date().toISOString()});await traerInventario()},'Venta anulada. La cantidad volvió al inventario.');
 $('#nuevoproducto').addEventListener('click',()=>fichaProducto());
@@ -109,7 +109,7 @@ FU.addEventListener('submit',async e=>{
 // En la cotización: al elegir un producto se llena su precio
 $('#renglones').addEventListener('change',e=>{
   if(!e.target.matches('.d'))return;
-  const p=productos.find(x=>rotulo(x)===e.target.value),v=p&&preciosDe(p.id).precio;
+  const p=productos.find(x=>rotulo(x)===e.target.value),v=p&&precioHoy(p);
   if(v!=null){e.target.closest('.renglon').querySelector('.v').value=v;totalZ()}
 });
 $('#traerusados').addEventListener('click',()=>{

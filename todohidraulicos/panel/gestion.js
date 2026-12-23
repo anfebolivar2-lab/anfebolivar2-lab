@@ -19,14 +19,14 @@ const PERMITE={
   inventario:['Inventario y repuestos',TODOS,['venta','inventario','precios','descuentos','compras','herramientas']],
   pedidos:['Pedidos y ventas a domicilio',OFICINA,['pedidos'],'inventario'],
   gastos:['Gastos, caja y GPS',TODOS,['gastos','recorridos','caja']],
-  cifras:['Tablero, informes y cambios',['administrador'],['resumen','tablero','registros','hacerinforme','metas','cambios'],'dinero']};
+  cifras:['Tablero, informes y cambios',['administrador'],['resumen','tablero','registros','hacerinforme','metas','analisis','cambios'],'dinero']};
 // Lo que se marca de entrada según el cargo. Los que no están aquí empiezan con todo lo de su nivel
 const DEFECTO={contador:['equipos','clientes','dinero','inventario','pedidos','gastos'],auxiliar_contable:['equipos','clientes','dinero','gastos'],talento_humano:['gastos'],compras:['inventario','gastos'],almacenista:['inventario','pedidos','gastos'],
   conductor:['visitas','gastos'],mensajero:['visitas','gastos'],sst:['equipos'],servicios_generales:['gastos'],vigilante:['visitas']};
 const modulosDe=n=>Object.keys(PERMITE).filter(m=>PERMITE[m][1].includes(n));
 const tiene=m=>!permisos||permisos.includes(m);
 const menuDe=()=>PERMISOS[rol].filter(v=>(!desconectado||SIN_RED.includes(v))&&(v!=='empleados'||cargo==='administrador')&&!Object.entries(PERMITE).some(([m,x])=>x[2].includes(v)&&!tiene(m)));
-const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','venta','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'],recepcion:['recepcion','panelhoy','taller','agenda','todas','venta','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','personal','opiniones'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal']};
+const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','venta','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','personal','opiniones','cambios'],recepcion:['recepcion','panelhoy','taller','agenda','todas','venta','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','personal','opiniones'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
 const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};

@@ -99,17 +99,17 @@ function fichaActas(o){
   const l=suyas(o).sort((a,b)=>a.creado_en<b.creado_en?1:-1),viva=l.filter(a=>!a.anulado_en),t=viva.filter(a=>a.tipo==='tiempo').reduce((s,a)=>s+horas(a),0),mia=viva.some(a=>a.tipo==='tiempo'&&!a.datos.fin&&a.creado_por===miId);
   if(firmasDe!==o.id){firmasDe=o.id;traerFirmas('orden_id=eq.'+o.id).then(()=>{if(ordenAbierta===o.id)fichaActas(o)},()=>{firmasDe=null})}
   $('#botonesacta').replaceChildren(...['recibe','revision','seguridad',...mia?[]:['tiempo'],'presion','calidad','entrega',...rol==='tecnico'?[]:['externo','garantia']].map(k=>boton(k==='tiempo'?'Empezar a contar tiempo':ACTA[k],()=>pedirActa(k,o))));
-  $('#lactas').replaceChildren(...l.length?[...t?[el('p',{textContent:'Tiempo total trabajado: '+duracion(t)})]:[],...l.map(a=>filaActa(a,o))]:[vacio('Todavía no hay registros en esta orden.')]);
+  $('#lactas').replaceChildren(...l.length?[...graficaPresion(o),...t?[el('p',{textContent:'Tiempo total trabajado: '+duracion(t)})]:[],...l.map(a=>filaActa(a,o))]:[vacio('Todavía no hay registros en esta orden.')]);
   // Avisa si la misma máquina volvió con la garantía de otro trabajo todavía vigente
   const serie=plano(o.serie),otra=serie&&ordenes.find(y=>y.id!==o.id&&plano(y.serie)===serie&&garantiaDe(y)),g=garantiaDe(o);
   $('#ogarantia').textContent=otra?`Esta máquina tiene garantía vigente por la orden ${ot(otra)}, hasta el ${fechaDia(finGarantia(garantiaDe(otra)))}.`:g?`Garantía vigente hasta el ${fechaDia(finGarantia(g))}.`:'';
   const c=calificaciones.find(y=>y.orden_id===o.id);$('#ocalifica').textContent=c?`El cliente calificó con ${c.estrellas} de 5${c.comentario?': '+c.comentario:'.'}`:'';
-  pintarGanancia(o);
+  pintarGanancia(o);verCarga();
 }
 // Ganancia real: lo que se cobró menos repuestos, gastos y trabajos en otros talleres
 function pintarGanancia(o){
   const caja=$('#oganancia');caja.replaceChildren();if(!jefe())return;
-  const u=usados(o.id),sin=u.filter(([p])=>preciosDe(p.id).costo==null).length,r=u.reduce((a,[p,n])=>a+n*(preciosDe(p.id).costo||0),0),g=total(gastos.filter(x=>x.orden_id===o.id&&!x.anulado_en)),e=suyas(o).filter(a=>a.tipo==='externo'&&!a.anulado_en).reduce((a,x)=>a+(x.datos.valor||0),0),q=(o.valor||0)-r-g-e;
+  const {r,g,e,sin}=costosDe(o),q=(o.valor||0)-r-g-e;
   caja.append(fichita(o.valor==null?'Costos hasta hoy':q>=0?'Ganancia de este trabajo':'Pérdida en este trabajo',pesos(Math.abs(o.valor==null?r+g+e:q)),[`Valor ${o.valor==null?'sin definir':pesos(o.valor)} · Repuestos ${pesos(r)} · Gastos ${pesos(g)} · Otros talleres ${pesos(e)}`,sin&&`${sin} ${sin===1?'producto no tiene':'productos no tienen'} costo: la cuenta está incompleta.`,'No incluye el salario de los técnicos.']));
 }
 

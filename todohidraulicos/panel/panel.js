@@ -118,9 +118,9 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'])$('#'+s).hidden=s!==v;
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','personal','opiniones','cambios'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#globo').hidden=true;pintarTablero();
+  $('#globo').hidden=true;pintarTablero();pintarAnalisis();
   // El menú deja abierto solo el grupo donde se está
   MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }

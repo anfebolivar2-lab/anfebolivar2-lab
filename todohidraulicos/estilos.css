@@ -479,3 +479,8 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 button.btn:not(.primary){background:none;color:var(--white)}.noimprime{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}.cuentas td:not(:first-child){white-space:nowrap}.cuentas+p{margin-top:16px}#calificar-form{margin-top:20px}
 .comparados{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;margin-top:30px}.comparados h3{margin:12px 0 0;font-size:20px}.pareja{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pareja figure{position:relative;margin:0}.pareja canvas{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.pareja figcaption{position:absolute;left:8px;bottom:8px;padding:4px 10px;background:#0a0d13;color:#fff;font-size:14px}
 .pagar{display:grid;gap:10px}.pagar .btn{justify-self:start}
+/* Ayuda técnica, horario y emergencia */
+.estahora{display:flex;align-items:center;gap:9px;margin:12px 0 0;font-size:14px;color:#d5dbe2}.estahora:before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#e5746d}.estahora.si:before{background:#2fbf8f}.estahora[hidden]{display:none}.footer .estahora{justify-content:center;margin:0 0 14px}
+.ayudas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}.ayudas a{display:grid;gap:6px;align-content:start;padding:20px;border:1px solid var(--line);background:var(--panel);transition:border-color .2s}.ayudas a:hover{border-color:var(--yellow)}.ayudas span{color:var(--muted);font-size:14px}
+#varada{cursor:pointer}#varada[hidden],#varadanota:empty{display:none}#varadanota{flex:1 1 100%;margin:0}
+@media(max-width:900px){.ayudas{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.ayudas{grid-template-columns:minmax(0,1fr)}}

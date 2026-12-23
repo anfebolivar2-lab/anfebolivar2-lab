@@ -20,3 +20,10 @@ const fecha=(f,o)=>new Intl.DateTimeFormat('es-CO',{timeZone:'UTC',...o}).format
 const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const hoy=new Date(clave(new Date(Date.now()-5*36e5)));
 const horasDe=f=>Object.keys(HORAS).slice(0,f.getUTCDay()===6?2:4);
+// Horario de la oficina: lunes a viernes de 8 a 6 y sábados de 8 a 1. Domingos y festivos no abre
+function horario(ahora=Date.now()){
+  const t=new Date(ahora-5*36e5),h=t.getUTCHours()+t.getUTCMinutes()/60,cierra=f=>{const d=f.getUTCDay();return !d||festivos(f.getUTCFullYear()).has(clave(f))?0:d===6?13:18};
+  const c=cierra(t);if(c&&h>=8&&h<c)return {abierto:true,texto:`Abierto ahora. Cierra a la${c===13?' 1':'s 6'} p. m.`};
+  let n=0,f=t;if(!(c&&h<8))do{n++;f=new Date(+t+n*DIA)}while(!cierra(f));
+  return {abierto:false,texto:`Cerrado ahora. Abre ${n===0?'hoy':n===1?'mañana':'el '+fecha(f,{weekday:'long'})} a las 8 a. m.`};
+}

@@ -352,3 +352,18 @@ document.querySelectorAll('.obra').forEach(obra=>obra.addEventListener('click',(
   visor.showModal();
 }));
 visor.addEventListener('click',e=>{if(e.target===visor||e.target.closest('.cerrar'))visor.close()});
+
+// Abierto o cerrado según la hora de Colombia y los festivos
+const verHorario=()=>{const h=horario();document.querySelectorAll('.estahora').forEach(p=>{p.textContent=h.texto;p.classList.toggle('si',h.abierto);p.hidden=false})};
+verHorario();setInterval(verHorario,60000);
+// Máquina varada: la ubicación solo sale en el mensaje que la persona envía por WhatsApp
+const varada=document.querySelector('#varada'),varadaNota=document.querySelector('#varadanota');
+varada.hidden=!('geolocation' in navigator);
+varada.addEventListener('click',()=>{
+  varada.disabled=true;varadaNota.textContent='Buscando su ubicación…';
+  navigator.geolocation.getCurrentPosition(({coords:c})=>{
+    varada.disabled=false;const p=`${c.latitude.toFixed(6)},${c.longitude.toFixed(6)}`,a=document.createElement('a');
+    a.href='https://wa.me/573158540467?text='+encodeURIComponent(`EMERGENCIA. Hola, TODOHIDRAULICOS. Mi máquina está varada.\nUbicación: https://www.google.com/maps?q=${p} (precisión: unos ${Math.round(c.accuracy)} m)\nMáquina:\nQué le pasó:`);
+    a.target='_blank';a.rel='noopener noreferrer';a.className='subraya';a.textContent='Abrir WhatsApp y enviarla';varadaNota.replaceChildren('Ubicación lista. ',a);a.focus();
+  },e=>{varada.disabled=false;varadaNota.textContent=e.code===1?'No hay permiso para ver la ubicación. Actívelo en el navegador o llámenos.':'No pudimos encontrar la ubicación. Encienda el GPS e intente de nuevo, o llámenos.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+});

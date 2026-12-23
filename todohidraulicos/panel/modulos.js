@@ -319,7 +319,12 @@ async function ponerseAlDia(){
 document.addEventListener('visibilitychange',ponerseAlDia);setInterval(ponerseAlDia,600000);
 const ACCION={
   async compartir(){
-    const url=location.origin+'/app',text='Aplicación de TODOHIDRAULICOS para el equipo del taller';
+    const url=location.origin+'/app',text='Descargue la app de TODOHIDRAULICOS para Android (se actualiza sola)';
+    // Con la imagen adjunta, WhatsApp la muestra grande y el enlace va debajo
+    if(navigator.canShare)try{
+      const r=await fetch('/todohidraulicos/img/compartir-app.jpg',{signal:AbortSignal.timeout(3000)}),files=[new File([await r.blob()],'todohidraulicos.jpg',{type:'image/jpeg'})];
+      if(r.ok&&navigator.canShare({files})){await navigator.share({files,text:text+':\n'+url});return}
+    }catch(e){if(e.name==='AbortError')return}
     if(navigator.share)try{await navigator.share({title:'TODOHIDRAULICOS',text,url});return}catch(e){if(e.name==='AbortError')return}
     detalle('Compartir TODOHIDRAULICOS',[['Enlace',url],['Quién puede entrar','Cualquiera ve el enlace, pero para entrar al panel necesita la cuenta que usted le cree en Empleados.']],[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(text+': '+url)),boton('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(url);tostar('Enlace copiado.')}catch{tostar('No se pudo copiar. Mantenga el dedo sobre el enlace.')}})]);
   },

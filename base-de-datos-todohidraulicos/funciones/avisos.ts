@@ -1,4 +1,4 @@
-// Avisa al celular del equipo cuando entra una visita. El aviso va sin datos del cliente.
+// Avisa al celular del equipo: visita nueva, pendientes del día o informe del mes. El aviso va sin datos del cliente.
 // Es pública a propósito: solo entrega lo que la base ya dejó pendiente y no devuelve nada.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -21,7 +21,11 @@ async function llave() {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cabeceras });
   try {
-    if (req.method === 'GET') return new Response(JSON.stringify({ publica: (await llave()).publica }), { headers: cabeceras });
+    if (req.method === 'GET') {
+      // El celular pregunta de qué era el aviso: visita, pendientes o informe
+      if (new URL(req.url).searchParams.has('ultimo')) return new Response(JSON.stringify({ clase: (await bd.rpc('ultimo_aviso')).data }), { headers: { ...cabeceras, 'Cache-Control': 'no-store' } });
+      return new Response(JSON.stringify({ publica: (await llave()).publica }), { headers: cabeceras });
+    }
     const { data: destinos } = await bd.rpc('tomar_avisos');
     if (destinos?.length) {
       const k = await llave(), firma = await crypto.subtle.importKey('jwk', k.privada, curva, false, ['sign']);

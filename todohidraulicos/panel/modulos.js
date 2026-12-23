@@ -1,7 +1,7 @@
 // Módulos del menú: panel del taller, registros, pedidos, ruta, clientes, descuentos, gastos, recorridos y cuentas de pago
 let pedidos=[],descuentos=[],gastos=[],recorridos=[],cuentasPago=[];
 const GASTO={combustible:'Combustible',peajes:'Peajes y parqueo',viaticos:'Viáticos',repuestos:'Repuestos y materiales',herramienta:'Herramienta',nomina:'Nómina',arriendo:'Arriendo',servicios:'Servicios',otro:'Otro'};
-const BANCO={ahorros:'Cuenta de ahorros',corriente:'Cuenta corriente',nequi:'Nequi',daviplata:'Daviplata',llave:'Llave Bre-B',otro:'Otro'};
+const BANCO={ahorros:'Cuenta de ahorros',corriente:'Cuenta corriente',nequi:'Nequi',daviplata:'Daviplata',llave:'Llave Bre-B',otro:'Otro',enlace:'Enlace de pago en línea'};
 const PEDIDO={pendiente:'Pendiente',entregado:'Entregado',anulado:'Anulado'};
 const pd=p=>'PED-'+String(p.numero).padStart(4,'0');
 const jefe=()=>rol==='administrador',total=(l,f=x=>x.valor)=>l.reduce((a,x)=>a+f(x),0);
@@ -30,7 +30,7 @@ async function traerModulos(){
   // Las firmas pesan más: se piden solo al abrir cada orden o visita
   actas=[...a,...actas.filter(x=>x.tipo==='recibe'||x.tipo==='entrega')];
 }
-function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
+function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
 
 // ---------- PDF y Excel de cualquier lista ----------
 const SACA={
@@ -288,8 +288,8 @@ function pintarCuentas(){
   $('#mandarcuentas').replaceChildren(...a.length?[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(textoCuentas(a)))]:[]);
   $('#lcuentas').replaceChildren(...cuentasPago.length?cuentasPago.map(c=>fichita(c.banco,c.activa?'':'Apagada',[BANCO[c.tipo],c.numero,'Titular: '+c.titular],boton('Copiar número',async()=>{try{await navigator.clipboard.writeText(c.numero);tostar('Número copiado.')}catch{tostar('No se pudo copiar.')}}),...jefe()?[boton(c.activa?'Apagar':'Encender',()=>intentar(async()=>{const [n]=await api('PATCH','/rest/v1/cuentas_pago?id=eq.'+c.id,{activa:!c.activa});cuentasPago=cuentasPago.map(x=>x.id===c.id?n:x)},'Cuenta actualizada.'))]:[])):[vacio('Todavía no hay cuentas de pago.')]);
 }
-FC.addEventListener('submit',e=>{e.preventDefault();crear(FC,'/rest/v1/cuentas_pago',{banco:FC.banco.value.trim(),tipo:FC.tipo.value,numero:FC.numero.value.trim(),titular:FC.titular.value.trim()},n=>{cuentasPago.push(n);pintar();tostar('Cuenta guardada.')})});
-function pdfCuentas(H){const a=cuentasPago.filter(c=>c.activa);if(a.length){H.titulo('Dónde pagar',80);H.tabla([{t:'Banco',w:125},{t:'Tipo',w:120},{t:'Número',w:130,n:true},{t:'Titular',w:140}],a.map(c=>[c.banco,BANCO[c.tipo],c.numero,c.titular]))}}
+FC.addEventListener('submit',e=>{e.preventDefault();if(FC.tipo.value==='enlace'&&!/^https:\/\/(checkout\.wompi\.co|checkout\.bold\.co|payco\.link|mpago\.li|link\.mercadopago\.com\.co)\/[\w/?=&.%-]+$/.test(FC.numero.value.trim())){FC.querySelector('.error').textContent='Pegue el enlace completo de Wompi, Bold, ePayco o Mercado Pago.';return}crear(FC,'/rest/v1/cuentas_pago',{banco:FC.banco.value.trim(),tipo:FC.tipo.value,numero:FC.numero.value.trim(),titular:FC.titular.value.trim()},n=>{cuentasPago.push(n);pintar();tostar('Cuenta guardada.')})});
+function pdfCuentas(H){const a=cuentasPago.filter(c=>c.activa&&c.tipo!=='enlace'),e=cuentasPago.filter(c=>c.activa&&c.tipo==='enlace');if(e.length){H.titulo('Pago en línea',50);H.parrafo(e.map(c=>`${c.banco}: ${c.numero}`).join('\n'))}if(a.length){H.titulo('Dónde pagar',80);H.tabla([{t:'Banco',w:125},{t:'Tipo',w:120},{t:'Número',w:130,n:true},{t:'Titular',w:140}],a.map(c=>[c.banco,BANCO[c.tipo],c.numero,c.titular]))}}
 
 // ---------- Instalar, buscar actualización y actualizar ----------
 let instalar=null;

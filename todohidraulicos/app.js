@@ -202,6 +202,7 @@ const FALLOS={
   datos_invalidos:'Revise los datos: el teléfono y el correo deben estar completos.',
   demasiadas_solicitudes:'Ya hay varias solicitudes suyas. Escríbanos por WhatsApp y le ayudamos.'
 };
+let cita=null;
 agenda.addEventListener('submit',async e=>{
   e.preventDefault();
   if(pedir.disabled)return;
@@ -212,7 +213,7 @@ agenda.addEventListener('submit',async e=>{
   try{
     const codigo=await bd('solicitar_visita',{p_fecha:v('dia'),p_hora:v('hora'),p_nombre:v('nombre'),p_telefono:v('telefono'),p_correo:v('correo'),p_lugar:v('lugar'),p_equipo:v('equipo'),p_falla:v('falla'),p_autorizo:d.has('autorizo'),...punto});
     listo.querySelector('.cuando').textContent=`${mayus(dia)}, ${hora}`;
-    listo.querySelector('.codigo').textContent=codigo;
+    listo.querySelector('.codigo').textContent=codigo;cita={codigo,dia:v('dia'),hora:v('hora')};
     listo.querySelector('a').href=enlace(codigo);
     agenda.hidden=true;listo.hidden=false;listo.focus();
   }catch(x){
@@ -222,7 +223,13 @@ agenda.addEventListener('submit',async e=>{
   }
   pedir.disabled=false;pedir.textContent='Solicitar visita';
 });
-listo.querySelector('button').addEventListener('click',()=>{
+// La cita queda en el calendario del cliente, que le recuerda solo: un día antes y dos horas antes
+listo.querySelector('#calendario').addEventListener('click',()=>{
+  const u=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),i=+new Date(`${cita.dia}T${cita.hora}:00-05:00`),limpio=t=>t.replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' ');
+  const t=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//TODOHIDRAULICOS//Visitas//ES','BEGIN:VEVENT',`UID:${cita.codigo}@todohidraulicos`,`DTSTAMP:${u(Date.now())}`,`DTSTART:${u(i)}`,`DTEND:${u(i+72e5)}`,'SUMMARY:Visita técnica de TODOHIDRAULICOS (por confirmar)',`DESCRIPTION:${limpio(`Código ${cita.codigo}. Para cambiarla: ${location.origin}/#cambiar o 315 854 0467`)}`,...['P1D','PT2H'].flatMap(a=>['BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Visita técnica de TODOHIDRAULICOS',`TRIGGER:-${a}`,'END:VALARM']),'END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([t],{type:'text/calendar'}));a.href=url;a.download=`Visita-${cita.codigo}.ics`;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+});
+listo.querySelector('#otravisita').addEventListener('click',()=>{
   agenda.reset();ponerMapa('',gpsAyuda,'Usar mi ubicación GPS');listo.hidden=true;agenda.hidden=false;actual=0;pintar();verOcupadas();
 });
 pedir.disabled=false;
@@ -307,7 +314,19 @@ async function verOpiniones(){
     document.querySelector('#opiniones').hidden=false;
   }catch{/* sin conexión no se muestran */}
 }
-if('IntersectionObserver' in window){const o=new IntersectionObserver(v=>{if(v[0].isIntersecting){o.disconnect();verOpiniones()}},{rootMargin:'900px'});o.observe(consulta)}else verOpiniones();
+async function verAntes(){
+  try{
+    const l=await bd('trabajos_publicados',{});if(!l.length)return;
+    const foto=async(r,t)=>{const x=await fetch(`${BD}/storage/v1/object/public/trabajos/${r}`);if(!x.ok)throw 0;const b=await createImageBitmap(await x.blob()),k=Math.min(1,900/b.width),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',t);return c};
+    const f=(await Promise.all(l.map(async o=>{try{
+      const e=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('div');h.textContent=o.titulo;p.className='pareja';
+      for(const [n,t] of [['antes','Antes'],['despues','Después']]){const g=document.createElement('figure'),d=document.createElement('figcaption');d.textContent=t;g.append(await foto(o[n],`${t}: ${o.titulo}`),d);p.append(g)}
+      e.append(p,h);return e;
+    }catch{return null}}))).filter(Boolean);
+    if(f.length){document.querySelector('.comparados').replaceChildren(...f);document.querySelector('#antes').hidden=false}
+  }catch{/* sin conexión no se muestran */}
+}
+if('IntersectionObserver' in window){const o=new IntersectionObserver(v=>{if(v[0].isIntersecting){o.disconnect();verOpiniones();verAntes()}},{rootMargin:'900px'});o.observe(consulta)}else{verOpiniones();verAntes()}
 
 // Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
 const fijo=document.querySelector('.wa-fijo');

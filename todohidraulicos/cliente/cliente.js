@@ -34,14 +34,26 @@ function pintarCuenta(c){
     ...lista('Próximos mantenimientos',c.mantenimientos.map(m=>nodo('article',null,'',nodo('h3',m.maquina),nodo('p',mayus(dia(m.fecha)),'estadito'))),'No hay mantenimientos programados.'));
   forma.hidden=true;$('#imprimir').hidden=false;
 }
+const CUENTA={ahorros:'Cuenta de ahorros',corriente:'Cuenta corriente',nequi:'Nequi',daviplata:'Daviplata',llave:'Llave Bre-B',otro:'Otro'};
+async function verPagos(){
+  const caja=$('#pagar'),mio=enlace;
+  try{
+    const l=await bd('donde_pagar',{p_enlace:mio});if(!l.length||mio!==enlace)return;
+    caja.querySelector('.tarjetas').replaceChildren(...l.map(c=>{
+      if(c.tipo!=='enlace')return nodo('article',null,'',nodo('h3',c.banco),nodo('p',`${CUENTA[c.tipo]||''}: ${c.numero}`),nodo('p','Titular: '+c.titular));
+      const a=nodo('a','Pagar en línea','btn primary');a.href=/^https:\/\//.test(c.numero)?c.numero:'#';a.target='_blank';a.rel='noopener noreferrer';return nodo('article',null,'',nodo('h3',c.banco),nodo('p','Con tarjeta, PSE u otros medios. Titular: '+c.titular),a);
+    }));caja.hidden=false;
+  }catch{/* sin conexión: puede preguntar por WhatsApp */}
+}
 async function abrir(){
+  $('#pagar').hidden=true;
   const m=location.hash.match(/^#(cotizacion|cuenta)=([0-9a-f-]{36})$/i);hoja.replaceChildren();forma.hidden=true;
   if(!m){titulo('Enlace incompleto');hoja.append(nodo('p','Abra el enlace completo que le mandamos por WhatsApp.'));return}
   titulo('Cargando…');enlace=m[2];
   try{
     const c=await bd(m[1]==='cuenta'?'mi_cuenta':'ver_cotizacion',{p_enlace:enlace});
     if(!c){titulo('Enlace no disponible');hoja.append(nodo('p','Este enlace ya no funciona. Escríbanos y le mandamos uno nuevo.'));return}
-    (m[1]==='cuenta'?pintarCuenta:pintarCotizacion)(c);$('h1').focus();scrollTo(0,0);
+    (m[1]==='cuenta'?pintarCuenta:pintarCotizacion)(c);if(m[1]==='cuenta'?c.equipos.some(e=>e.valor>e.pagado):c.estado==='aceptada')verPagos();$('h1').focus();scrollTo(0,0);
   }catch{titulo('No pudimos cargar la página');const b=nodo('button','Intentar de nuevo','btn');b.addEventListener('click',abrir);hoja.append(nodo('p','Revise su conexión a internet.'),b)}
 }
 forma.addEventListener('submit',async e=>{
@@ -49,7 +61,7 @@ forma.addEventListener('submit',async e=>{
   const si=e.submitter?.value!=='no',b=forma.querySelectorAll('button'),nota=forma.querySelector('.aviso');if(b[0].disabled)return;
   if(!confirm(si?'¿Aceptar la cotización y autorizar el trabajo?':'¿Responder que no acepta la cotización?'))return;
   b.forEach(x=>{x.disabled=true});nota.textContent='Enviando…';
-  try{pintarCotizacion(await bd('responder_cotizacion',{p_enlace:enlace,p_acepta:si,p_nombre:forma.nombre.value}));nota.textContent='';$('h1').focus()}
+  try{pintarCotizacion(await bd('responder_cotizacion',{p_enlace:enlace,p_acepta:si,p_nombre:forma.nombre.value}));if(si)verPagos();nota.textContent='';$('h1').focus()}
   catch(x){nota.textContent=x.message==='datos_invalidos'?'Escriba su nombre completo.':x.message==='cotizacion_cerrada'?'Esta cotización ya fue respondida o venció.':'No se pudo enviar. Revise internet e intente de nuevo.'}
   b.forEach(x=>{x.disabled=false});
 });

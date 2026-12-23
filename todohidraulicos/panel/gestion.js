@@ -58,7 +58,7 @@ function fichaTrabajo(o){
   const t=$('#otecnico');
   t.replaceChildren(el('option',{value:'',textContent:'Sin asignar'}),...equipo.filter(e=>e.id&&(e.activo&&e.rol==='tecnico'||e.id===o.tecnico_id)).map(e=>el('option',{value:e.id,textContent:e.nombre||e.correo})));
   t.value=o.tecnico_id||'';
-  for(const k of ['prioridad','prometida','horometro','diagnostico','solucion','valor','vence'])$('#o'+k).value=o[k]??'';
+  for(const k of ['prioridad','prometida','horometro','diagnostico','solucion','valor','vence','factura'])$('#o'+k).value=o[k]??'';
   $('#pagar').reset();$('#usar').reset();pintarDinero();pintarUsados(o);fichaActas(o);
   const serie=plano(o.serie),otras=ordenes.filter(x=>x.id!==o.id&&x.estado!=='anulado'),misma=x=>serie&&plano(x.serie)===serie;
   const l=[...otras.filter(misma).map(x=>[x,'Esta misma máquina']),...otras.filter(x=>!misma(x)&&quien(x)===quien(o)).map(x=>[x,'Otro equipo de este cliente'])];
@@ -67,7 +67,7 @@ function fichaTrabajo(o){
 function leerTrabajo(){
   for(const k of ['#ohorometro','#ovalor'])if(!$(k).checkValidity()){$(k).closest('details').open=true;$(k).reportValidity();return null}
   const v=k=>$('#o'+k).value.trim()||null,n=k=>v(k)===null?null:+v(k),d={nota:v('nota'),horometro:n('horometro'),diagnostico:v('diagnostico'),solucion:v('solucion')};
-  return rol==='tecnico'?d:{...d,ubicacion:v('ubicacion'),tecnico_id:v('tecnico'),prioridad:v('prioridad'),prometida:v('prometida'),valor:n('valor'),vence:v('vence')};
+  return rol==='tecnico'?d:{...d,ubicacion:v('ubicacion'),tecnico_id:v('tecnico'),prioridad:v('prioridad'),prometida:v('prometida'),valor:n('valor'),vence:v('vence'),factura:v('factura')};
 }
 function pintarDinero(){
   const o=orden1();if(!o||rol==='tecnico')return;

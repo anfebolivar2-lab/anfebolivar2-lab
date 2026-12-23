@@ -132,13 +132,31 @@ agenda.addEventListener('input',e=>{
   if(e.target.name==='dia')verHoras(e.target.value);
   aviso.textContent='';porWa.hidden=true;
 });
+// Mapa de Google, satelital o de calles. El de la sede se carga al acercarse; el de la visita, al pedirlo
+function mapaGoogle(caja,lugar){
+  let marco=caja.querySelector('iframe');
+  if(!marco){marco=document.createElement('iframe');marco.title=caja.dataset.titulo;marco.referrerPolicy='no-referrer';marco.allowFullscreen=true;caja.append(marco)}
+  caja.dataset.lugar=lugar;
+  const t=caja.querySelector('[aria-pressed=true]').dataset.t;
+  marco.src=`https://www.google.com/maps?hl=es&output=embed&t=${t}&z=${t==='h'?18:17}&q=${encodeURIComponent(lugar)}`;
+}
+document.querySelectorAll('.gmapa').forEach(caja=>{
+  const b=caja.querySelectorAll('button');
+  b.forEach(x=>x.addEventListener('click',()=>{b.forEach(y=>y.setAttribute('aria-pressed',y===x));mapaGoogle(caja,caja.dataset.lugar)}));
+  if(!caja.dataset.lugar)return;
+  if(!('IntersectionObserver' in window)){mapaGoogle(caja,caja.dataset.lugar);return}
+  const cerca=new IntersectionObserver(v=>{if(v.some(x=>x.isIntersecting)){cerca.disconnect();if(!caja.querySelector('iframe'))mapaGoogle(caja,caja.dataset.lugar)}},{rootMargin:'400px'});
+  cerca.observe(caja);
+});
 // Ubicación GPS: solo se pide al tocar el botón
 const ubicar=agenda.querySelector('.ubicar'),gpsNota=agenda.querySelector('.gpsnota'),gpsLinks=agenda.querySelector('.gpslinks');
 const gpsAyuda=gpsNota.textContent,lugar=agenda.elements.lugar;
+const confirma=agenda.querySelector('.confirma'),verLugar=agenda.querySelector('.verlugar');
+function confirmar(lugar,nota){confirma.hidden=!lugar;if(lugar){confirma.querySelector('p').textContent=nota;mapaGoogle(confirma.querySelector('.gmapa'),lugar)}}
 let mapa='',punto=null;
 function ponerMapa(url,nota,boton){
   mapa=url;if(!url)punto=null;gpsNota.textContent=nota;ubicar.querySelector('span').textContent=boton;
-  gpsLinks.hidden=!url;lugar.required=!url;
+  gpsLinks.hidden=!url;verLugar.hidden=!!url;lugar.required=!url;if(!url)confirmar('');
   if(url)agenda.querySelector('.gpsver').href=url;
   aviso.textContent='';porWa.hidden=true;
 }
@@ -152,6 +170,7 @@ ubicar.addEventListener('click',()=>{
       lejos?`Ubicación poco exacta (unos ${m>=1000?Math.round(m/1000)+' km':m+' m'}). Encienda el GPS e intente de nuevo, o escriba la dirección.`:`Ubicación agregada ✓ (precisión: unos ${m} m)`,
       lejos?'Intentar de nuevo':'Actualizar ubicación');
     punto={p_latitud:+c.latitude.toFixed(6),p_longitud:+c.longitude.toFixed(6),p_precision:m};
+    confirmar(`${punto.p_latitud},${punto.p_longitud}`,'¿El equipo está en este punto? Si no es, toque «Actualizar ubicación» o escriba la dirección.');
     if(lejos){lugar.required=true;mapa+=` (aproximada, unos ${m} m)`}
   },e=>{
     ubicar.disabled=false;
@@ -159,6 +178,12 @@ ubicar.addEventListener('click',()=>{
   },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 });
 agenda.querySelector('.gpsquitar').addEventListener('click',()=>{ponerMapa('',gpsAyuda,'Usar mi ubicación GPS');ubicar.focus()});
+verLugar.addEventListener('click',()=>{
+  const t=lugar.value.trim();
+  if(!t){lugar.focus();gpsNota.textContent='Primero escriba la ciudad y la dirección.';return}
+  gpsNota.textContent=gpsAyuda;confirmar(t+', Colombia','Punto aproximado según la dirección que escribió. Si no es, corríjala y toque de nuevo.');
+});
+lugar.addEventListener('input',()=>{if(!punto)confirmar('')});
 const FALLOS={
   hora_ocupada:'Esa hora se acaba de ocupar. Escoja otra, por favor.',
   dia_no_disponible:'Ese día ya no está disponible. Escoja otro, por favor.',

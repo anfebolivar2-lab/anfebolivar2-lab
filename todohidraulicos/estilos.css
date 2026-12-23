@@ -463,3 +463,17 @@ h2{font-size:clamp(32px,4.2vw,56px)}
 .gmapa{margin-top:16px}.gmapa iframe{display:block;width:100%;height:min(380px,60vh);border:1px solid var(--line);background:#0b1018}
 .tipos{display:flex;gap:8px;margin-bottom:8px}.tipos button{min-height:44px;padding:8px 18px;border:1px solid var(--line);background:none;color:var(--white);font:inherit;cursor:pointer}.tipos [aria-pressed=true]{border-color:var(--yellow);background:var(--yellow);color:#0b0f17;font-weight:700}
 .verlugar{min-height:44px;padding:4px 0;border:0;background:none;color:var(--yellow);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}.verlugar[hidden],.confirma[hidden]{display:none}
+
+/* Emergencias, preguntas, calificación, opiniones, cotización y cuenta del cliente */
+.urgente{border-block:1px solid var(--line);background:#1a1408}.urgente .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding-block:18px}.urgente p{flex:1 1 300px;margin:0}.urgente b{color:var(--yellow)}
+.subraya,.faq a{color:var(--yellow);text-decoration:underline;text-underline-offset:3px}
+.faq details{border-bottom:1px solid var(--line)}.faq summary{padding:18px 4px;font-weight:700;cursor:pointer}.faq details p{margin:0 4px 20px;color:var(--muted)}
+.form [hidden],.form[hidden]{display:none}.mivisita .form{margin-top:18px}
+.estrellas{min-width:0;margin:0;padding:0;border:0}.estrellas legend{padding:0;font-weight:700}.estrellas div{display:flex;gap:4px}.estrellas label{position:relative;display:block;flex:0 1 48px;height:48px;color:#6d7886;font-size:38px;line-height:48px;text-align:center;cursor:pointer}.estrellas label.llena{color:var(--yellow)}.estrellas input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.estrellas label:focus-within{outline:2px solid var(--yellow)}
+.opiniones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-top:30px}.opiniones blockquote{margin:0;padding:24px;border:1px solid var(--line);background:var(--panel)}.opiniones p{margin:0 0 12px;overflow-wrap:anywhere}.opiniones footer{color:var(--muted);font-size:14px}.puestas{color:var(--yellow);font-size:20px;letter-spacing:3px}
+.hojacliente{max-width:860px;padding-block:120px 80px}.hojacliente h1{font-size:clamp(30px,5vw,46px)}.hojacliente h2{margin:44px 0 16px;font-size:26px}.tarjetas{display:grid;gap:16px}.tarjetas article{padding:22px;border:1px solid var(--line);background:var(--panel)}.tarjetas h3{margin:0 0 8px;font-size:20px}.tarjetas p{margin:0 0 6px;overflow-wrap:anywhere}.tarjetas .btn{margin-top:12px}.estadito{color:var(--yellow);font-weight:700}
+.cuentas{width:100%;border-collapse:collapse}.cuentas th,.cuentas td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}.cuentas :is(th,td):first-child{text-align:left;overflow-wrap:anywhere}.cuentas tfoot tr:last-child{color:var(--yellow);font-size:20px;font-weight:700}
+.nav.quieta,.quieta{animation:none}.enlinea{display:flex;gap:12px;margin-left:auto}
+@media(max-width:600px){.cuentas .cant{display:none}}
+@media print{.nav,.form,.noimprime,.btn{display:none!important}body{background:#fff;color:#111}.hojacliente{padding:0}.cuentas tfoot tr:last-child,.estadito,.hojacliente h1 span{color:#7a5200}}
+button.btn:not(.primary){background:none;color:var(--white)}.noimprime{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}.cuentas td:not(:first-child){white-space:nowrap}.cuentas+p{margin-top:16px}#calificar-form{margin-top:20px}

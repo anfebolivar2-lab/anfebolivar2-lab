@@ -53,10 +53,22 @@ document.querySelector('#contact-form').addEventListener('submit',event=>{
   const lines=['Hola, TODOHIDRAULICOS. Escribo desde la página web.','',`Nombre: ${data.get('nombre')}`,`Correo: ${data.get('correo')}`];
   if(data.get('telefono'))lines.push(`Teléfono: ${data.get('telefono')}`);
   if(data.get('ciudad'))lines.push(`Ciudad: ${data.get('ciudad')}`);
-  lines.push(`Equipo: ${data.get('equipo')}`,`Servicio: ${data.get('servicio')}`,'',data.get('mensaje'));
+  const fotos=lasFotos();
+  lines.push(`Equipo: ${data.get('equipo')}`,`Servicio: ${data.get('servicio')}`,'',data.get('mensaje'),...fotos.length?['',`Le envío ${fotos.length} ${fotos.length===1?'foto':'fotos'} en este chat.`]:[]);
   window.open(`https://wa.me/573158540467?text=${encodeURIComponent(lines.join('\n'))}`,'_blank','noopener');
 });
-document.querySelector('#contact-form button').disabled=false;
+// Las fotos no se suben a la página: el celular las comparte directo al chat de WhatsApp
+const contacto=document.querySelector('#contact-form'),campoFotos=contacto.elements.fotos,mandar=document.querySelector('#mandarfotos');
+const lasFotos=()=>[...campoFotos.files].filter(f=>f.type.startsWith('image/')).slice(0,5);
+try{campoFotos.parentNode.hidden=!navigator.canShare?.({files:[new File(['x'],'foto.jpg',{type:'image/jpeg'})]})}catch{/* este navegador no comparte fotos */}
+campoFotos.addEventListener('change',()=>{mandar.hidden=true;contacto.querySelector('.aviso').textContent=''});
+contacto.addEventListener('submit',()=>{
+  const n=lasFotos().length;mandar.hidden=!n;if(!n)return;
+  mandar.textContent=n===1?'Mandar la foto':`Mandar las ${n} fotos`;
+  contacto.querySelector('.aviso').textContent='1. Envíe el mensaje en WhatsApp. 2. Vuelva aquí y toque el botón de las fotos. 3. Escoja WhatsApp y el chat de TODOHIDRAULICOS.';
+});
+mandar.addEventListener('click',()=>navigator.share({files:lasFotos()}).catch(e=>{if(e.name!=='AbortError')contacto.querySelector('.aviso').textContent='No se pudieron compartir. Adjúntelas en el chat de WhatsApp.'}));
+contacto.querySelector('[type=submit]').disabled=false;
 
 // Agendar visita: días hábiles, horas libres y solicitud a la base de datos
 const agenda=document.querySelector('#visita-form');
@@ -217,6 +229,20 @@ pedir.disabled=false;
 
 // Consultar la orden: la base responde solo si el número y el teléfono coinciden
 const consulta=document.querySelector('#orden-form'),estadoOrden=document.querySelector('.estado-orden');
+const califica=document.querySelector('#calificar-form');let deOrden=null;
+califica.querySelector('.estrellas div').append(...[1,2,3,4,5].map(n=>{const o=opcion('estrellas',n,'★',n===1?'1 estrella':n+' estrellas');return o}));
+califica.addEventListener('change',()=>{const n=+califica.elements.estrellas.value;califica.querySelectorAll('.estrellas label').forEach((l,i)=>l.classList.toggle('llena',i<n))});
+califica.addEventListener('reset',()=>califica.querySelectorAll('.llena').forEach(l=>l.classList.remove('llena')));
+califica.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=califica.querySelector('button'),nota=califica.querySelector('.aviso'),d=new FormData(califica);if(b.disabled)return;
+  b.disabled=true;nota.textContent='Enviando…';
+  try{
+    const r=await bd('calificar',{...deOrden,p_estrellas:+d.get('estrellas'),p_comentario:d.get('comentario').trim()||null,p_autoriza:d.has('autoriza')});
+    nota.textContent={ok:'¡Gracias por su calificación!',ya_califico:'Ya había calificado este trabajo. ¡Gracias!'}[r]||'No se pudo guardar la calificación.';b.hidden=r==='ok'||r==='ya_califico';
+  }catch{nota.textContent='No se pudo enviar. Revise internet e intente de nuevo.'}
+  b.disabled=false;
+});
 consulta.addEventListener('submit',async e=>{
   e.preventDefault();
   const b=consulta.querySelector('button'),nota=consulta.querySelector('.aviso'),numero=parseInt(consulta.elements.numero.value.replace(/\D/g,''),10);
@@ -233,11 +259,55 @@ consulta.addEventListener('submit',async e=>{
       estadoOrden.querySelector('.equipo').textContent=[o.equipo,o.marca].filter(Boolean).join(' ');
       estadoOrden.querySelector('ol').replaceChildren(...(va<0?[]:pasos).map(([,t],i)=>{const l=document.createElement('li');l.textContent=t;l.className=i<=va?'hecho':'';if(i===va)l.setAttribute('aria-current','step');return l}));
       estadoOrden.querySelector('.nota').textContent=va<0?'Esta orden fue anulada. Llámenos si tiene dudas.':`Recibido el ${dia(o.recibida)}.`+(o.entregada?` Entregado el ${dia(o.entregada)}.`:o.prometida?` Entrega estimada: ${fecha(new Date(o.prometida),{day:'numeric',month:'long',year:'numeric'})}.`:'');
+      califica.hidden=o.estado!=='entregado';califica.reset();califica.querySelector('.aviso').textContent='';califica.querySelector('button').hidden=false;deOrden={p_numero:numero,p_telefono:consulta.elements.telefono.value};
       estadoOrden.hidden=false;estadoOrden.focus();
     }
   }catch(x){nota.textContent=x.message==='demasiadas_consultas'?'Hizo muchas consultas seguidas. Espere una hora o llámenos.':'No pudimos consultar. Revise internet e intente de nuevo.'}
   b.disabled=false;
 });
+
+// Cambiar o cancelar la visita con el código y el teléfono
+const busca=document.querySelector('#cambiar-form'),mia=document.querySelector('.mivisita'),mueve=document.querySelector('#mover-form'),dicho=busca.querySelector('.aviso');
+const diaLargo=f=>mayus(fecha(new Date(f),{weekday:'long',day:'numeric',month:'long'}));
+const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
+let citada=null;
+function horasMover(){const f=mueve.elements.dia.value;mueve.elements.hora.replaceChildren(...f?horasDe(new Date(f)).filter(h=>!ocupadas.has(f+h)).map(h=>opt(h,HORAS[h])):[])}
+mueve.elements.dia.addEventListener('change',horasMover);
+async function gestionar(accion,mas,listo){
+  const botones=[...busca.querySelectorAll('button'),...mueve.querySelectorAll('button')];if(botones[0].disabled)return;
+  botones.forEach(b=>{b.disabled=true});dicho.textContent='Consultando…';
+  try{
+    const v=await bd('gestionar_visita',{...citada,p_accion:accion,...mas});
+    if(!v){mia.hidden=true;dicho.textContent='No encontramos una visita con ese código y ese teléfono. Revíselos o llámenos.'}
+    else{
+      await verOcupadas();
+      mia.querySelector('.equipo').textContent=`${diaLargo(v.fecha)}, ${HORAS[v.hora]}`;
+      mia.querySelector('.nota').textContent=`${v.equipo}. ${{solicitada:'Por confirmar: le avisamos por WhatsApp o por teléfono.',confirmada:'Visita confirmada.',cancelada:'Visita cancelada.',terminada:'Visita terminada.'}[v.estado]}${v.abierta||v.estado==='cancelada'||v.estado==='terminada'?'':' Ya no se puede cambiar por aquí. Llámenos al 315 854 0467.'}`;
+      mueve.hidden=!v.abierta;mueve.elements.dia.replaceChildren(...dias.filter(r=>!lleno(r.value)).map(r=>opt(r.value,diaLargo(r.value))));horasMover();
+      dicho.textContent=listo;mia.hidden=false;mia.focus();
+    }
+  }catch(x){
+    dicho.textContent=x.message==='demasiadas_consultas'?'Hizo muchas consultas seguidas. Espere una hora o llámenos.':x.message==='visita_cerrada'?'Esta visita ya no se puede cambiar por aquí. Llámenos al 315 854 0467.':FALLOS[x.message]||'No pudimos consultar. Revise internet e intente de nuevo.';
+    if(x.message==='hora_ocupada')verOcupadas().then(horasMover);
+  }
+  botones.forEach(b=>{b.disabled=false});
+}
+busca.addEventListener('submit',e=>{e.preventDefault();citada={p_codigo:busca.elements.codigo.value,p_telefono:busca.elements.telefono.value};gestionar('ver',{},'')});
+mueve.addEventListener('submit',e=>{e.preventDefault();gestionar('mover',{p_fecha:mueve.elements.dia.value,p_hora:mueve.elements.hora.value},'Listo: cambiamos su visita. Le confirmamos la nueva hora.')});
+document.querySelector('#cancelarvisita').addEventListener('click',()=>{if(confirm('¿Cancelar la visita?'))gestionar('cancelar',{},'Su visita quedó cancelada.')});
+
+// Opiniones: solo las que el cliente autorizó y la empresa aprobó. Si no hay, la sección no sale
+async function verOpiniones(){
+  try{
+    const l=await bd('opiniones',{});if(!l.length)return;
+    document.querySelector('.opiniones').replaceChildren(...l.map(o=>{
+      const q=document.createElement('blockquote'),s=document.createElement('p'),t=document.createElement('p'),n=document.createElement('footer');
+      s.className='puestas';s.textContent='★'.repeat(o.estrellas);s.setAttribute('role','img');s.setAttribute('aria-label',`${o.estrellas} de 5 estrellas`);t.textContent=o.comentario;n.textContent=`${o.nombre} · ${o.equipo}`;q.append(s,t,n);return q;
+    }));
+    document.querySelector('#opiniones').hidden=false;
+  }catch{/* sin conexión no se muestran */}
+}
+if('IntersectionObserver' in window){const o=new IntersectionObserver(v=>{if(v[0].isIntersecting){o.disconnect();verOpiniones()}},{rootMargin:'900px'});o.observe(consulta)}else verOpiniones();
 
 // Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
 const fijo=document.querySelector('.wa-fijo');

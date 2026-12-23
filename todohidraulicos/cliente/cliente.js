@@ -19,16 +19,45 @@ function pintarCotizacion(c){
     ...c.abierta?[]:[nodo('p',{aceptada:'Usted aceptó esta cotización. Ya le avisamos al taller.',rechazada:'Esta cotización no fue aceptada.'}[c.estado]||'Esta cotización ya no está disponible. Escríbanos y le hacemos una nueva.','estadito')]);
   forma.hidden=!c.abierta;$('#imprimir').hidden=false;
 }
+const num=e=>'OT-'+String(e.orden).padStart(4,'0'),nombreEq=e=>[e.equipo,e.marca,e.modelo].filter(Boolean).join(' '),plano=t=>String(t||'').toLowerCase().replace(/[^a-z0-9ñáéíóú]/g,'');
+const pregunta=(t,texto,clase='btn')=>{const a=nodo('a',t,clase);a.href='https://wa.me/573158540467?text='+encodeURIComponent(texto);a.target='_blank';a.rel='noopener noreferrer';return a};
+const tecla=(t,hacer)=>{const b=nodo('button',t,'btn');b.type='button';b.addEventListener('click',hacer);return b};
+let cuenta=null;
+function quienRecoge(e){
+  const f=nodo('form',null,'recoge'),i=nodo('input'),l=nodo('label','Quién va a recoger el equipo','',i),b=nodo('button',e.recoge?'Cambiar':'Autorizar','btn'),n=nodo('p','','aviso');n.setAttribute('role','status');
+  i.name='recoge';i.required=true;i.minLength=2;i.maxLength=120;i.autocomplete='off';i.placeholder='Nombre y apellido';i.value=e.recoge||'';f.append(l,b,n);
+  f.addEventListener('submit',async x=>{x.preventDefault();if(b.disabled)return;b.disabled=true;n.textContent='Guardando…';
+    try{pintarCuenta(await bd('autorizar_recoge',{p_enlace:enlace,p_orden:e.orden,p_nombre:i.value}));const a=[...hoja.querySelectorAll('.recoge')].find(y=>y.dataset.orden===String(e.orden));if(a)a.querySelector('.aviso').textContent=`Listo. ${i.value.trim()} puede recogerlo mostrando su cédula.`}
+    catch(y){n.textContent=y.message==='orden_cerrada'?'Este equipo ya fue entregado.':y.message==='datos_invalidos'?'Escriba el nombre completo.':'No se pudo guardar. Revise internet.';b.disabled=false}});
+  f.dataset.orden=e.orden;return f;
+}
+function pintarGarantia(e){
+  titulo('Certificado de garantía');forma.hidden=true;$('#pagar').hidden=true;
+  hoja.replaceChildren(nodo('p','TODOHIDRAULICOS S.A.S. certifica que este trabajo tiene garantía.'),nodo('div',null,'tarjetas',nodo('article',null,'',nodo('h2',nombreEq(e)),...[['Cliente',cuenta.nombre],['Orden',num(e)],['Serie',e.serie],['Trabajo hecho',e.solucion],['Entregado el',dia(local(e.entregada))],['Garantía hasta el',dia(e.garantia.hasta)],['Qué cubre',e.garantia.cubre]].filter(x=>x[1]).map(([t,v])=>nodo('p',null,'',nodo('b',t+': '),v)))),nodo('p',null,'noimprime',tecla('Volver a mi cuenta',()=>{pintarCuenta(cuenta);if(cuenta.equipos.some(x=>x.valor>x.pagado))verPagos();$('h1').focus();scrollTo(0,0)})));
+  $('h1').focus();scrollTo(0,0);
+}
 function pintarCuenta(c){
-  titulo('Hola, '+(c.nombre||'cliente'));
-  const lista=(t,l,nada)=>[nodo('h2',t),nodo('div',null,'tarjetas',...l.length?l:[nodo('p',nada)])];
+  cuenta=c;titulo('Hola, '+(c.nombre||'cliente'));
+  const lista=(t,l,nada)=>[nodo('h2',t),nodo('div',null,'tarjetas',...l.length?l:[nodo('p',nada)])],debe=e=>(e.valor||0)-e.pagado,hoyd=clave(hoy);
+  const plata2=e=>e.valor?[nodo('p',`Valor ${plata(e.valor)}. ${debe(e)>0?'Falta por pagar '+plata(debe(e)):'Pagado'}`)]:[];
+  const enTaller=c.equipos.filter(e=>e.estado!=='entregado'),maquinas=new Map();
+  for(const e of c.equipos){const k=plano(e.serie)||plano(nombreEq(e));maquinas.set(k,[...maquinas.get(k)||[],e])}
+  const deben=c.equipos.filter(e=>debe(e)>0),fila=(t,...x)=>nodo('tr',null,'',...x.map((v,i)=>nodo(t,v,i===1||i===2?'cant':'')));
   hoja.replaceChildren(
-    ...lista('Sus equipos',c.equipos.map(e=>{
-      const debe=(e.valor||0)-e.pagado,a=nodo('article',null,'',nodo('h3',[e.equipo,e.marca,e.modelo].filter(Boolean).join(' ')),nodo('p',ESTADO[e.estado],'estadito'),nodo('p',`Orden OT-${String(e.orden).padStart(4,'0')}${e.serie?' · Serie '+e.serie:''}`),nodo('p',e.entregada?`Entregado el ${dia(local(e.entregada))}`:`Recibido el ${dia(local(e.recibida))}${e.prometida?`. Entrega estimada: ${dia(e.prometida)}`:''}`));
-      if(e.solucion)a.append(nodo('p','Trabajo hecho: '+e.solucion));
-      if(e.valor)a.append(nodo('p',`Valor ${plata(e.valor)}. ${debe>0?'Falta por pagar '+plata(debe):'Pagado'}`));
-      if(e.cotizacion){const v=nodo('a','Ver la cotización','btn primary');v.href='#cotizacion='+e.cotizacion;a.append(v)}
-      return a;
+    ...lista('En el taller',enTaller.map(e=>{
+      const pasos=Object.keys(ESTADO),va=pasos.indexOf(e.estado),ruta=nodo('ol',null,'ruta',...pasos.map((k,i)=>{const n=nodo('li',ESTADO[k],i<va?'hecho':i===va?'aqui':'');if(i===va)n.setAttribute('aria-current','step');return n}));
+      const a=nodo('article',null,'',nodo('h3',nombreEq(e)),nodo('p',`Orden ${num(e)}${e.serie?' · Serie '+e.serie:''}`),ruta,nodo('p',`Recibido el ${dia(local(e.recibida))}${e.prometida?`. Entrega estimada: ${dia(e.prometida)}`:''}`),...e.solucion?[nodo('p','Trabajo hecho: '+e.solucion)]:[],...plata2(e));
+      if(e.cotizacion){const v=nodo('a','Ver y responder la cotización','btn primary');v.href='#cotizacion='+e.cotizacion;a.append(v)}
+      a.append(quienRecoge(e));return a;
+    }),'No tiene equipos en el taller en este momento.'),
+    ...deben.length?[nodo('h2','Estado de cuenta'),nodo('table',null,'cuentas',nodo('thead',null,'',fila('th','Orden','Valor','Pagado','Falta')),nodo('tbody',null,'',...deben.map(e=>fila('td',`${num(e)} · ${nombreEq(e)}`,plata(e.valor),plata(e.pagado),plata(debe(e))))),nodo('tfoot',null,'',fila('td','Total','','',plata(deben.reduce((a,e)=>a+debe(e),0))))),nodo('p',null,'noimprime',pregunta('Enviar comprobante de pago',`Hola, TODOHIDRAULICOS. Soy ${c.nombre||''}. Les envío el comprobante de pago de ${deben.map(num).join(', ')}. Adjunto la foto.`))]:[],
+    ...lista('Sus máquinas y su historia',[...maquinas.values()].map(l=>{
+      const u=l[0],d=nodo('details',null,'historia',nodo('summary',`${nombreEq(u)}${u.serie?' · Serie '+u.serie:''} (${l.length} ${l.length===1?'servicio':'servicios'})`),...l.map(e=>{
+        const x=nodo('div',null,'servicio',nodo('h3',dia(local(e.recibida))+' · ','',nodo('span',num(e),'junto')),nodo('p',ESTADO[e.estado]+(e.entregada?` el ${dia(local(e.entregada))}`:''),'estadito'),...e.falla?[nodo('p','Falla: '+e.falla)]:[],...e.solucion?[nodo('p','Trabajo hecho: '+e.solucion)]:[],...plata2(e)),b=nodo('p',null,'noimprime');
+        if(e.garantia){x.append(nodo('p',`Garantía hasta el ${dia(e.garantia.hasta)}${e.garantia.hasta>=hoyd?'':' (ya venció)'}`));b.append(tecla('Certificado de garantía',()=>pintarGarantia(e)))}
+        if(e.estado==='entregado')b.append(pregunta('Pedir lo mismo otra vez',`Hola, TODOHIDRAULICOS. Soy ${c.nombre||''}. Quiero pedir otra vez el trabajo de la orden ${num(e)} (${nombreEq(e)})${e.solucion?': '+e.solucion:''}.`));
+        if(b.children.length)x.append(b);return x;
+      }));if(maquinas.size===1)d.open=true;return d;
     }),'Todavía no hay equipos registrados con su teléfono.'),
     ...lista('Próximas visitas',c.visitas.map(v=>nodo('article',null,'',nodo('h3',`${mayus(dia(v.fecha))}, ${HORAS[v.hora]}`),nodo('p',v.estado==='confirmada'?'Confirmada':'Por confirmar','estadito'),nodo('p',`${v.equipo} · Código ${v.codigo}`))),'No tiene visitas agendadas.'),
     ...lista('Próximos mantenimientos',c.mantenimientos.map(m=>nodo('article',null,'',nodo('h3',m.maquina),nodo('p',mayus(dia(m.fecha)),'estadito'))),'No hay mantenimientos programados.'));

@@ -1,0 +1,25 @@
+// Lo que llega de la página: quejas, solicitudes de trabajo y la tienda de repuestos
+let pqr=[];
+const CLASEPQR={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Quiere trabajar aquí'},ESTADOPQR={nueva:'Sin responder',proceso:'En revisión',cerrada:'Respondida'};
+const responderPqr=q=>formulario(`${CLASEPQR[q.clase]} número ${q.numero}`,[['estado','Cómo va','lista',{de:ESTADOPQR,valor:q.estado==='nueva'?'proceso':q.estado}],['respuesta','Respuesta para la persona','largo',{max:2000,valor:q.respuesta||''}]],async d=>{
+  if(d.estado==='cerrada'&&!d.respuesta)throw Object.assign(new Error('falta_respuesta'),{estado:400});
+  const n=await cambiarFila('pqr',q.id,{estado:d.estado,respuesta:d.respuesta||null});pqr=pqr.map(y=>y.id===n.id?n:y);
+},{nota:'La persona ve esta respuesta en la página con su número y su teléfono.'});
+function pintarServicio(){
+  if(rol==='tecnico')return;
+  const v=$('#verbuzon').value,l=pqr.filter(q=>v==='trabajo'?q.clase==='trabajo':v==='cerrada'?q.estado==='cerrada'&&q.clase!=='trabajo':q.estado!=='cerrada'&&q.clase!=='trabajo'),cual=q=>`${CLASEPQR[q.clase]} número ${q.numero}`;
+  $('#lbuzon').replaceChildren(...l.length?l.slice(0,100).map(q=>fichita(q.nombre,`N.º ${q.numero}`,[`${CLASEPQR[q.clase]} · ${ESTADOPQR[q.estado]} · ${momento(q.creada_en)}`,[q.telefono,q.correo,q.orden&&'Orden '+q.orden].filter(Boolean).join(' · '),q.mensaje,q.respuesta&&'Respuesta: '+q.respuesta],boton(q.respuesta?'Cambiar respuesta':'Responder',()=>responderPqr(q)),wa(q.telefono,`Hola, ${q.nombre}. Le escribimos de TODOHIDRAULICOS por su mensaje: ${cual(q)}.${q.respuesta?' '+q.respuesta:''}`))):[vacio(v==='trabajo'?'Nadie ha enviado su solicitud todavía.':v==='cerrada'?'Todavía no hay respuestas.':'No hay quejas ni reclamos sin responder.')]);
+}
+$('#verbuzon').addEventListener('input',pintarServicio);
+
+// Tienda: nada sale en la página hasta que alguien lo marque aquí
+async function publicarEnTienda(l,si){
+  const ids=l.map(p=>p.id);await api('POST','/rest/v1/rpc/publicar_productos',{p_ids:ids,p_si:si});productos=productos.map(p=>ids.includes(p.id)?{...p,publicado:si}:p);
+}
+let listaTienda=[];
+function botonTienda(l,filtro){
+  listaTienda=l;const b=$('#todostienda');b.hidden=rol==='tecnico'||!l.length||!['web','noweb'].includes(filtro);
+  b.textContent=filtro==='web'?`Quitar ${l.length===1?'este producto':'estos '+l.length} de la tienda`:`Mostrar ${l.length===1?'este producto':'estos '+l.length} en la tienda`;b.dataset.si=filtro==='noweb'?'1':'';
+}
+$('#todostienda').addEventListener('click',()=>{const l=listaTienda,si=!!$('#todostienda').dataset.si;if(confirm(si?`¿Mostrar ${l.length} en la tienda de la página? Todos podrán ver el nombre y el precio de venta.`:`¿Quitar ${l.length} de la tienda de la página?`))intentar(()=>publicarEnTienda(l,si),si?'Ya salen en la tienda.':'Ya no salen en la tienda.')});
+$('#enlatienda').addEventListener('click',()=>{const p=producto(productoAbierto);enG(()=>publicarEnTienda([p],!p.publicado).then(()=>{}),p.publicado?'Ya no sale en la tienda.':'Ya sale en la tienda de la página.')});

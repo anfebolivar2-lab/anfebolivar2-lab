@@ -121,7 +121,7 @@ function pintarOpiniones(){
   $('#promedio').textContent=n?`Promedio: ${numero(p)} de 5, con ${n} ${n===1?'opinión':'opiniones'}.`:'';
   $('#lopiniones').replaceChildren(...n?calificaciones.map(c=>{const o=ordenes.find(x=>x.id===c.orden_id);return fichita(o?.nombre||'Cliente',c.estrellas+' de 5',[c.comentario,o&&`${ot(o)} · ${o.equipo}`,c.autoriza?c.visible?'Sale en la página':'El cliente permite publicarla':'El cliente no autorizó publicarla'],...jefe()&&c.autoriza&&c.comentario?[boton(c.visible?'Quitar de la página':'Publicar en la página',()=>intentar(async()=>{const x=await cambiarFila('calificaciones',c.id,{visible:!c.visible});calificaciones=calificaciones.map(y=>y.id===x.id?x:y)},c.visible?'Ya no sale en la página.':'Publicada en la página.'))]:[])}):[vacio('Todavía no hay opiniones. El cliente califica en la página, en «Mi orden», cuando ya recibió su equipo.')]);
 }
-const TABLA={ordenes:'Orden',visitas:'Visita',cotizaciones:'Cotización',pagos:'Pago',pedidos:'Pedido',productos:'Producto',productos_precios:'Precio',gastos:'Gasto',cuentas_pago:'Cuenta de pago',fichas:'Ficha',administradores:'Empleado'};
+const TABLA={ordenes:'Orden',visitas:'Visita',cotizaciones:'Cotización',pagos:'Pago',pedidos:'Pedido',productos:'Producto',productos_precios:'Precio',gastos:'Gasto',cuentas_pago:'Cuenta de pago',fichas:'Ficha',pqr:'Queja o solicitud',administradores:'Empleado'};
 const PALABRA={tecnico_id:'técnico',responsable_id:'responsable',persona_id:'empleado',anulado_en:'anulado',entregada_en:'entregada',entregado_en:'entregado',prometida:'entrega prometida',vence:'plazo de pago',ubicacion:'ubicación',diagnostico:'diagnóstico',solucion:'solución',horometro:'horómetro',respondida_en:'respondida',respondida_por:'respondió',minimo:'mínimo',activo:'activo',rol:'perfil'};
 const valorDe=(k,v)=>v==null||v===''?'nada':typeof v==='boolean'?v?'sí':'no':/_id$/.test(k)?nombreDe(v)||'otro':/_en$/.test(k)?momento(v):['valor','total','costo','precio'].includes(k)?pesos(v):typeof v==='object'?'datos nuevos':(TALLER[v]||NOMBRES[v]||String(v)).slice(0,80);
 function pintarCambios(){
@@ -204,7 +204,7 @@ verPush();
 
 // ---------- Copia de respaldo ----------
 async function todosLosDatos(){
-  const t={visitas,bloqueos,ordenes,pagos,cotizaciones:cotizas,productos,precios,movimientos,pedidos,descuentos,gastos,recorridos,cuentas_pago:cuentasPago,actas:await traer('/rest/v1/actas?select=*&order=creado_en,id'),fichas,calificaciones,cambios:await traer('/rest/v1/cambios?select=*&order=id'),equipo};
+  const t={visitas,bloqueos,ordenes,pagos,cotizaciones:cotizas,productos,precios,movimientos,pedidos,descuentos,gastos,recorridos,cuentas_pago:cuentasPago,actas:await traer('/rest/v1/actas?select=*&order=creado_en,id'),fichas,calificaciones,pqr,cambios:await traer('/rest/v1/cambios?select=*&order=id'),equipo};
   return JSON.stringify({empresa:'TODOHIDRAULICOS',fecha:new Date().toISOString(),datos:t});
 }
 const copiaHoy=()=>crearArchivo(async()=>new File([await todosLosDatos()],`TODOHIDRAULICOS-respaldo-${HOY()}.json`,{type:'application/json'}),$('#fallo'));

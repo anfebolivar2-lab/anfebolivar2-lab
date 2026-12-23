@@ -26,11 +26,11 @@ async function intentar(hacer,texto,donde=null){
 }
 async function traerModulos(){
   const T1=(n,o,si=true)=>si?traer(`/rest/v1/${n}?select=*&order=${o}`):[],suyo=rol!=='tecnico';
-  let a;[pedidos,descuentos,gastos,recorridos,cuentasPago,a,fichas,calificaciones,portales,cambios]=await Promise.all([T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo),traer('/rest/v1/actas?select=*&tipo=not.in.(recibe,entrega)&order=creado_en.desc,id'),T1('fichas','creado_en.desc,id'),T1('calificaciones','creado_en.desc,id',suyo),T1('portales','id',suyo),jefe()?api('GET','/rest/v1/cambios?select=*&order=id.desc&limit=500'):[]]);
+  let a;[pedidos,descuentos,gastos,recorridos,cuentasPago,a,fichas,calificaciones,portales,cambios,pqr]=await Promise.all([T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo),traer('/rest/v1/actas?select=*&tipo=not.in.(recibe,entrega)&order=creado_en.desc,id'),T1('fichas','creado_en.desc,id'),T1('calificaciones','creado_en.desc,id',suyo),T1('portales','id',suyo),jefe()?api('GET','/rest/v1/cambios?select=*&order=id.desc&limit=500'):[],T1('pqr','numero.desc',suyo)]);
   // Las firmas pesan más: se piden solo al abrir cada orden o visita
   actas=[...a,...actas.filter(x=>x.tipo==='recibe'||x.tipo==='entrega')];
 }
-function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
+function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];pqr=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
 
 // ---------- PDF y Excel de cualquier lista ----------
 const SACA={
@@ -349,5 +349,5 @@ function pintarModulos(){
   for(const s of ['#fecharuta','#fechagasto','#fechainicio'])if(!$(s).value)$(s).value=HOY();
   if(!FG2.fecha.value)FG2.fecha.value=HOY();if(!FD.desde.value)FD.desde.value=HOY();
   if(!$('#fechaanalisis').value)$('#fechaanalisis').value=HOY();
-  for(const [f] of MODULOS)f();pintarAnalitica();pintarGrupos();
+  for(const [f] of MODULOS)f();pintarAnalitica();pintarGrupos();pintarServicio();
 }

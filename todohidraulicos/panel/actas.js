@@ -103,6 +103,7 @@ function fichaActas(o){
   // Avisa si la misma máquina volvió con la garantía de otro trabajo todavía vigente
   const serie=plano(o.serie),otra=serie&&ordenes.find(y=>y.id!==o.id&&plano(y.serie)===serie&&garantiaDe(y)),g=garantiaDe(o);
   $('#ogarantia').textContent=otra?`Esta máquina tiene garantía vigente por la orden ${ot(otra)}, hasta el ${fechaDia(finGarantia(garantiaDe(otra)))}.`:g?`Garantía vigente hasta el ${fechaDia(finGarantia(g))}.`:'';
+  if(o.recoge&&o.estado!=='entregado')$('#ogarantia').textContent+=` El cliente autorizó a ${o.recoge} para recoger el equipo. Pídale la cédula.`;
   const c=calificaciones.find(y=>y.orden_id===o.id);$('#ocalifica').textContent=c?`El cliente calificó con ${c.estrellas} de 5${c.comentario?': '+c.comentario:'.'}`:'';
   pintarGanancia(o);verCarga();
 }

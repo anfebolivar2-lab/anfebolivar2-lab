@@ -4,7 +4,6 @@ const PERMISOS={administrador:['resumen','recepcion','agenda','todas','taller','
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
 const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};
-const EDADES=['Al día','1 a 30 días','31 a 60 días','61 a 90 días','Más de 90 días'];
 const fechaDia=f=>f?f.split('-').reverse().join('/'):'';
 const atrasada=o=>enTaller(o)&&!!o.prometida&&o.prometida<HOY();
 const nombreDe=id=>{const e=id&&equipo.find(x=>x.id===id);return e?e.nombre||e.correo:''};
@@ -17,7 +16,7 @@ function deudas(){
   for(const p of pagos)if(!p.anulado_en)suma.set(p.orden_id,(suma.get(p.orden_id)||0)+p.valor);
   return ordenes.filter(o=>o.estado==='entregado'&&o.valor>(suma.get(o.id)||0)).map(o=>{
     const pagado=suma.get(o.id)||0,vence=o.vence||enBogota(o.entregada_en),atraso=Math.max(0,Math.round((new Date(HOY())-new Date(vence))/DIA));
-    return {o,pagado,saldo:o.valor-pagado,vence,atraso,edad:atraso?Math.min(4,Math.ceil(atraso/30)):0};
+    return {o,pagado,saldo:o.valor-pagado,vence,atraso};
   }).sort((a,b)=>b.atraso-a.atraso);
 }
 function porCliente(l){
@@ -41,7 +40,6 @@ function pintarCartera(){
   const l=deudas(),c=porCliente(l),mes=HOY().slice(0,7),suma=x=>x.reduce((a,y)=>a+(y.saldo??y.valor),0);
   $('#cifrascartera').replaceChildren(...[[corto(suma(l)),'Por cobrar'],[corto(suma(l.filter(x=>x.atraso))),'Vencido'],[c.length,'Clientes que deben'],[corto(suma(pagos.filter(p=>!p.anulado_en&&enBogota(p.creado_en).slice(0,7)===mes))),'Recibido este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('#deudores').replaceChildren(...c.length?c.map(x=>fichita(x.nombre,pesos(x.saldo),plazo(x),...x.lista.map(y=>boton(ot(y.o),()=>fichaOrden(y.o.id))),ir('Cobrar por WhatsApp',cobrar(x)),boton('Estado de cuenta',()=>crearArchivo(()=>pdfCuenta(x))))):[vacio('Nadie debe nada.')]);
-  $('#edades').replaceChildren(grafica('Cartera por edad','barras',{etiquetas:EDADES,series:[{nombre:'Pesos',color:'naranja',valores:EDADES.map((_,i)=>suma(l.filter(x=>x.edad===i)))}],formato:corto}));
   $('#ultimospagos').replaceChildren(...pagos.length?pagos.slice(0,8).map(pagoFila):[vacio('Todavía no hay pagos.')]);
 }
 function pagoFila(p){

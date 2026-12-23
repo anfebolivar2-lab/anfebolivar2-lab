@@ -161,7 +161,6 @@ function pintarTablero(){
     ['Horas más pedidas','columnas',{etiquetas:hs.map(h=>HORAS[h]),series:[{color:'amarillo',valores:hs.map(h=>v.filter(x=>x.hora===h).length)}]}],
     ['Días más pedidos','columnas',{etiquetas:['Lun','Mar','Mié','Jue','Vie','Sáb'],series:[{color:'amarillo',valores:[1,2,3,4,5,6].map(d=>v.filter(x=>new Date(x.fecha).getUTCDay()===d).length)}]}],
     ['Dinero recibido por mes','linea',{etiquetas:MESES,series:[{nombre:'Pesos',color:'agua',valores:porMes(pagos.filter(p=>!p.anulado_en).map(p=>({...p,dia:enBogota(p.creado_en)})),'dia',p=>p.valor)}],formato:pesos,apagado}],
-    ['Cartera por edad (hoy)','barras',{etiquetas:EDADES,series:[{nombre:'Pesos',color:'naranja',valores:EDADES.map((_,i)=>debe.filter(x=>x.edad===i).reduce((a,x)=>a+x.saldo,0))}],formato:corto}],
     ['Quién debe más (hoy)','barras',{etiquetas:mayores.map(x=>x.nombre),series:[{nombre:'Pesos',color:'naranja',valores:mayores.map(x=>x.saldo)}],formato:corto}]
   ];
   $('#graficas').replaceChildren(...graficas.map(g=>grafica(...g)));

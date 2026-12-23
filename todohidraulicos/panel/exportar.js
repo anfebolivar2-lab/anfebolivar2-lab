@@ -193,9 +193,7 @@ async function hacerPdf(d){
   if(va('cartera')){
     const l=d.cartera;
     if(l.length){
-      H.titulo('Cartera a hoy por edad',130);const e=EDADES.map((t,i)=>[t,l.filter(x=>x.edad===i)]),mx=Math.max(...e.map(x=>x[1].reduce((a,y)=>a+y.saldo,0)));
-      H.tabla([{t:'Edad',w:150},{t:'Órdenes',w:80,a:'d'},{t:'Saldo',w:110,a:'d',n:true},{t:'',w:175}],[...e.map(([t,x])=>[t,x.length,sumar(x,y=>y.saldo),{barra:x.reduce((a,y)=>a+y.saldo,0)/mx}]),{total:['Total',l.length,sumar(l,x=>x.saldo),'']}]);
-      H.titulo('Quién debe',110);
+      H.titulo('Cartera: quién debe',110);
       H.tabla([{t:'Cliente',w:130},{t:'Teléfono',w:72},{t:'Orden',w:48},{t:'Vence',w:57},{t:'Atraso',w:44,a:'d'},{t:'Abonado',w:80,a:'d'},{t:'Saldo',w:84,a:'d',n:true}],[...porCliente(l).flatMap(c=>c.lista).map(x=>[x.o.nombre,x.o.telefono,ot(x.o),fechaDia(x.vence),x.atraso||'—',pesos(x.pagado),pesos(x.saldo)]),{total:['Total','','','','',sumar(l,x=>x.pagado),sumar(l,x=>x.saldo)]}]);
     }else nada('cartera','Nadie debe nada a la fecha.');
   }
@@ -339,13 +337,13 @@ async function hacerExcel(d){
   const tipos=titulada('Solicitudes por tipo de equipo · '+d.periodo,[cab(['Equipo','Solicitudes','% del total']),...tv.map((v,i)=>b([tp.etiquetas[i],v,[{f:`B${i+4}/SUM(B$4:B$${ft})`,v:v/tt},'pct']]))],tt&&[['Total','total'],[{f:`SUM(B4:B${ft})`,v:tt},'total'],[1,'totalpct']]);
   const guia=titulada('Guía: cómo leer este informe',[cab(['Cifra','Qué significa']),...GUIA.map(([a,x])=>[[a,'clave'],[x,'largo']])]);guia.splice(-1,0,[[CUENTA_ASI,'gris']],[]);
   const de=new Map(ordenes.map(o=>[o.id,o])),lc=d.cartera.length,lp=d.pagos.length,sum=(l,f)=>l.reduce((a,x)=>a+f(x),0),total=(c,n,v)=>[{f:`SUBTOTAL(109,${c}4:${c}${n+3})`,v},'totalpesos'];
-  const car=[cab(['Cliente','Teléfono','Orden','Equipo','Entregado','Vence','Días de atraso','Edad','Valor','Abonado','Saldo']),...d.cartera.map((x,i)=>b([x.o.nombre,x.o.telefono,ot(x.o),x.o.equipo,serie(enBogota(x.o.entregada_en)),serie(x.vence),x.atraso,EDADES[x.edad],[x.o.valor,'pesos'],[x.pagado,'pesos'],[{f:`I${i+4}-J${i+4}`,v:x.saldo},'pesos']]))];
+  const car=[cab(['Cliente','Teléfono','Orden','Equipo','Entregado','Vence','Días de atraso','Valor','Abonado','Saldo']),...d.cartera.map((x,i)=>b([x.o.nombre,x.o.telefono,ot(x.o),x.o.equipo,serie(enBogota(x.o.entregada_en)),serie(x.vence),x.atraso,[x.o.valor,'pesos'],[x.pagado,'pesos'],[{f:`H${i+4}-I${i+4}`,v:x.saldo},'pesos']]))];
   const pag=[cab(['Fecha','Orden','Cliente','Medio','Nota','Valor']),...d.pagos.map(p=>{const o=de.get(p.orden_id);return b([serie(enBogota(p.creado_en)),o?ot(o):'',o?.nombre,MEDIOS[p.medio],[p.nota,'largo'],[p.valor,'pesos']])})];
   const tec=[cab(['Técnico','Recibidos','Entregados','Días promedio','Valor de trabajos']),...d.tecnicos.map(x=>b([x.nombre,x.recibidos,x.entregados,x.dias===null?'—':Math.round(x.dias*10)/10,[x.valor,'pesos']]))];
   const hojas=[['Portada',hojaXml(p,[3,34,72],{altos,unir,enlaces,limpia:true})],['Tablero',hojaXml(t,[2,...Array(10).fill(13.6)],{altos:ta,unir:tu,dibujo:true,limpia:true})],
     ['Equipos',hojaXml(titulada(`Equipos · ${d.periodo} · ${d.equipos.length}`,equ,totalE),[11,12,12,18,26,16,26,24,16,14,16,16,40,40,28,16,30],{fija:3,filtro:'A3:Q'+fe,acostada:true}),'$A$3:$Q$'+fe],
     ['Visitas',hojaXml(titulada(`Visitas · ${d.periodo} · ${d.visitas.length}`,vis),[12,12,12,14,26,16,26,28,24,40,30],{fija:3,filtro:'A3:K'+(d.visitas.length+3),acostada:true}),'$A$3:$K$'+(d.visitas.length+3)],
-    ['Cartera',hojaXml(titulada('Cartera a hoy · '+fechaDia(HOY()),car,lc&&[...Array(7).fill(['','total']),['Total','total'],total('I',lc,sum(d.cartera,x=>x.o.valor)),total('J',lc,sum(d.cartera,x=>x.pagado)),total('K',lc,sum(d.cartera,x=>x.saldo))]),[28,16,11,26,12,12,11,18,16,16,16],{fija:3,filtro:'A3:K'+(lc+3),acostada:true}),'$A$3:$K$'+(lc+3)],
+    ['Cartera',hojaXml(titulada('Cartera a hoy · '+fechaDia(HOY()),car,lc&&[...Array(6).fill(['','total']),['Total','total'],total('H',lc,sum(d.cartera,x=>x.o.valor)),total('I',lc,sum(d.cartera,x=>x.pagado)),total('J',lc,sum(d.cartera,x=>x.saldo))]),[28,16,11,26,12,12,11,16,16,16],{fija:3,filtro:'A3:J'+(lc+3),acostada:true}),'$A$3:$J$'+(lc+3)],
     ['Pagos',hojaXml(titulada(`Pagos recibidos · ${d.periodo} · ${lp}`,pag,lp&&[...Array(4).fill(['','total']),['Total','total'],total('F',lp,sum(d.pagos,x=>x.valor))]),[12,11,28,16,34,16],{fija:3,filtro:'A3:F'+(lp+3)}),'$A$3:$F$'+(lp+3)],
     ['Por tipo',hojaXml(tipos,[36,16,22],{barras:tt?`C4:C${ft}`:'',limpia:true})],['Técnicos',hojaXml(titulada('Trabajo por técnico · '+d.periodo,tec),[32,14,14,16,20],{limpia:true})],['Datos',hojaXml(datos,[32,16,16])],['Guía',hojaXml(guia,[28,80],{unir:[`A${guia.length-2}:B${guia.length-2}`],limpia:true})]].filter(h=>entra(h[0]));
   const N=d.graficas.length,rels=l=>CAB+`<Relationships xmlns="${NS}package/2006/relationships">${l.map(([t,r],i)=>`<Relationship Id="rId${i+1}" Type="${REL}/${t}" Target="${r}"/>`).join('')}</Relationships>`;

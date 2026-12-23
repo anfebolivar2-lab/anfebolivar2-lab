@@ -203,3 +203,4 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 @media(max-width:360px){.grande #panel main,.grande dialog{zoom:1.06}.grande dialog{max-height:calc((100dvh - 24px)/1.06)}}
 .grupo .elegir{align-items:end}.grupo .lista{margin-top:12px}.renglonhora{display:block;margin-top:6px}#mijornada .fuerte{margin:10px 0}
 #lhoras{margin-top:12px}
+#detalle .lista+.par{margin-top:14px}

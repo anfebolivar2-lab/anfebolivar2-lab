@@ -124,3 +124,15 @@ nav button{flex:1 1 0;flex-direction:column;gap:2px;min-width:0;min-height:54px;
 nav [aria-current]{background:none;color:var(--yellow)}
 #panel main{margin:18px auto 100px}.portada{padding:20px 18px}.hoy{gap:8px}.dos{gap:16px}
 }
+/* Gestión: cartera, empleados, cotizaciones, informes y asistente */
+[data-rol=tecnico] .equipo{display:none!important}.titulo .par,.portada .par{flex-wrap:wrap}.cuatro{grid-template-columns:repeat(4,1fr)}.cuatro b{font-size:26px}.aparte{margin-top:24px}
+#indicadores{grid-template-columns:repeat(5,1fr)}@media(max-width:700px){#indicadores,.cuatro{grid-template-columns:repeat(2,1fr)}}
+details{margin-bottom:12px;padding:0 14px;border:1px solid var(--line);border-radius:12px}details[open]{padding-bottom:14px}summary{display:flex;align-items:center;min-height:48px;cursor:pointer;font-weight:700}summary::after{content:'+';margin-left:auto;color:var(--yellow);font-size:22px}[open]>summary::after{content:'–'}summary::-webkit-details-marker{display:none}
+details>*+*,dialog form>*+*{margin-top:12px}#pagar{padding:12px 0;margin-top:16px;border:solid var(--line);border-width:1px 0}
+.senal{justify-self:start;padding:1px 9px;border:1px solid #e5746d;border-radius:99px;color:#ffb4ae;font-size:12px}
+.fichita{display:grid;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.fichita .cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}.fichita small{color:var(--muted);font-size:14px;overflow-wrap:anywhere}.fichita .monto{color:var(--yellow);font-weight:700}.fichita .par{flex-wrap:wrap}.fichita .par>*{min-height:40px;padding:6px 12px;font-size:14px}.anulado .monto{text-decoration:line-through;color:var(--muted)}
+.renglon{display:grid;grid-template-columns:1fr 70px 120px 44px;gap:8px;align-items:end;margin-bottom:10px}.renglon button{padding:0}
+#cztotal{font-weight:700}#partes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:12px}#partes label{display:flex;align-items:center;gap:8px;min-height:30px}#partes input{flex:none;width:20px;min-height:20px;margin:0;accent-color:var(--yellow)}
+#tiposinforme [aria-pressed=true]{background:var(--yellow);border-color:var(--yellow);color:#11151b;font-weight:700}.filtro button{min-height:40px;padding:6px 12px;font-size:14px}
+#charla{display:grid;gap:10px;max-height:46vh;overflow-y:auto;margin:12px 0}#charla p{margin:0;white-space:pre-line}#charla .yo{justify-self:end;padding:8px 14px;border-radius:14px;background:var(--yellow);color:#11151b}#charla .el{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:#0b1018}
+@media(max-width:480px){.renglon{grid-template-columns:1fr 1fr 44px}.renglon label:first-child{grid-column:1/-1}}

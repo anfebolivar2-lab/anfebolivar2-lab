@@ -1,22 +1,23 @@
 // Informe para compartir. Los archivos se arman en este mismo equipo: los datos no pasan por ningún otro servicio
 const TINTES={azul:'#338ced',naranja:'#e76624',agua:'#00a888',amarillo:'#d28e05'};
 const bytes=t=>new TextEncoder().encode(t);
-const EMPRESA='TODOHIDRAULICOS',LUGAR='Neiva, Huila',CUENTA_ASI='Las visitas cuentan en el mes de la cita. El valor cobrado cuenta en el mes en que se entregó el equipo.';
-const GUIA=[['Visitas pedidas','Todas las visitas con cita en el periodo, en cualquier estado.'],['Visitas aceptadas','Parte de las visitas que quedaron confirmadas o terminadas.'],['Visitas canceladas','Parte de las visitas que no se hicieron.'],['Clientes','Personas o empresas distintas. Se cuentan por su teléfono.'],['Equipos recibidos','Máquinas que entraron al taller en el periodo.'],['Equipos entregados','Máquinas que salieron del taller en el periodo.'],['Días promedio en taller','Tiempo entre recibir y entregar cada equipo.'],['Valor cobrado','Suma de lo cobrado en los equipos entregados.']];
+const EMPRESA='TODOHIDRAULICOS',LUGAR='Neiva, Huila',CUENTA_ASI='Las visitas cuentan en el mes de la cita. El valor de trabajos cuenta en el mes en que se entregó el equipo.';
+const GUIA=[['Visitas pedidas','Todas las visitas con cita en el periodo, en cualquier estado.'],['Visitas aceptadas','Parte de las visitas que quedaron confirmadas o terminadas.'],['Visitas canceladas','Parte de las visitas que no se hicieron.'],['Clientes','Personas o empresas distintas. Se cuentan por su teléfono.'],['Equipos recibidos','Máquinas que entraron al taller en el periodo.'],['Equipos entregados','Máquinas que salieron del taller en el periodo.'],['Días en taller','Tiempo promedio entre recibir y entregar cada equipo.'],['Valor de trabajos','Suma del valor de los equipos entregados en el periodo.'],['Dinero recibido','Pagos y abonos que entraron en el periodo.'],['Por cobrar hoy','Saldo de equipos ya entregados. Es la cifra de hoy, no la del periodo.']];
 const DIAS_LARGOS=['lunes','martes','miércoles','jueves','viernes','sábado'];
-const fechaCorta=f=>f?f.split('-').reverse().join('/'):'';
-const nota=(d,x)=>d.anterior?'Antes: '+x[4]:'Sin periodo anterior';
+const nota=(d,x)=>x[0]==='Por cobrar hoy'?'Saldo a hoy':d.anterior?'Antes: '+x[4]:'Sin periodo anterior';
 // Frases sencillas que salen de las mismas cifras de la pantalla
 function resumen(d){
   const n=d.visitas.length,s=[],pc=(a,b)=>Math.round(a/b*100)+' %',de=t=>d.graficas.find(g=>g[0]===t)[2],muchos=(k,uno,varios)=>`${k.toLocaleString('es-CO')} ${k===1?uno:varios}`;
   const cobrado=d.indicadores[7][2],conValor=d.entregados.filter(o=>o.valor).length;
   s.push(['verde','Visitas: '+muchos(n,'pedida','pedidas'),n?`${muchos(d.cuenta('terminada')+d.cuenta('confirmada'),'quedó aceptada','quedaron aceptadas')}, ${muchos(d.cuenta('cancelada'),'se canceló','se cancelaron')} y ${muchos(d.cuenta('solicitada'),'sigue por confirmar','siguen por confirmar')}.`:'En este periodo no hubo visitas.']);
-  s.push(['amarillo','Cobrado: '+pesos(cobrado),conValor?`Sale de ${muchos(conValor,'equipo entregado','equipos entregados')} con valor registrado. El promedio es ${pesos(Math.round(cobrado/conValor))} por equipo.`:'Todavía no hay equipos entregados con valor registrado.']);
+  s.push(['amarillo','Trabajos entregados: '+pesos(cobrado),conValor?`Sale de ${muchos(conValor,'equipo entregado','equipos entregados')} con valor registrado. El promedio es ${pesos(Math.round(cobrado/conValor))} por equipo.`:'Todavía no hay equipos entregados con valor registrado.']);
   const tipos=de('Tipo de equipo'),t=tipos.series[0].valores,total=t.reduce((a,b)=>a+b,0);
   if(total&&tipos.etiquetas[0]!=='Otros')s.push(['azul','Lo que más piden: '+tipos.etiquetas[0],`Suma ${muchos(t[0],'solicitud','solicitudes')}, el ${pc(t[0],total)} del total.`]);
   if(n){const f=de('Días más pedidos').series[0].valores,h=de('Horas más pedidas'),x=h.series[0].valores;s.push(['azul','El día más pedido: '+DIAS_LARGOS[f.indexOf(Math.max(...f))],`Con ${muchos(Math.max(...f),'visita','visitas')}. La hora más pedida es ${h.etiquetas[x.indexOf(Math.max(...x))]}`])}
   const listos=d.recibidos.filter(o=>o.estado==='listo').length,dentro=d.recibidos.filter(enTaller).length;
   if(dentro)s.push(['rojo',muchos(dentro,'equipo sigue','equipos siguen')+' en el taller',listos?`${muchos(listos,'ya está listo','ya están listos')} para entregar.`:'Ninguno está listo para entregar todavía.']);
+  const vencida=d.cartera.filter(x=>x.atraso),v$=vencida.reduce((a,x)=>a+x.saldo,0),c$=d.cartera.reduce((a,x)=>a+x.saldo,0);
+  if(c$)s.push([v$?'rojo':'verde','Por cobrar hoy: '+pesos(c$),v$?`${pesos(v$)} ya están vencidos, en ${muchos(vencida.length,'orden','órdenes')}.`:'Nada está vencido.']);
   return s;
 }
 const datosEmpresa=d=>[['Empresa',EMPRESA],['Ciudad',LUGAR],['Periodo analizado',`${d.periodo} (del ${d.desde} al ${d.hasta})`],['Visitas del periodo',String(d.visitas.length)],['Equipos del periodo',String(d.equipos.length)],['Total guardado',`${visitas.length} visitas y ${ordenes.length} equipos`]];
@@ -64,7 +65,7 @@ function lapiz(){
       if(a!=='i')x-=anchoDe(s,t,n)/(a==='c'?2:1);
       o.push(`BT ${rgb(c)} rg /${n?'B':'N'} ${f(t)} Tf ${f(x)} ${f(AL-y)} Td <${letras(s).map(v=>v.toString(16).padStart(2,'0')).join('')}> Tj ET`);
     },
-    imagen(x,y,w,h){o.push(`q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(AL-y-h)} cm /Logo Do Q`)},
+    imagenes:[],imagen(im,x,y,w,h){let i=L.imagenes.indexOf(im);if(i<0)i=L.imagenes.push(im)-1;o.push(`q ${f(w)} 0 0 ${f(h)} ${f(x)} ${f(AL-y-h)} cm /I${i} Do Q`)},
     svg(n,x,y,k,alfa=1){
       const cl=(n.getAttribute('class')||'').split(' '),v=q=>+n.getAttribute(q),es=q=>cl.includes(q);
       if(es('toque'))return;
@@ -86,80 +87,175 @@ async function logoJpg(fondo){
   return {w:c.width,h:c.height,datos:new Uint8Array(await (await new Promise(s=>c.toBlob(s,'image/jpeg',.94))).arrayBuffer())};
 }
 const TONOS={verde:['#eaf6ee','#0a7a33'],amarillo:['#fdf5dc','#8a5c00'],azul:['#e9f1fb','#1b5fb0'],rojo:['#fcedeb','#b3362c']};
+const NEGRO='#0b0f17',ORO='#f5b301',GRIS='#4f5a67',M=40,W=515;
+// Hojas blancas con títulos, párrafos y tablas que pasan solas de página
+function libreta(P){
+  const H={y:0,hoja(){P.nueva();H.y=58},cabe(h){if(H.y+h>788)H.hoja()},
+    titulo(t,h=60){H.cabe(h);P.texto(t,M,H.y+12,{t:12.5,n:true});P.caja(M,H.y+18,62,2,ORO);H.y+=32},
+    parrafo(s,{t=9.5,ancho=W,x=M,c='#11151b'}={}){
+      for(const linea of String(s||'—').split('\n')){
+        let r='';
+        const sale=()=>{H.cabe(t*1.5);P.texto(r,x,H.y+t,{t,c});H.y+=t*1.45;r=''};
+        for(let p of linea.split(' ')){
+          if(r&&anchoDe(r+' '+p,t)>ancho)sale();
+          while(anchoDe(p,t)>ancho){let k=p.length;while(anchoDe(p.slice(0,k),t)>ancho)k--;r=p.slice(0,k);sale();p=p.slice(k)}
+          r=r?r+' '+p:p;
+        }
+        sale();
+      }
+      H.y+=8;
+    },
+    pares(l){l.forEach(([a,b],i)=>{H.cabe(20);const y=H.y;P.caja(M,y,132,20,'#f0ede3');if(i%2)P.caja(M+132,y,W-132,20,'#faf8f1');P.texto(a,M+8,y+13.5,{n:true,c:GRIS});P.texto(b,M+140,y+13.5,{max:W-150});P.linea(M,y+20,M+W,y+20,'#e2ded1',.4);H.y+=20});H.y+=20},
+    tabla(cols,filas){
+      const cab=()=>{P.caja(M,H.y,W,18,'#1a2432');let x=M;for(const c of cols){P.texto(c.t,c.a==='d'?x+c.w-6:x+6,H.y+12,{t:8,n:true,c:'#ffffff',a:c.a,max:c.w-8});x+=c.w}H.y+=18};
+      H.cabe(54);cab();
+      filas.forEach((f,i)=>{
+        if(H.y+17>788){H.hoja();cab()}
+        const y=H.y,celdas=f.total||f;
+        if(f.total)P.caja(M,y,W,17,'#f0e9d2');else if(i%2)P.caja(M,y,W,17,'#faf8f1');
+        let x=M;
+        celdas.forEach((v,j)=>{const c=cols[j];if(v?.barra!==undefined)P.caja(x+6,y+5,Math.max(1.5,(c.w-12)*v.barra),7,'#d28e05');else P.texto(v,c.a==='d'?x+c.w-6:x+6,y+11.5,{t:8,n:!!f.total||c.n,a:c.a,max:c.w-10});x+=c.w});
+        H.y+=17;P.linea(M,H.y,M+W,H.y,'#e2ded1',.4);
+      });
+      H.y+=18;
+    },
+    // Encabezado y pie de cada hoja, cuando ya se sabe cuántas son
+    cerrar(desde,derecha,pie){
+      const total=P.paginas.length-desde;
+      for(let i=0;i<total;i++){P.en(i+desde);if(i||desde){P.texto(EMPRESA,M,32,{t:8,n:true});P.texto(derecha,M+W,32,{t:8,c:GRIS,a:'d'});P.caja(M,38,W,1,ORO)}P.linea(M,806,M+W,806,'#c9c4b4');P.texto(pie,M,819,{t:7.5,c:GRIS});P.texto(`Página ${i+1} de ${total}`,M+W,819,{t:7.5,c:GRIS,a:'d'})}
+    }};
+  return H;
+}
+function archivoPdf(P,titulo,nombre){
+  const partes=[],pos=[],I=P.imagenes,N=P.paginas.length,B=6+I.length;let n=0;
+  const pon=x=>{const b=typeof x==='string'?bytes(x):x;partes.push(b);n+=b.length},obj=(i,...x)=>{pos[i]=n;pon(i+' 0 obj\n');x.forEach(pon);pon('\nendobj\n')};
+  const hex=s=>'<FEFF'+[...s].map(l=>l.charCodeAt(0).toString(16).padStart(4,'0')).join('')+'>',fuente=b=>`<</Type/Font/Subtype/Type1/BaseFont/Helvetica${b}/Encoding/WinAnsiEncoding>>`;
+  pon('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R/Lang(es-CO)>>');obj(2,`<</Type/Pages/Count ${N}/Kids[${P.paginas.map((_,i)=>B+i*2+' 0 R').join(' ')}]>>`);
+  obj(3,fuente(''));obj(4,fuente('-Bold'));obj(5,`<</Title${hex(titulo)}/Author${hex(EMPRESA)}>>`);
+  I.forEach((m,i)=>obj(6+i,`<</Type/XObject/Subtype/Image/Width ${m.w}/Height ${m.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${m.datos.length}>>stream\n`,m.datos,'\nendstream'));
+  P.paginas.forEach((p,i)=>{const s=p.join('\n');obj(B+i*2,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</N 3 0 R/B 4 0 R>>/XObject<<${I.map((_,k)=>`/I${k} ${6+k} 0 R`).join('')}>>>>/Contents ${B+1+i*2} 0 R>>`);obj(B+1+i*2,`<</Length ${s.length}>>stream\n${s}\nendstream`)});
+  const x=n,T=B+N*2;pon(`xref\n0 ${T}\n0000000000 65535 f \n`+pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${T}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new File(partes,nombre+'.pdf',{type:'application/pdf'});
+}
+const TODO=()=>Object.keys(PARTES);
 async function hacerPdf(d){
-  const P=lapiz(),NEGRO='#0b0f17',ORO='#f5b301',GRIS='#4f5a67',M=40,W=515,para=$('#micorreo').textContent,logo=await logoJpg(NEGRO);
-  let y=0;
-  // Portada
+  const P=lapiz(),H=libreta(P),partes=d.partes||TODO(),va=k=>partes.includes(k),nombre=d.nombre||'Informe de gestión del taller',para=d.para||'Administración',correo=d.para?'':$('#micorreo').textContent,logo=await logoJpg(NEGRO);
   P.nueva();P.caja(0,0,595,842,NEGRO);
   P.forma(redondo(595,110,235),{c:'#1a2432'});P.forma(redondo(0,810,205),{c:'#1a2432'});P.caja(0,0,8,842,ORO);
-  const lh=66;P.imagen(M,92,lh*logo.w/logo.h,lh);
+  P.imagen(logo,M,92,66*logo.w/logo.h,66);
   P.texto(EMPRESA,M,206,{t:36,n:true,c:'#ffffff'});P.caja(M,222,68,5,ORO);
-  P.texto('Informe de gestión del taller',M,260,{t:17,c:'#ffffff'});P.texto(d.periodo,M,312,{t:32,n:true,c:'#ffffff'});P.texto(`Del ${d.desde} al ${d.hasta}`,M,334,{t:11,c:'#d5dbe2'});
-  P.texto('PREPARADO PARA',M,396,{t:8.5,n:true,c:ORO});P.texto('Administración',M,422,{t:22,n:true,c:'#ffffff'});if(para)P.texto(para,M,442,{t:11,c:'#d5dbe2'});
-  P.texto('QUÉ ENCONTRARÁ EN ESTE INFORME',M,510,{t:8.5,n:true,c:ORO});
-  ['Ficha de la empresa y resumen con palabras sencillas','Cifras clave comparadas con el periodo anterior','Gráficas de visitas, equipos, clientes y dinero','Detalle por tipo de equipo y trabajos de mayor valor','Todos los equipos y todas las visitas del periodo'].forEach((t,i)=>P.texto(`${i+1}.  ${t}`,M,532+i*19,{t:10.5,c:'#ffffff'}));
+  P.texto(nombre,M,260,{t:17,c:'#ffffff'});P.texto(d.periodo,M,312,{t:32,n:true,c:'#ffffff'});if(d.desde)P.texto(`Del ${d.desde} al ${d.hasta}`,M,334,{t:11,c:'#d5dbe2'});
+  P.texto('PREPARADO PARA',M,396,{t:8.5,n:true,c:ORO});P.texto(para,M,422,{t:22,n:true,c:'#ffffff',max:W});P.texto(correo,M,442,{t:11,c:'#d5dbe2'});
+  P.texto('QUÉ ENCONTRARÁ EN ESTE INFORME',M,498,{t:8.5,n:true,c:ORO});
+  [...d.obs?['Observaciones']:[],...partes.map(k=>PARTES[k])].forEach((t,i)=>P.texto(`${i+1}.  ${t}`,M,520+i*18,{t:10.5,c:'#ffffff'}));
   P.linea(M,752,M+W,752,'#596575');P.texto('Generado el '+momento(new Date()),M,770,{t:8.5,c:'#d5dbe2'});P.texto('Documento confidencial: contiene datos de clientes.',M,785,{t:8.5,c:'#d5dbe2'});
   P.texto(`${EMPRESA} · ${LUGAR}`,M+W,770,{t:8.5,n:true,c:'#ffffff',a:'d'});
-  const hoja=()=>{P.nueva();y=58},cabe=h=>{if(y+h>788)hoja()};
-  const titulo=(t,h=60)=>{cabe(h);P.texto(t,M,y+12,{t:12.5,n:true});P.caja(M,y+18,62,2,ORO);y+=32};
-  const tabla=(cols,filas)=>{
-    const cab=()=>{P.caja(M,y,W,18,'#1a2432');let x=M;for(const c of cols){P.texto(c.t,c.a==='d'?x+c.w-6:x+6,y+12,{t:8,n:true,c:'#ffffff',a:c.a,max:c.w-8});x+=c.w}y+=18};
-    cabe(54);cab();
-    filas.forEach((f,i)=>{
-      if(y+17>788){hoja();cab()}
-      if(f.total)P.caja(M,y,W,17,'#f0e9d2');else if(i%2)P.caja(M,y,W,17,'#faf8f1');
-      let x=M;
-      f.celdas.forEach((v,j)=>{const c=cols[j];if(v?.barra!==undefined)P.caja(x+6,y+5,Math.max(1.5,(c.w-12)*v.barra),7,'#d28e05');else P.texto(v,c.a==='d'?x+c.w-6:x+6,y+11.5,{t:8,n:f.total||c.n,a:c.a,max:c.w-10});x+=c.w});
-      y+=17;P.linea(M,y,M+W,y,'#e2ded1',.4);
+  H.hoja();
+  if(d.obs){H.titulo('Observaciones');H.parrafo(d.obs);H.y+=10}
+  if(va('resumen')){
+    H.titulo('Ficha de la empresa');H.pares(datosEmpresa(d));
+    H.titulo('Resumen explicado');
+    for(const [tono,t,x] of resumen(d)){H.cabe(44);const [f,c]=TONOS[tono],y=H.y;P.caja(M,y,W,37,f);P.caja(M,y,4,37,c);P.texto(t,M+16,y+15,{t:10,n:true,c,max:W-28});P.texto(x,M+16,y+28.5,{t:9,max:W-28});H.y+=45}
+    H.y+=8;
+  }
+  if(va('cifras')){
+    H.titulo('Cifras clave',190);
+    d.indicadores.forEach((x,i)=>{
+      const w=(W-32)/5,X=M+(i%5)*(w+8),Y=H.y+Math.floor(i/5)*68;
+      P.caja(X,Y,w,60,'#e2ded1');P.caja(X+.6,Y+.6,w-1.2,58.8,'#ffffff');P.caja(X,Y+10,3,40,ORO);
+      P.texto(x[0].toUpperCase(),X+9,Y+16,{t:6.4,n:true,c:GRIS,max:w-11});P.texto(x[3]==='pesos'?pesos(x[2]):x[1],X+9,Y+35,{t:x[3]==='pesos'?11.5:14,n:true,max:w-11});P.texto(nota(d,x),X+9,Y+49,{t:7,c:GRIS,max:w-11});
     });
-    y+=18;
-  };
-  const F=l=>l.map(celdas=>({celdas}));
-  hoja();titulo('Ficha de la empresa');
-  datosEmpresa(d).forEach(([a,b],i)=>{P.caja(M,y,132,20,'#f0ede3');if(i%2)P.caja(M+132,y,W-132,20,'#faf8f1');P.texto(a,M+8,y+13.5,{n:true,c:GRIS});P.texto(b,M+140,y+13.5,{max:W-150});y+=20;P.linea(M,y,M+W,y,'#e2ded1',.4)});
-  y+=20;titulo('Resumen explicado');
-  for(const [tono,t,x] of resumen(d)){cabe(44);const [f,c]=TONOS[tono];P.caja(M,y,W,37,f);P.caja(M,y,4,37,c);P.texto(t,M+16,y+15,{t:10,n:true,c});P.texto(x,M+16,y+28.5,{t:9,max:W-28});y+=45}
-  y+=8;titulo('Cifras clave',190);
-  d.indicadores.forEach((x,i)=>{
-    const w=(W-24)/4,X=M+(i%4)*(w+8),Y=y+Math.floor(i/4)*68;
-    P.caja(X,Y,w,60,'#e2ded1');P.caja(X+.6,Y+.6,w-1.2,58.8,'#ffffff');P.caja(X,Y+10,3,40,ORO);
-    P.texto(x[0].toUpperCase(),X+11,Y+16,{t:6.6,n:true,c:GRIS,max:w-14});P.texto(x[3]==='pesos'?pesos(x[2]):x[1],X+11,Y+35,{t:14,n:true,max:w-14});P.texto(nota(d,x),X+11,Y+49,{t:7,c:GRIS,max:w-14});
-  });
-  y+=148;if(d.anterior)P.texto(`«Antes» es ${d.anterior}.`,M,y-4,{t:7.5,c:GRIS});
-  y+=10;cabe(30+GUIA.length*17);const alto=26+GUIA.length*17;P.caja(M,y,W,alto,'#f3f1ea');P.texto('Cómo leer este informe',M+14,y+16,{t:9.5,n:true});
-  GUIA.forEach(([a,b],i)=>{P.texto(a+':',M+14,y+33+i*17,{t:8,n:true});P.texto(b,M+140,y+33+i*17,{t:8,c:GRIS,max:W-150})});y+=alto+22;
-  hoja();titulo('Gráficas del periodo');
-  d.graficas.forEach(([t,tipo,g0],i)=>{
-    const g={formato:n=>n.toLocaleString('es-CO'),...g0},w=(W-13)/2,X=M+(i%2)*(w+13);
-    if(i%2===0&&y+168>788)hoja();
-    P.caja(X,y,w,158,'#e2ded1');P.caja(X+.6,y+.6,w-1.2,156.8,'#ffffff');P.caja(X,y,w,18,'#1a2432');P.caja(X,y,3,18,ORO);P.texto(t,X+10,y+12.5,{t:9,n:true,c:'#ffffff'});
-    if(!g.series.some(s=>s.valores.some(Boolean)))P.texto('Sin datos todavía',X+w/2,y+92,{c:GRIS,a:'c'});
-    else{
-      if(g.series.length>1){let q=X+w-8;for(const s of g.series.slice().reverse()){P.texto(s.nombre,q,y+12.5,{t:7.5,c:'#ffffff',a:'d'});q-=anchoDe(s.nombre,7.5)+11;P.caja(q,y+6,7,7,TINTES[s.color]);q-=8}}
-      const s=DIBUJO[tipo](g),[,,a,h]=s.getAttribute('viewBox').split(' ').map(Number),k=Math.min((w-6)/a,136/h);P.svg(s,X+(w-a*k)/2,y+19,k);
-    }
-    if(i%2||i===d.graficas.length-1)y+=168;
-  });
-  P.texto(CUENTA_ASI,M,y+4,{t:7.5,c:GRIS});y+=22;
+    H.y+=144;if(d.anterior){P.texto(`«Antes» es ${d.anterior}.`,M,H.y,{t:7.5,c:GRIS})}
+    H.y+=16;const alto=26+GUIA.length*17;H.cabe(alto);const y=H.y;P.caja(M,y,W,alto,'#f3f1ea');P.texto('Cómo leer este informe',M+14,y+16,{t:9.5,n:true});
+    GUIA.forEach(([a,b],i)=>{P.texto(a+':',M+14,y+33+i*17,{t:8,n:true});P.texto(b,M+140,y+33+i*17,{t:8,c:GRIS,max:W-150})});H.y+=alto+22;
+  }
+  if(va('graficas')){
+    H.titulo('Gráficas del periodo',210);
+    d.graficas.forEach(([t,tipo,g0],i)=>{
+      const g={formato:n=>n.toLocaleString('es-CO'),...g0},w=(W-13)/2,X=M+(i%2)*(w+13);
+      if(i%2===0)H.cabe(158);
+      const y=H.y;
+      P.caja(X,y,w,158,'#e2ded1');P.caja(X+.6,y+.6,w-1.2,156.8,'#ffffff');P.caja(X,y,w,18,'#1a2432');P.caja(X,y,3,18,ORO);P.texto(t,X+10,y+12.5,{t:9,n:true,c:'#ffffff'});
+      if(!g.series.some(s=>s.valores.some(Boolean)))P.texto('Sin datos todavía',X+w/2,y+92,{c:GRIS,a:'c'});
+      else{
+        if(g.series.length>1){let q=X+w-8;for(const s of g.series.slice().reverse()){P.texto(s.nombre,q,y+12.5,{t:7.5,c:'#ffffff',a:'d'});q-=anchoDe(s.nombre,7.5)+11;P.caja(q,y+6,7,7,TINTES[s.color]);q-=8}}
+        const s=DIBUJO[tipo](g),[,,a,h]=s.getAttribute('viewBox').split(' ').map(Number),k=Math.min((w-6)/a,136/h);P.svg(s,X+(w-a*k)/2,y+19,k);
+      }
+      if(i%2||i===d.graficas.length-1)H.y+=168;
+    });
+    P.texto(CUENTA_ASI,M,H.y+4,{t:7.5,c:GRIS});H.y+=22;
+  }
+  const nada=(k,t)=>{H.titulo(PARTES[k]);H.parrafo(t,{c:GRIS})},sumar=(l,f)=>pesos(l.reduce((a,x)=>a+f(x),0));
   const [,,tp]=d.graficas.find(g=>g[0]==='Tipo de equipo'),tv=tp.series[0].valores,tt=tv.reduce((a,b)=>a+b,0);
-  if(tt){titulo('Por tipo de equipo',110);tabla([{t:'Equipo',w:190},{t:'Solicitudes',w:85,a:'d'},{t:'% del total',w:85,a:'d'},{t:'',w:155}],[...F(tp.etiquetas.map((e,i)=>[e,tv[i],(tv[i]/tt*100).toLocaleString('es-CO',{maximumFractionDigits:1})+' %',{barra:tv[i]/Math.max(...tv)}])),{total:true,celdas:['Total',tt,'100 %','']}])}
+  if(va('tipos')){if(tt){H.titulo('Tipos de equipo',110);H.tabla([{t:'Equipo',w:190},{t:'Solicitudes',w:85,a:'d'},{t:'% del total',w:85,a:'d'},{t:'',w:155}],[...tp.etiquetas.map((e,i)=>[e,tv[i],(tv[i]/tt*100).toLocaleString('es-CO',{maximumFractionDigits:1})+' %',{barra:tv[i]/Math.max(...tv)}]),{total:['Total',tt,'100 %','']}])}else nada('tipos','No hubo solicitudes en el periodo.')}
   const top=porValor(d);
-  if(top.length){titulo('Los trabajos de mayor valor',110);tabla([{t:'Orden',w:60},{t:'Entregado',w:70},{t:'Cliente',w:160},{t:'Equipo',w:135},{t:'Valor cobrado',w:90,a:'d',n:true}],F(top.map(o=>[ot(o),fechaCorta(o.sale),o.nombre,o.equipo,pesos(o.valor)])))}
-  if(d.equipos.length){titulo(`Equipos del periodo (${d.equipos.length})`,80);tabla([{t:'Orden',w:54},{t:'Recibido',w:60},{t:'Cliente',w:130},{t:'Equipo',w:120},{t:'Estado',w:86,n:true},{t:'Valor',w:65,a:'d'}],F(d.equipos.map(o=>[ot(o),fechaCorta(o.dia),o.nombre,[o.equipo,o.marca,o.modelo].filter(Boolean).join(' '),TALLER[o.estado],o.valor==null?'':pesos(o.valor)])))}
-  if(d.visitas.length){titulo(`Visitas del periodo (${d.visitas.length})`,80);tabla([{t:'Código',w:58},{t:'Fecha',w:60},{t:'Hora',w:56},{t:'Cliente',w:130},{t:'Equipo',w:127},{t:'Estado',w:84,n:true}],F(d.visitas.map(v=>[v.codigo,fechaCorta(v.fecha),HORAS[v.hora],v.nombre,v.equipo,NOMBRES[v.estado]])))}
-  const total=P.paginas.length-1;
-  for(let i=1;i<=total;i++){P.en(i);P.texto(EMPRESA,M,32,{t:8,n:true});P.texto('Informe de gestión · '+d.periodo,M+W,32,{t:8,c:GRIS,a:'d'});P.caja(M,38,W,1,ORO);P.linea(M,806,M+W,806,'#c9c4b4');P.texto(`${EMPRESA} · ${LUGAR} · Documento confidencial`,M,819,{t:7.5,c:GRIS});P.texto(`Página ${i} de ${total}`,M+W,819,{t:7.5,c:GRIS,a:'d'})}
-  // Archivo
-  const partes=[],pos=[];let n=0;
-  const pon=x=>{const b=typeof x==='string'?bytes(x):x;partes.push(b);n+=b.length},obj=(i,...x)=>{pos[i]=n;pon(i+' 0 obj\n');x.forEach(pon);pon('\nendobj\n')};
-  const hex=s=>'<FEFF'+[...s].map(l=>l.charCodeAt(0).toString(16).padStart(4,'0')).join('')+'>',N=P.paginas.length,fuente=b=>`<</Type/Font/Subtype/Type1/BaseFont/Helvetica${b}/Encoding/WinAnsiEncoding>>`;
-  pon('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R/Lang(es-CO)>>');obj(2,`<</Type/Pages/Count ${N}/Kids[${P.paginas.map((_,i)=>7+i*2+' 0 R').join(' ')}]>>`);
-  obj(3,fuente(''));obj(4,fuente('-Bold'));
-  obj(5,`<</Type/XObject/Subtype/Image/Width ${logo.w}/Height ${logo.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${logo.datos.length}>>stream\n`,logo.datos,'\nendstream');
-  obj(6,`<</Title${hex(`Informe de gestión ${EMPRESA} ${d.periodo}`)}/Author${hex(EMPRESA)}>>`);
-  P.paginas.forEach((p,i)=>{const s=p.join('\n');obj(7+i*2,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</N 3 0 R/B 4 0 R>>/XObject<</Logo 5 0 R>>>>/Contents ${8+i*2} 0 R>>`);obj(8+i*2,`<</Length ${s.length}>>stream\n${s}\nendstream`)});
-  const x=n,T=7+N*2;pon(`xref\n0 ${T}\n0000000000 65535 f \n`+pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${T}/Root 1 0 R/Info 6 0 R>>\nstartxref\n${x}\n%%EOF`);
-  return new File(partes,d.archivo+'.pdf',{type:'application/pdf'});
+  if(va('valor')){if(top.length){H.titulo('Trabajos de mayor valor',110);H.tabla([{t:'Orden',w:60},{t:'Entregado',w:70},{t:'Cliente',w:160},{t:'Equipo',w:135},{t:'Valor',w:90,a:'d',n:true}],top.map(o=>[ot(o),fechaDia(o.sale),o.nombre,o.equipo,pesos(o.valor)]))}else nada('valor','No hay equipos entregados con valor en el periodo.')}
+  if(va('cartera')){
+    const l=d.cartera;
+    if(l.length){
+      H.titulo('Cartera a hoy por edad',130);const e=EDADES.map((t,i)=>[t,l.filter(x=>x.edad===i)]),mx=Math.max(...e.map(x=>x[1].reduce((a,y)=>a+y.saldo,0)));
+      H.tabla([{t:'Edad',w:150},{t:'Órdenes',w:80,a:'d'},{t:'Saldo',w:110,a:'d',n:true},{t:'',w:175}],[...e.map(([t,x])=>[t,x.length,sumar(x,y=>y.saldo),{barra:x.reduce((a,y)=>a+y.saldo,0)/mx}]),{total:['Total',l.length,sumar(l,x=>x.saldo),'']}]);
+      H.titulo('Quién debe',110);
+      H.tabla([{t:'Cliente',w:130},{t:'Teléfono',w:72},{t:'Orden',w:48},{t:'Vence',w:57},{t:'Atraso',w:44,a:'d'},{t:'Abonado',w:80,a:'d'},{t:'Saldo',w:84,a:'d',n:true}],[...porCliente(l).flatMap(c=>c.lista).map(x=>[x.o.nombre,x.o.telefono,ot(x.o),fechaDia(x.vence),x.atraso||'—',pesos(x.pagado),pesos(x.saldo)]),{total:['Total','','','','',sumar(l,x=>x.pagado),sumar(l,x=>x.saldo)]}]);
+    }else nada('cartera','Nadie debe nada a la fecha.');
+  }
+  if(va('pagos')){if(d.pagos.length){const de=new Map(ordenes.map(o=>[o.id,o]));H.titulo(`Pagos recibidos (${d.pagos.length})`,80);H.tabla([{t:'Fecha',w:62},{t:'Orden',w:54},{t:'Cliente',w:150},{t:'Medio',w:75},{t:'Nota',w:94},{t:'Valor',w:80,a:'d',n:true}],[...d.pagos.map(p=>[fechaDia(enBogota(p.creado_en)),de.get(p.orden_id)?ot(de.get(p.orden_id)):'',de.get(p.orden_id)?.nombre,MEDIOS[p.medio],p.nota,pesos(p.valor)]),{total:['Total','','','','',sumar(d.pagos,p=>p.valor)]}])}else nada('pagos','No hubo pagos en el periodo.')}
+  if(va('tecnicos')){if(d.tecnicos.length){H.titulo('Trabajo por técnico',90);H.tabla([{t:'Técnico',w:175},{t:'Recibidos',w:75,a:'d'},{t:'Entregados',w:75,a:'d'},{t:'Días promedio',w:85,a:'d'},{t:'Valor de trabajos',w:105,a:'d',n:true}],d.tecnicos.map(x=>[x.nombre,x.recibidos,x.entregados,x.dias===null?'—':x.dias.toLocaleString('es-CO',{maximumFractionDigits:1}),pesos(x.valor)]))}else nada('tecnicos','Todavía no hay técnicos creados.')}
+  if(va('equipos')){if(d.equipos.length){H.titulo(`Equipos del periodo (${d.equipos.length})`,80);H.tabla([{t:'Orden',w:54},{t:'Recibido',w:60},{t:'Cliente',w:130},{t:'Equipo',w:120},{t:'Estado',w:86,n:true},{t:'Valor',w:65,a:'d'}],d.equipos.map(o=>[ot(o),fechaDia(o.dia),o.nombre,[o.equipo,o.marca,o.modelo].filter(Boolean).join(' '),TALLER[o.estado],o.valor==null?'':pesos(o.valor)]))}else nada('equipos','No hubo equipos en el periodo.')}
+  if(va('visitas')){if(d.visitas.length){H.titulo(`Visitas del periodo (${d.visitas.length})`,80);H.tabla([{t:'Código',w:58},{t:'Fecha',w:60},{t:'Hora',w:56},{t:'Cliente',w:130},{t:'Equipo',w:127},{t:'Estado',w:84,n:true}],d.visitas.map(v=>[v.codigo,fechaDia(v.fecha),HORAS[v.hora],v.nombre,v.equipo,NOMBRES[v.estado]]))}else nada('visitas','No hubo visitas en el periodo.')}
+  H.cerrar(1,(d.nombre||'Informe de gestión')+' · '+d.periodo,`${EMPRESA} · ${LUGAR} · Documento confidencial`);
+  return archivoPdf(P,`${nombre} ${EMPRESA} ${d.periodo}`,d.archivo);
+}
+
+// Documentos de una orden: cotización, recibo, informe técnico y estado de cuenta
+async function documento(tipo,numero,datos){
+  const P=lapiz(),H=libreta(P),logo=await logoJpg(NEGRO);
+  P.nueva();P.caja(0,0,595,88,NEGRO);P.caja(0,88,595,4,ORO);P.imagen(logo,M,18,52*logo.w/logo.h,52);
+  P.texto(tipo,M+W,42,{t:17,n:true,c:'#ffffff',a:'d'});P.texto(numero,M+W,61,{t:11,n:true,c:'#ffd257',a:'d'});
+  P.texto(`${EMPRESA} · ${LUGAR} · WhatsApp 315 854 0467`,M,108,{t:8,c:GRIS});P.texto('Fecha: '+momento(new Date()),M+W,108,{t:8,c:GRIS,a:'d'});
+  H.y=124;H.pares(datos.filter(x=>x[1]));
+  const fin=nombre=>{H.cerrar(0,`${tipo} ${numero}`,`${EMPRESA} · ${LUGAR}`);return archivoPdf(P,`${tipo} ${numero} ${EMPRESA}`,nombre)};
+  return {P,H,fin};
+}
+const deOrden=o=>[['Cliente',o.nombre],['Teléfono',o.telefono],['Equipo',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Horómetro',o.horometro!=null&&o.horometro+' horas'],['Orden',ot(o)]];
+const firmas=(P,H,l)=>{H.cabe(90);const y=H.y+58;l.forEach((t,i)=>{const x=M+i*275;P.linea(x,y,x+225,y,'#4f5a67');P.texto(t,x,y+14,{t:9,c:GRIS})});H.y+=90};
+async function pdfCotizacion(c,o){
+  const hasta=clave(new Date(+new Date(enBogota(c.creada_en))+c.dias*DIA)),{sub,imp}=cuentaZ(c.items,c.iva);
+  const {P,H,fin}=await documento('Cotización',cz(c),[...deOrden(o),['Fecha de cotización',fechaDia(enBogota(c.creada_en))],['Válida hasta',fechaDia(hasta)]]);
+  H.titulo('Trabajos y repuestos');
+  H.tabla([{t:'Descripción',w:275},{t:'Cantidad',w:60,a:'d'},{t:'Valor unitario',w:90,a:'d'},{t:'Total',w:90,a:'d',n:true}],[...c.items.map(i=>[i.d,i.c.toLocaleString('es-CO'),pesos(i.v),pesos(Math.round(i.c*i.v))]),{total:['Subtotal','','',pesos(sub)]},...c.iva?[{total:[`IVA ${c.iva} %`,'','',pesos(imp)]}]:[],{total:['Total','','',pesos(c.total)]}]);
+  // Las descripciones largas no caben en la tabla: van completas debajo
+  const largas=c.items.filter(i=>anchoDe(i.d,8)>265);
+  if(largas.length){H.titulo('Descripción completa');largas.forEach(i=>H.parrafo('• '+i.d))}
+  if(c.nota){H.titulo('Condiciones');H.parrafo(c.nota)}
+  H.parrafo('Esta cotización no es una factura. Para aceptarla, respóndanos por WhatsApp.',{t:8.5,c:GRIS});
+  return fin(`${cz(c)}-TODOHIDRAULICOS`);
+}
+async function pdfRecibo(o){
+  const {P,H,fin}=await documento('Recibo de recepción',ot(o),[...deOrden(o),['Recibido el',momento(o.creada_en)],['Entrega prometida',fechaDia(o.prometida)]]);
+  H.titulo('Falla que reporta el cliente');H.parrafo(o.falla);H.titulo('Cómo llegó');H.parrafo(o.llegada);H.titulo('Dejó con el equipo');H.parrafo(o.accesorios||'Nada adicional.');
+  H.parrafo(`Consulte el estado con su número de orden y su teléfono en ${location.origin}/#orden`,{t:9,c:GRIS});
+  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS']);
+  return fin(`${ot(o)}-recibo-TODOHIDRAULICOS`);
+}
+async function pdfTecnico(o){
+  const {P,H,fin}=await documento('Informe técnico',ot(o),[...deOrden(o),['Estado',TALLER[o.estado]],['Técnico',nombreDe(o.tecnico_id)],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)]]);
+  H.titulo('Falla reportada');H.parrafo(o.falla);H.titulo('Cómo llegó');H.parrafo(o.llegada);H.titulo('Diagnóstico');H.parrafo(o.diagnostico||'Pendiente.');H.titulo('Trabajo realizado');H.parrafo(o.solucion||'Pendiente.');
+  const l=await api('POST','/storage/v1/object/list/equipos',{prefix:o.id+'/',limit:12,sortBy:{column:'name',order:'asc'}});
+  if(l.length){
+    H.titulo('Fotos del equipo',230);
+    const fotos=await Promise.all(l.map(async f=>{const c=await dibujar(await api('GET',`/storage/v1/object/authenticated/equipos/${o.id}/${f.name}`),900);return {w:c.width,h:c.height,lado:LADOS[parseInt(f.name)-1]||'Otra foto',datos:new Uint8Array(await (await new Promise(s=>c.toBlob(s,'image/jpeg',.8))).arrayBuffer())}}));
+    fotos.forEach((f,i)=>{if(i%2===0)H.cabe(196);const X=M+(i%2)*263,k=Math.min(252/f.w,170/f.h);P.caja(X,H.y,252,170,'#f3f1ea');P.imagen(f,X+(252-f.w*k)/2,H.y+(170-f.h*k)/2,f.w*k,f.h*k);P.texto(f.lado,X,H.y+182,{t:8,c:GRIS});if(i%2||i===fotos.length-1)H.y+=196});
+  }
+  firmas(P,H,['Técnico responsable','Recibe el cliente']);
+  return fin(`${ot(o)}-informe-tecnico-TODOHIDRAULICOS`);
+}
+async function pdfCuenta(c){
+  const {H,fin}=await documento('Estado de cuenta',fechaDia(HOY()),[['Cliente',c.nombre],['Teléfono',c.telefono],['Saldo pendiente',pesos(c.saldo)]]),sumar=f=>pesos(c.lista.reduce((a,x)=>a+f(x),0));
+  H.titulo('Trabajos con saldo');
+  H.tabla([{t:'Orden',w:55},{t:'Equipo',w:145},{t:'Entregado',w:65},{t:'Vence',w:65},{t:'Valor',w:62,a:'d'},{t:'Abonado',w:61,a:'d'},{t:'Saldo',w:62,a:'d',n:true}],[...c.lista.map(x=>[ot(x.o),x.o.equipo,fechaDia(enBogota(x.o.entregada_en)),fechaDia(x.vence),pesos(x.o.valor),pesos(x.pagado),pesos(x.saldo)]),{total:['Total','','','',sumar(x=>x.o.valor),sumar(x=>x.pagado),sumar(x=>x.saldo)]}]);
+  H.parrafo('Si ya hizo el pago, envíenos el comprobante por WhatsApp al 315 854 0467. Este documento no es una factura.',{t:8.5,c:GRIS});
+  return fin(`Estado-de-cuenta-${plano(c.nombre).replace(/[^a-z0-9]+/g,'-').slice(0,40)}`);
 }
 
 // ---------- Excel: un .xlsx es un zip con hojas en XML ----------
@@ -209,21 +305,23 @@ function graficaXml([titulo,tipo,d],fila){
   return CAB+`<c:chartSpace xmlns:c="${DIB}chart" xmlns:a="${DIB}main" xmlns:r="${REL}"><c:roundedCorners val="0"/><c:chart><c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1200" b="1"/></a:pPr><a:r><a:rPr lang="es-CO" sz="1200" b="1"/><a:t>${xml(titulo)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${cuerpo}</c:plotArea>${dona||cols>1?`<c:legend><c:legendPos val="${dona?'r':'b'}"/><c:overlay val="0"/></c:legend>`:''}<c:plotVisOnly val="1"/><c:dispBlanksAs val="zero"/></c:chart></c:chartSpace>`;
 }
 async function hacerExcel(d){
+  const partes=d.partes||TODO(),va=k=>partes.includes(k),HOJA_DE={Equipos:'equipos',Visitas:'visitas',Cartera:'cartera',Pagos:'pagos','Por tipo':'tipos','Técnicos':'tecnicos'},entra=h=>!HOJA_DE[h]||va(HOJA_DE[h]);
   const serie=f=>f?[Date.parse(f)/DIA+25569,'fecha']:['','base'],cab=l=>l.map(t=>[t,'cabeza']),b=l=>l.map(x=>Array.isArray(x)?x:[x,'base']),pie=[[`${EMPRESA} · ${LUGAR} · Documento confidencial`,'gris']],para=$('#micorreo').textContent;
   // Portada
   const p=[],altos={},unir=[],enlaces=[],fila=(alto,...c)=>{p.push(['',...c]);altos[p.length]=alto;return p.length},ancha=(alto,t,e)=>{const n=fila(alto,[t,e],['',e]);unir.push(`B${n}:C${n}`);return n};
   fila(8);ancha(40,EMPRESA,'marca');ancha(22,'Informe de gestión del taller · '+LUGAR,'banda');ancha(22,`${d.periodo}  ·  del ${d.desde} al ${d.hasta}`,'oro');fila(12);
-  fila(14,['PREPARADO PARA','rotulo'],['GENERADO','rotulo']);fila(24,['Administración','grande'],[momento(new Date()),'grande']);fila(16,[para,'gris'],[`${d.visitas.length} visitas y ${d.equipos.length} equipos en el periodo`,'gris']);fila(12);
+  fila(14,['PREPARADO PARA','rotulo'],['GENERADO','rotulo']);fila(24,[d.para||'Administración','grande'],[momento(new Date()),'grande']);fila(16,[d.para?'':para,'gris'],[`${d.visitas.length} visitas y ${d.equipos.length} equipos en el periodo`,'gris']);fila(12);
   ancha(22,'Ficha de la empresa','titulo');for(const [k,v] of datosEmpresa(d))fila(18,[k,'clave'],[v,'largo']);fila(12);
+  if(d.obs){ancha(22,'Observaciones','titulo');ancha(Math.min(400,16*d.obs.split('\n').reduce((a,l)=>a+Math.ceil((l.length||1)/95),1)),d.obs,'largo');fila(12)}
   ancha(22,'Resumen explicado','titulo');for(const [tono,t,x] of resumen(d))fila(32,[t,tono],[x,'largo']);fila(12);
   ancha(22,'Contenido de este libro (toque un nombre para ir a la hoja)','titulo');
-  for(const [h,t] of [['Tablero','Las cifras clave y las gráficas del periodo.'],['Equipos','Cada equipo con su orden, estado, falla y valor. Se puede filtrar y ordenar.'],['Visitas','Cada visita con fecha, cliente, dirección y estado. Se puede filtrar y ordenar.'],['Por tipo','Cuántas solicitudes hubo de cada tipo de equipo.'],['Datos','Los números de cada gráfica. Si los cambia, la gráfica cambia.'],['Guía','Qué significa cada cifra.']]){const n=fila(20,[h,'enlace'],[t,'largo']);enlaces.push(['B'+n,h])}
+  for(const [h,t] of [['Tablero','Las cifras clave y las gráficas del periodo.'],['Equipos','Cada equipo con su orden, estado, falla y valor. Se puede filtrar y ordenar.'],['Visitas','Cada visita con fecha, cliente, dirección y estado. Se puede filtrar y ordenar.'],['Cartera','Quién debe, cuánto y hace cuántos días.'],['Pagos','Dinero que entró en el periodo.'],['Por tipo','Cuántas solicitudes hubo de cada tipo de equipo.'],['Técnicos','Equipos recibidos y entregados por cada técnico.'],['Datos','Los números de cada gráfica. Si los cambia, la gráfica cambia.'],['Guía','Qué significa cada cifra.']].filter(x=>entra(x[0]))){const n=fila(20,[h,'enlace'],[t,'largo']);enlaces.push(['B'+n,h])}
   fila(12);ancha(16,'Documento confidencial: contiene datos de clientes.','gris');
   // Tablero: 4 tarjetas por fila, cada una de 2 columnas
-  const t=[[]],ta={1:8},tu=[],banda=(alto,x,e)=>{t.push(['',[x,e],...Array(7).fill(['',e])]);ta[t.length]=alto;tu.push(`B${t.length}:I${t.length}`)};
+  const t=[[]],ta={1:8},tu=[],banda=(alto,x,e)=>{t.push(['',[x,e],...Array(9).fill(['',e])]);ta[t.length]=alto;tu.push(`B${t.length}:K${t.length}`)};
   banda(34,`${EMPRESA} · Informe de gestión`,'marca');banda(20,`Periodo: ${d.periodo}   |   Del ${d.desde} al ${d.hasta}`,'oro');t.push([]);ta[4]=10;
-  for(let i=0;i<8;i+=4){
-    const g=d.indicadores.slice(i,i+4),pon=(alto,f)=>{t.push(['',...g.flatMap(x=>{const [v,e]=f(x);return [[v,e],['',e]]})]);ta[t.length]=alto;for(const c of ['B','D','F','H'])tu.push(`${c}${t.length}:${columna(c.charCodeAt(0)-64)}${t.length}`)};
+  for(let i=0;i<10;i+=5){
+    const g=d.indicadores.slice(i,i+5),pon=(alto,f)=>{t.push(['',...g.flatMap(x=>{const [v,e]=f(x);return [[v,e],['',e]]})]);ta[t.length]=alto;for(const c of ['B','D','F','H','J'])tu.push(`${c}${t.length}:${columna(c.charCodeAt(0)-64)}${t.length}`)};
     pon(16,x=>[x[0].toUpperCase(),'kt']);pon(28,x=>[x[2]===null?'—':x[2],'k'+(x[2]===null?'':x[3]||'')]);pon(16,x=>[nota(d,x),'kn']);t.push([]);ta[t.length]=10;
   }
   const yGraf=Object.values(ta).reduce((a,h)=>a+h,0)*12700;
@@ -231,29 +329,35 @@ async function hacerExcel(d){
   const datos=[],inicio=[];
   for(const [n,,g] of d.graficas){
     inicio.push(datos.length+1);
-    datos.push(cab([n,...g.series.map(()=>'')]),b([['','clave'],...g.series.map(s=>[s.nombre||'Cantidad','clave'])]),...g.etiquetas.map((e,i)=>b([e,...g.series.map(s=>g.formato===pesos?[s.valores[i],'pesos']:s.valores[i])])),[]);
+    datos.push(cab([n,...g.series.map(()=>'')]),b([['','clave'],...g.series.map(s=>[s.nombre||'Cantidad','clave'])]),...g.etiquetas.map((e,i)=>b([e,...g.series.map(s=>g.formato===pesos||g.formato===corto?[s.valores[i],'pesos']:s.valores[i])])),[]);
   }
   const titulada=(n,filas,total)=>[[[n,'grande']],[],...filas,...total?[total]:[],[],pie];
   const vis=[cab(['Código','Fecha','Hora','Estado','Nombre o empresa','Teléfono','Correo','Dirección','Equipo','Falla','Nota interna']),...d.visitas.map(v=>b([v.codigo,serie(v.fecha),HORAS[v.hora],NOMBRES[v.estado],v.nombre,v.telefono,v.correo,v.lugar,v.equipo,[v.falla,'largo'],[v.nota,'largo']]))];
-  const equ=[cab(['Orden','Recibido','Entregado','Estado','Nombre o empresa','Teléfono','Correo','Equipo','Marca','Modelo','Serie o placa','Ubicación','Falla','Cómo llegó','Dejó con el equipo','Valor cobrado','Nota interna']),...d.equipos.map(o=>b([ot(o),serie(o.dia),serie(o.sale),TALLER[o.estado],o.nombre,o.telefono,o.correo,o.equipo,o.marca,o.modelo,o.serie,o.ubicacion,[o.falla,'largo'],[o.llegada,'largo'],[o.accesorios,'largo'],[o.valor==null?null:Number(o.valor),'pesos'],[o.nota,'largo']]))];
+  const equ=[cab(['Orden','Recibido','Entregado','Estado','Nombre o empresa','Teléfono','Correo','Equipo','Marca','Modelo','Serie o placa','Ubicación','Falla','Cómo llegó','Dejó con el equipo','Valor','Nota interna']),...d.equipos.map(o=>b([ot(o),serie(o.dia),serie(o.sale),TALLER[o.estado],o.nombre,o.telefono,o.correo,o.equipo,o.marca,o.modelo,o.serie,o.ubicacion,[o.falla,'largo'],[o.llegada,'largo'],[o.accesorios,'largo'],[o.valor==null?null:Number(o.valor),'pesos'],[o.nota,'largo']]))];
   const fe=d.equipos.length+3,suma=d.equipos.reduce((a,o)=>a+Number(o.valor||0),0),totalE=d.equipos.length&&[...Array(14).fill(['','total']),['Total','total'],[{f:`SUBTOTAL(109,P4:P${fe})`,v:suma},'totalpesos'],['','total']];
   const [,,tp]=d.graficas.find(g=>g[0]==='Tipo de equipo'),tv=tp.series[0].valores,tt=tv.reduce((a,x)=>a+x,0),ft=tv.length+3;
   const tipos=titulada('Solicitudes por tipo de equipo · '+d.periodo,[cab(['Equipo','Solicitudes','% del total']),...tv.map((v,i)=>b([tp.etiquetas[i],v,[{f:`B${i+4}/SUM(B$4:B$${ft})`,v:v/tt},'pct']]))],tt&&[['Total','total'],[{f:`SUM(B4:B${ft})`,v:tt},'total'],[1,'totalpct']]);
   const guia=titulada('Guía: cómo leer este informe',[cab(['Cifra','Qué significa']),...GUIA.map(([a,x])=>[[a,'clave'],[x,'largo']])]);guia.splice(-1,0,[[CUENTA_ASI,'gris']],[]);
-  const hojas=[['Portada',hojaXml(p,[3,34,72],{altos,unir,enlaces,limpia:true})],['Tablero',hojaXml(t,[2,...Array(8).fill(17)],{altos:ta,unir:tu,dibujo:true,limpia:true})],
-    ['Equipos',hojaXml(titulada(`Equipos · ${d.periodo} · ${d.equipos.length}`,equ,totalE),[11,12,12,18,26,16,26,24,16,14,16,16,40,40,28,16,30],{fija:3,filtro:'A3:Q'+fe,acostada:true})],
-    ['Visitas',hojaXml(titulada(`Visitas · ${d.periodo} · ${d.visitas.length}`,vis),[12,12,12,14,26,16,26,28,24,40,30],{fija:3,filtro:'A3:K'+(d.visitas.length+3),acostada:true})],
-    ['Por tipo',hojaXml(tipos,[36,16,22],{barras:tt?`C4:C${ft}`:'',limpia:true})],['Datos',hojaXml(datos,[32,16,16])],['Guía',hojaXml(guia,[28,80],{unir:[`A${guia.length-2}:B${guia.length-2}`],limpia:true})]];
+  const de=new Map(ordenes.map(o=>[o.id,o])),lc=d.cartera.length,lp=d.pagos.length,sum=(l,f)=>l.reduce((a,x)=>a+f(x),0),total=(c,n,v)=>[{f:`SUBTOTAL(109,${c}4:${c}${n+3})`,v},'totalpesos'];
+  const car=[cab(['Cliente','Teléfono','Orden','Equipo','Entregado','Vence','Días de atraso','Edad','Valor','Abonado','Saldo']),...d.cartera.map((x,i)=>b([x.o.nombre,x.o.telefono,ot(x.o),x.o.equipo,serie(enBogota(x.o.entregada_en)),serie(x.vence),x.atraso,EDADES[x.edad],[x.o.valor,'pesos'],[x.pagado,'pesos'],[{f:`I${i+4}-J${i+4}`,v:x.saldo},'pesos']]))];
+  const pag=[cab(['Fecha','Orden','Cliente','Medio','Nota','Valor']),...d.pagos.map(p=>{const o=de.get(p.orden_id);return b([serie(enBogota(p.creado_en)),o?ot(o):'',o?.nombre,MEDIOS[p.medio],[p.nota,'largo'],[p.valor,'pesos']])})];
+  const tec=[cab(['Técnico','Recibidos','Entregados','Días promedio','Valor de trabajos']),...d.tecnicos.map(x=>b([x.nombre,x.recibidos,x.entregados,x.dias===null?'—':Math.round(x.dias*10)/10,[x.valor,'pesos']]))];
+  const hojas=[['Portada',hojaXml(p,[3,34,72],{altos,unir,enlaces,limpia:true})],['Tablero',hojaXml(t,[2,...Array(10).fill(13.6)],{altos:ta,unir:tu,dibujo:true,limpia:true})],
+    ['Equipos',hojaXml(titulada(`Equipos · ${d.periodo} · ${d.equipos.length}`,equ,totalE),[11,12,12,18,26,16,26,24,16,14,16,16,40,40,28,16,30],{fija:3,filtro:'A3:Q'+fe,acostada:true}),'$A$3:$Q$'+fe],
+    ['Visitas',hojaXml(titulada(`Visitas · ${d.periodo} · ${d.visitas.length}`,vis),[12,12,12,14,26,16,26,28,24,40,30],{fija:3,filtro:'A3:K'+(d.visitas.length+3),acostada:true}),'$A$3:$K$'+(d.visitas.length+3)],
+    ['Cartera',hojaXml(titulada('Cartera a hoy · '+fechaDia(HOY()),car,lc&&[...Array(7).fill(['','total']),['Total','total'],total('I',lc,sum(d.cartera,x=>x.o.valor)),total('J',lc,sum(d.cartera,x=>x.pagado)),total('K',lc,sum(d.cartera,x=>x.saldo))]),[28,16,11,26,12,12,11,18,16,16,16],{fija:3,filtro:'A3:K'+(lc+3),acostada:true}),'$A$3:$K$'+(lc+3)],
+    ['Pagos',hojaXml(titulada(`Pagos recibidos · ${d.periodo} · ${lp}`,pag,lp&&[...Array(4).fill(['','total']),['Total','total'],total('F',lp,sum(d.pagos,x=>x.valor))]),[12,11,28,16,34,16],{fija:3,filtro:'A3:F'+(lp+3)}),'$A$3:$F$'+(lp+3)],
+    ['Por tipo',hojaXml(tipos,[36,16,22],{barras:tt?`C4:C${ft}`:'',limpia:true})],['Técnicos',hojaXml(titulada('Trabajo por técnico · '+d.periodo,tec),[32,14,14,16,20],{limpia:true})],['Datos',hojaXml(datos,[32,16,16])],['Guía',hojaXml(guia,[28,80],{unir:[`A${guia.length-2}:B${guia.length-2}`],limpia:true})]].filter(h=>entra(h[0]));
   const N=d.graficas.length,rels=l=>CAB+`<Relationships xmlns="${NS}package/2006/relationships">${l.map(([t,r],i)=>`<Relationship Id="rId${i+1}" Type="${REL}/${t}" Target="${r}"/>`).join('')}</Relationships>`;
   const color=c=>`<color rgb="FF${c}"/>`,letra=(t,n,c,x='')=>`<font>${n?'<b/>':''}${x}<sz val="${t}"/>${color(c)}<name val="Arial"/></font>`,relle=c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`,lado=(l,e,c)=>`<${l} style="${e}">${color(c)}</${l}>`,xf=([n,f,r,bo,al])=>`<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al?`<alignment ${al}/>`:''}</xf>`;
   const fuentes=[letra(10,0,'11151B'),letra(24,1,'FFFFFF'),letra(10,1,'FFFFFF'),'',letra(12,0,'FFFFFF'),letra(10,1,'11151B'),letra(14,1,'11151B'),letra(8,1,'4F5A67'),letra(9,0,'4F5A67'),letra(10,1,'1B5FB0','<u/>'),letra(16,1,'11151B'),...['0A7A33','8A5C00','1B5FB0','B3362C'].map(c=>letra(10,1,c))].map(x=>x||letra(10,0,'11151B')),rell=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>',...['1A2432','0B0F17','F5B301','F3F1EA','F0E9D2','EAF6EE','FDF5DC','E9F1FB','FCEDEB'].map(relle)];
   const estilos=CAB+`<styleSheet xmlns="${HOJA}"><numFmts count="4"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="&quot;$&quot;\\ #,##0"/><numFmt numFmtId="166" formatCode="0.0"/><numFmt numFmtId="167" formatCode="0.0%"/></numFmts><fonts count="${fuentes.length}">${fuentes.join('')}</fonts><fills count="${rell.length}">${rell.join('')}</fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left','right','top','bottom'].map(l=>lado(l,'thin','DAD5C6')).join('')}<diagonal/></border><border><left/><right/><top/>${lado('bottom','medium','F5B301')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${Object.keys(ESTILOS).length+1}">${[[0,0,0,0,''],...Object.values(ESTILOS)].map(xf).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const cx=3110000,cy=2180000,dibujo=CAB+`<xdr:wsDr xmlns:xdr="${DIB}spreadsheetDrawing" xmlns:a="${DIB}main">${d.graficas.map(([t],i)=>`<xdr:absoluteAnchor><xdr:pos x="${180000+(i%3)*(cx+70000)}" y="${yGraf+Math.floor(i/3)*(cy+70000)}"/><xdr:ext cx="${cx}" cy="${cy}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i+2}" name="Gráfica ${i+1}" descr="${xml(t)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${DIB}chart"><c:chart xmlns:c="${DIB}chart" xmlns:r="${REL}" r:id="rId${i+1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:absoluteAnchor>`).join('')}</xdr:wsDr>`;
-  const ofi='application/vnd.openxmlformats-officedocument.',tipoHoja=ofi+'spreadsheetml.',nombres=[['Equipos','A$3:$Q$'+fe,2],['Visitas','A$3:$K$'+(d.visitas.length+3),3]];
+  const ofi='application/vnd.openxmlformats-officedocument.',tipoHoja=ofi+'spreadsheetml.',nombres=hojas.flatMap(([h,,r],i)=>r?[[h,r,i]]:[]);
   const archivos=[
     ['[Content_Types].xml',CAB+`<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${[['xl/workbook.xml',tipoHoja+'sheet.main'],['xl/styles.xml',tipoHoja+'styles'],...hojas.map((_,i)=>[`xl/worksheets/sheet${i+1}.xml`,tipoHoja+'worksheet']),['xl/drawings/drawing1.xml',ofi+'drawing'],...d.graficas.map((_,i)=>[`xl/charts/chart${i+1}.xml`,ofi+'drawingml.chart'])].map(([r,t])=>`<Override PartName="/${r}" ContentType="${t}+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',rels([['officeDocument','xl/workbook.xml']])],
-    ['xl/workbook.xml',CAB+`<workbook xmlns="${HOJA}" xmlns:r="${REL}"><sheets>${hojas.map(([h],i)=>`<sheet name="${h}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${nombres.map(([h,r,i])=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${h}!$${r}</definedName>`).join('')}</definedNames></workbook>`],
+    ['xl/workbook.xml',CAB+`<workbook xmlns="${HOJA}" xmlns:r="${REL}"><sheets>${hojas.map(([h],i)=>`<sheet name="${h}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${nombres.length?'<definedNames>':''}${nombres.map(([h,r,i])=>`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${h}!${r}</definedName>`).join('')}${nombres.length?'</definedNames>':''}</workbook>`],
     ['xl/_rels/workbook.xml.rels',rels([...hojas.map((_,i)=>['worksheet',`worksheets/sheet${i+1}.xml`]),['styles','styles.xml']])],
     ['xl/styles.xml',estilos],...hojas.map(([,x],i)=>[`xl/worksheets/sheet${i+1}.xml`,x]),['xl/worksheets/_rels/sheet2.xml.rels',rels([['drawing','../drawings/drawing1.xml']])],
     ['xl/drawings/drawing1.xml',dibujo],['xl/drawings/_rels/drawing1.xml.rels',rels(d.graficas.map((_,i)=>['chart',`../charts/chart${i+1}.xml`]))],
@@ -263,16 +367,20 @@ async function hacerExcel(d){
 }
 
 // Primero se arma el archivo y después se elige: el celular solo deja compartir con un toque directo
-const D=$('#listo');let listo=null;
-for(const [id,hacer,tipo] of [['#apdf',hacerPdf,'PDF'],['#aexcel',hacerExcel,'Excel']])$(id).addEventListener('click',async e=>{
-  const b=e.currentTarget,a=$('#avisoinforme');b.disabled=true;a.textContent='';
+const D=$('#listo');let listo=null,armando=false;
+async function crearArchivo(hacer,donde=null){
+  if(armando)return;
+  const di=t=>{(donde||(T.open?T.querySelector('.error'):vista==='tablero'?$('#avisoinforme'):$('#fallo'))).textContent=t};
+  armando=true;di('Preparando el archivo…');
   try{
-    listo=await hacer(tab.informe);
+    listo=await hacer();di('');
     $('#larchivo').textContent=listo.name;D.querySelector('.error').textContent='';
     $('#lcompartir').hidden=!navigator.canShare?.({files:[listo]});$('#lbajar').className=$('#lcompartir').hidden?'fuerte':'';D.showModal();
-  }catch{a.textContent=`No se pudo crear el ${tipo}. Intente de nuevo.`}
-  b.disabled=false;
-});
+  }catch{di('No se pudo crear el archivo. Intente de nuevo.')}
+  armando=false;
+}
+$('#apdf').addEventListener('click',()=>crearArchivo(()=>hacerPdf(tab.informe)));
+$('#aexcel').addEventListener('click',()=>crearArchivo(()=>hacerExcel(tab.informe)));
 $('#lbajar').addEventListener('click',()=>{
   const u=URL.createObjectURL(listo),a=el('a',{href:u,download:listo.name});
   D.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);D.querySelector('.error').textContent='Archivo descargado.';

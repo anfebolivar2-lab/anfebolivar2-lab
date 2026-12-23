@@ -190,6 +190,30 @@ listo.querySelector('button').addEventListener('click',()=>{
 });
 pedir.disabled=false;
 
+// Consultar la orden: la base responde solo si el número y el teléfono coinciden
+const consulta=document.querySelector('#orden-form'),estadoOrden=document.querySelector('.estado-orden');
+consulta.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const b=consulta.querySelector('button'),nota=consulta.querySelector('.aviso'),numero=parseInt(consulta.elements.numero.value.replace(/\D/g,''),10);
+  if(b.disabled)return;
+  estadoOrden.hidden=true;
+  if(!numero){nota.textContent='Escriba el número de orden. Ejemplo: OT-0001.';return}
+  b.disabled=true;nota.textContent='Consultando…';
+  try{
+    const o=await bd('consultar_orden',{p_numero:numero,p_telefono:consulta.elements.telefono.value});
+    if(!o)nota.textContent='No encontramos una orden con ese número y ese teléfono. Revíselos o llámenos.';
+    else{
+      const pasos=[['recibido','Recibido en el taller'],['diagnostico','En diagnóstico'],['reparacion','En reparación'],['listo','Listo para entregar'],['entregado','Entregado']],va=pasos.findIndex(p=>p[0]===o.estado),dia=t=>fecha(new Date(+new Date(t)-5*36e5),{day:'numeric',month:'long',year:'numeric'});
+      nota.textContent='';
+      estadoOrden.querySelector('.equipo').textContent=[o.equipo,o.marca].filter(Boolean).join(' ');
+      estadoOrden.querySelector('ol').replaceChildren(...(va<0?[]:pasos).map(([,t],i)=>{const l=document.createElement('li');l.textContent=t;l.className=i<=va?'hecho':'';if(i===va)l.setAttribute('aria-current','step');return l}));
+      estadoOrden.querySelector('.nota').textContent=va<0?'Esta orden fue anulada. Llámenos si tiene dudas.':`Recibido el ${dia(o.recibida)}.`+(o.entregada?` Entregado el ${dia(o.entregada)}.`:o.prometida?` Entrega estimada: ${fecha(new Date(o.prometida),{day:'numeric',month:'long',year:'numeric'})}.`:'');
+      estadoOrden.hidden=false;estadoOrden.focus();
+    }
+  }catch(x){nota.textContent=x.message==='demasiadas_consultas'?'Hizo muchas consultas seguidas. Espere una hora o llámenos.':'No pudimos consultar. Revise internet e intente de nuevo.'}
+  b.disabled=false;
+});
+
 // Botón fijo de WhatsApp: sale al pasar la portada y se aparta cuando el formulario está a la vista
 const fijo=document.querySelector('.wa-fijo');
 if('IntersectionObserver' in window){

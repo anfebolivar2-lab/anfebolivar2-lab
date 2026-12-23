@@ -7,7 +7,7 @@ const ot=o=>'OT-'+String(o.numero).padStart(4,'0');
 const viva=v=>v.estado==='solicitada'||v.estado==='confirmada';
 const largo=f=>mayus(fecha(new Date(f),{weekday:'long',day:'numeric',month:'long'}));
 const HOY=()=>clave(new Date(Date.now()-5*36e5));
-let sesion=null,visitas=[],bloqueos=[],ordenes=[],vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
+let sesion=null,visitas=[],bloqueos=[],ordenes=[],pagos=[],cotizas=[],equipo=[],rol='',vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
 try{sesion=JSON.parse(sessionStorage.getItem('th-sesion'))}catch{/* sesión dañada: se pide entrar */}
 
 // Todo el texto entra con textContent: lo que escribe un cliente nunca se ejecuta
@@ -42,26 +42,28 @@ async function api(metodo,ruta,datos){
     return pedir(metodo,ruta,datos);
   }
 }
-const mensaje=e=>e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.';
+const AVISOS={pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ese pago ya estaba anulado.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
+const mensaje=e=>AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  guardar(null);visitas=[];bloqueos=[];ordenes=[];abierta=null;
+  guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];rol='';abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
-  document.querySelectorAll('.lista,.cifras,#indicadores,#graficas').forEach(x=>x.replaceChildren());
+  document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
   $('#panel').hidden=true;$('#entrada').hidden=false;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
-  const rol=await api('POST','/rest/v1/rpc/mi_rol',{});
+  rol=await api('POST','/rest/v1/rpc/mi_rol',{});
   if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
-  const jefe=rol==='administrador';
-  $('#rol').textContent=jefe?'Administrador':'Recepción';$('#irtablero').hidden=!jefe;
-  $('[data-vista=resumen]').hidden=!jefe;$('[data-vista=ajustes]').hidden=jefe;
+  const jefe=rol==='administrador',puede=PERMISOS[rol];
+  $('#rol').textContent=CARGOS[rol];document.body.dataset.rol=rol;
+  document.querySelectorAll('nav button').forEach(b=>{b.hidden=!puede.includes(b.dataset.vista)});
   $(jefe?'.cuenta':'#miscosas').append($('#cambiar'),$('#salir'));
-  if(!jefe&&(vista==='resumen'||vista==='tablero'))vista='recepcion';
-  api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=u.email},()=>{});
+  if(!puede.includes(vista))vista=puede[0];
+  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=u.email;return u},()=>null);
   await cargar();
   $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);
+  yo.then(u=>{if(sesion&&u?.user_metadata?.temporal&&!C.open)pedirClave('Cree su propia contraseña')});
 }
 // La base entrega de a 1000 filas: se piden todas
 async function traer(ruta){
@@ -69,8 +71,9 @@ async function traer(ruta){
   for(;;){const n=await api('GET',`${ruta}&limit=1000&offset=${filas.length}`);filas.push(...n);if(n.length<1000)return filas}
 }
 async function cargar(){
-  const n=await Promise.all([traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id'),api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA))),traer('/rest/v1/ordenes?select=*&order=numero.desc')]);
-  [visitas,bloqueos,ordenes]=n;$('#fallo').textContent='';pintar();
+  const suyo=rol!=='tecnico',si=r=>suyo?r():[];
+  const n=await Promise.all([si(()=>traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id')),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{}))]);
+  [visitas,bloqueos,ordenes,pagos,cotizas,equipo]=n;avisarNuevas();$('#fallo').textContent='';pintar();
 }
 $('#entrar').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -109,8 +112,8 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes'])$('#'+s).hidden=s!==v;
-  document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados'])$('#'+s).hidden=s!==v;
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===({cartera:'tablero',empleados:'resumen'}[v]||v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#globo').hidden=true;pintarTablero();
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.vista)));
@@ -128,7 +131,7 @@ function pintar(){
   $('.cifras').replaceChildren(...[[pend.length,'Por confirmar'],[dehoy.length,'Visitas de hoy'],[visitas.filter(v=>viva(v)&&v.fecha>h&&v.fecha<=semana).length,'Próximos 7 días'],[ordenes.filter(enTaller).length,'Equipos en el taller'],[visitas.filter(v=>v.estado==='terminada'&&v.fecha.slice(0,7)===h.slice(0,7)).length,'Terminadas este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   llenar('#pendientes',pend,'No hay solicitudes por confirmar.');
   llenar('#dehoy',dehoy,'Hoy no hay visitas.',false);
-  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();pintarRecepcion();
+  pintarMes();pintarDia();buscar();buscarOrden();pintarTablero();pintarRecepcion();pintarCartera();pintarEmpleados();
 }
 function pintarMes(){
   const [a,m]=mes.split('-').map(Number),uno=new Date(Date.UTC(a,m-1,1)),cerrados=festivos(a),celdas=[];
@@ -286,18 +289,19 @@ FA.addEventListener('submit',e=>{
 });
 function buscarOrden(){
   const q=plano($('#buscarorden').value.trim()),n=q.replace(/\D/g,''),e=$('#estadoorden').value;
-  const l=ordenes.filter(o=>(e==='todos'||(e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n)));
+  const peso=o=>enTaller(o)?['emergencia','urgente'].indexOf(o.prioridad)>>>0:9;
+  const l=ordenes.filter(o=>(e==='todos'||(e==='atrasada'?atrasada(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>Math.min(peso(a),8)-Math.min(peso(b),8));
   $('#ordenes').replaceChildren(...l.length?l.map(o=>el('button',{type:'button',className:'tarjeta',onclick:()=>fichaOrden(o.id)},
     el('b',{textContent:o.nombre}),el('span',{className:'etiqueta '+o.estado,textContent:TALLER[o.estado]}),
     el('small',{textContent:ot(o)+' · '+o.equipo+(o.marca?' '+o.marca:'')}),el('span'),
-    el('small',{textContent:'Llegó el '+momento(o.creada_en)}))):[vacio(ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
+    el('small',{textContent:['Llegó el '+momento(o.creada_en),nombreDe(o.tecnico_id)].filter(Boolean).join(' · ')}),el('span'),...senales(o))):[vacio(ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
 }
 const momento=t=>new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'});
 $('#buscarorden').addEventListener('input',buscarOrden);
 $('#estadoorden').addEventListener('change',buscarOrden);
 function avisarOrden(o){
   const t={recibido:'recibimos su equipo en el taller.',diagnostico:'su equipo está en diagnóstico.',reparacion:'su equipo está en reparación.',listo:'su equipo está listo. Ya puede pasar a recogerlo.',entregado:'gracias por confiar en nosotros. ¿Cómo le ha funcionado el equipo?',anulado:'su orden fue anulada.'}[o.estado];
-  return `https://wa.me/${celular(o.telefono)}?text=`+encodeURIComponent(`Hola, ${o.nombre}. Le escribimos de TODOHIDRAULICOS: ${t} Equipo: ${o.equipo}. Orden: ${ot(o)}.`);
+  return `https://wa.me/${celular(o.telefono)}?text=`+encodeURIComponent(`Hola, ${o.nombre}. Le escribimos de TODOHIDRAULICOS: ${t} Equipo: ${o.equipo}. Orden: ${ot(o)}.${enTaller(o)?` Consulte cómo va en ${location.origin}/#orden`:''}`);
 }
 function fichaOrden(id,texto=''){
   const o=ordenes.find(x=>x.id===id);
@@ -310,15 +314,16 @@ function fichaOrden(id,texto=''){
   const pasar=(e,t,c)=>boton(t,()=>ponerOrden({estado:e},'Estado cambiado. Avísele al cliente por WhatsApp.'),c);
   if(o.estado==='anulado')a.push(pasar('recibido','Volver a abrir'));
   else{
-    if(i<4)a.push(pasar(PASOS[i+1],i===3?'Entregar al cliente':'Pasar a: '+TALLER[PASOS[i+1]],'fuerte'));
-    if(i>0)a.push(pasar(PASOS[i-1],'Devolver a: '+TALLER[PASOS[i-1]]));
-    if(i<4)a.push(boton('Anular orden',()=>confirm('¿Anular esta orden? No se borra: queda guardada como anulada.')&&ponerOrden({estado:'anulado'},'Orden anulada.'),'peligro'));
+    const tec=rol==='tecnico';
+    if(i<(tec?3:4))a.push(pasar(PASOS[i+1],i===3?'Entregar al cliente':'Pasar a: '+TALLER[PASOS[i+1]],'fuerte'));
+    if(i>(tec?1:0)&&!(tec&&i===4))a.push(pasar(PASOS[i-1],'Devolver a: '+TALLER[PASOS[i-1]]));
+    if(i<4&&!tec)a.push(boton('Anular orden',()=>confirm('¿Anular esta orden? No se borra: queda guardada como anulada.')&&ponerOrden({estado:'anulado'},'Orden anulada.'),'peligro'));
   }
   T.querySelector('.acciones').replaceChildren(...a);
-  T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca',o.marca],['Modelo',o.modelo],['Ubicación',o.ubicacion],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Valor cobrado',o.valor!=null&&pesos(o.valor)]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
-  $('#onota').value=o.nota||'';$('#ovalor').value=o.valor??'';$('#oubicacion').value=o.ubicacion||'';
+  T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca',o.marca],['Modelo',o.modelo],['Ubicación',o.ubicacion],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Prioridad',PRIORIDAD[o.prioridad]],['Entrega prometida',o.prometida&&largo(o.prometida)+(atrasada(o)?' (atrasada)':'')],['Horómetro',o.horometro!=null&&o.horometro+' horas']].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);
   T.querySelector('.error').textContent=texto;
-  if(!T.open)T.showModal();
+  if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});T.showModal()}
   verFotos(id);
 }
 async function ponerOrden(datos,texto){
@@ -332,9 +337,7 @@ async function ponerOrden(datos,texto){
   botones(false);
 }
 $('#guardaronota').addEventListener('click',()=>{
-  if(!$('#ovalor').reportValidity())return;
-  const v=$('#ovalor').value;
-  ponerOrden({nota:$('#onota').value.trim()||null,ubicacion:$('#oubicacion').value.trim()||null,valor:v===''?null:+v},'Guardado.');
+  const d=leerTrabajo();if(d)ponerOrden(d,'Guardado.');
 });
 $('#vertablas').addEventListener('click',()=>{tab.tablas=!tab.tablas;pintarTablero()});
 
@@ -346,12 +349,12 @@ C.querySelector('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,err=f.querySelector('.error');
   if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
-  try{await api('PUT','/auth/v1/user',{password:f.nueva.value});f.reset();err.textContent='Contraseña cambiada ✓'}
+  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});f.reset();err.textContent='Contraseña cambiada ✓'}
   catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });
 
 // Se actualiza sola cada minuto mientras se está viendo
-setInterval(()=>{if(sesion&&!document.hidden&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
+setInterval(()=>{if(sesion&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
 // Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
 addEventListener('DOMContentLoaded',()=>{
   const vuelta=new URLSearchParams(location.hash.slice(1));

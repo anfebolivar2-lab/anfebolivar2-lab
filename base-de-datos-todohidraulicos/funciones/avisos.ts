@@ -1,4 +1,4 @@
-// Avisa al celular del equipo: visita nueva, pendientes del día o informe del mes. El aviso va sin datos del cliente.
+// Avisa al celular del equipo: visita nueva, pendientes del día, informe del mes o versión nueva. El aviso va sin datos del cliente.
 // Es pública a propósito: solo entrega lo que la base ya dejó pendiente y no devuelve nada.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -25,6 +25,11 @@ Deno.serve(async (req) => {
       // El celular pregunta de qué era el aviso: visita, pendientes o informe
       if (new URL(req.url).searchParams.has('ultimo')) return new Response(JSON.stringify({ clase: (await bd.rpc('ultimo_aviso')).data }), { headers: { ...cabeceras, 'Cache-Control': 'no-store' } });
       return new Response(JSON.stringify({ publica: (await llave()).publica }), { headers: cabeceras });
+    }
+    // Cada 10 minutos la base pide mirar si se publicó otra versión. La dirección es fija: quien llame no la puede cambiar
+    if (new URL(req.url).searchParams.has('version')) {
+      const v = await fetch('https://todohidraulicos.vercel.app/todohidraulicos/panel/version.json', { signal: AbortSignal.timeout(8000) }).then((r) => r.ok ? r.json() : null).catch(() => null);
+      if (typeof v?.version === 'string' && /^[0-9.]{5,20}$/.test(v.version)) await bd.rpc('version_publicada', { p: v.version });
     }
     const { data: destinos } = await bd.rpc('tomar_avisos');
     if (destinos?.length) {

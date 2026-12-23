@@ -295,18 +295,43 @@ function pdfCuentas(H){const a=cuentasPago.filter(c=>c.activa&&c.tipo!=='enlace'
 let instalar=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instalar=e});
 addEventListener('appinstalled',()=>{instalar=null;tostar('Aplicación instalada.')});
+const APK='/todohidraulicos/app/TODOHIDRAULICOS.apk',MIA=$('meta[name=version]').content;
+async function versionNueva(){
+  const r=await fetch('/todohidraulicos/panel/version.json',{cache:'no-store'}),{version:v}=await r.json();
+  if(!r.ok||!/^[\d.]+$/.test(v))throw 0;
+  return v===MIA?'':v;
+}
+// Se actualiza sola al volver a la aplicación o cada 10 minutos. Si hay algo a medio escribir o una ventana abierta, espera para no perderlo.
+let escribiendo=false,revisada=Date.now();
+addEventListener('input',e=>{if(e.target.closest('form,dialog'))escribiendo=true},true);
+addEventListener('click',e=>{if(e.target.matches('input[type=file]'))escribiendo=true},true);
+addEventListener('reset',()=>{escribiendo=false},true);
+async function ponerseAlDia(){
+  if(document.hidden||!navigator.onLine||Date.now()-revisada<60000)return;
+  revisada=Date.now();
+  try{
+    const v=await versionNueva();
+    if(!v||sessionStorage.getItem('th-version')===v)return;
+    if(escribiendo||armando||vigia!=null||document.querySelector('dialog[open]')){tostar('Hay una versión nueva. Toque «Buscar actualización» cuando termine.');return}
+    sessionStorage.setItem('th-version',v);location.reload();
+  }catch{/* sin conexión: se intenta después */}
+}
+document.addEventListener('visibilitychange',ponerseAlDia);setInterval(ponerseAlDia,600000);
 const ACCION={
   async instalar(){
     if(matchMedia('(display-mode: standalone)').matches){tostar('La aplicación ya está instalada.');return}
+    if(/Android/i.test(navigator.userAgent)){
+      const a=el('a',{href:APK,download:'TODOHIDRAULICOS.apk'});document.body.append(a);a.click();a.remove();
+      detalle('Instalar la aplicación',[['1. Abra el archivo','Se está descargando TODOHIDRAULICOS.apk. Al terminar, tóquelo en la notificación o en la carpeta Descargas.'],['2. Dé el permiso','La primera vez, el celular pide permiso para instalar aplicaciones desde el navegador. Actívelo y vuelva atrás.'],['3. Toque Instalar','Abra TODOHIDRAULICOS, entre con su correo y toque «Activar avisos» en Ajustes. Necesita tener Chrome.'],['Actualizaciones','La aplicación se actualiza sola. No tiene que descargar este archivo otra vez.']],[el('a',{className:'boton',href:APK,download:'TODOHIDRAULICOS.apk',textContent:'Descargar otra vez'})]);
+      return;
+    }
     if(instalar){const i=instalar;instalar=null;await i.prompt();return}
-    detalle('Instalar en el celular',[['En Android','Abra esta página en Chrome, toque el menú de tres puntos y elija «Agregar a la pantalla principal» o «Instalar aplicación».'],['En iPhone','Abra esta página en Safari, toque Compartir y elija «Agregar a inicio».']],[]);
+    detalle('Instalar la aplicación',[['En Android','Abra esta página en el celular y toque este mismo botón: se descarga la aplicación.'],['En iPhone','Abra esta página en Safari, toque Compartir y elija «Agregar a inicio».'],['En computador','En Chrome o Edge, toque el icono de instalar que sale en la barra de direcciones.']],[]);
   },
   async buscar(){
-    const mia=$('meta[name=version]').content;
     try{
-      const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),n=new DOMParser().parseFromString(t,'text/html').querySelector('meta[name=version]')?.content;
-      if(!n)throw 0;
-      if(n===mia)tostar(`Ya tiene la última versión (${mia}).`);else if(confirm('Hay una versión nueva. ¿Actualizar ahora?'))location.reload();
+      const n=await versionNueva();
+      if(!n)tostar(`Ya tiene la última versión (${MIA}).`);else if(confirm('Hay una versión nueva. ¿Actualizar ahora?'))location.reload();
     }catch{tostar('No se pudo buscar. Revise internet e intente de nuevo.')}
   },
   async actualizar(){tostar('Actualizando…');try{await cargar();tostar('Datos actualizados.')}catch(e){if(sesion)tostar(mensaje(e))}}

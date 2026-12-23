@@ -492,3 +492,8 @@ button.btn:not(.primary){background:none;color:var(--white)}.noimprime{display:f
 .junto{white-space:nowrap}.historia summary{padding:12px 0}
 
 .card:has(.toda){position:relative}.card .toda{color:inherit;text-decoration:none}.card .toda::after{content:"";position:absolute;inset:0}.card .toda:focus-visible{outline:none}.card:has(.toda:focus-visible){outline:3px solid var(--yellow);outline-offset:3px}
+
+/* Las dos sedes, lado a lado */
+.places.dos{gap:20px;margin-top:28px;align-content:start}.places.dos .place{grid-column:auto;padding:20px}
+.places.dos img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:18px}.places.dos .place p{min-height:3.2em}
+@media(max-width:760px){.places.dos{grid-template-columns:1fr}.places.dos .place{padding:14px}.places.dos .place p{min-height:0}}

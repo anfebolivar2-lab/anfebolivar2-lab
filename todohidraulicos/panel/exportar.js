@@ -221,7 +221,7 @@ async function documento(tipo,numero,datos){
   return {P,H,fin};
 }
 const deOrden=o=>[['Cliente',o.nombre],['Teléfono',o.telefono],['Equipo',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Horómetro',o.horometro!=null&&o.horometro+' horas'],['Orden',ot(o)]];
-const firmas=(P,H,l)=>{H.cabe(90);const y=H.y+58;l.forEach((t,i)=>{const x=M+i*275;P.linea(x,y,x+225,y,'#4f5a67');P.texto(t,x,y+14,{t:9,c:GRIS})});H.y+=90};
+const firmas=(P,H,l,f=[])=>{H.cabe(90);const y=H.y+58;l.forEach((t,i)=>{const x=M+i*275;P.linea(x,y,x+225,y,'#4f5a67');P.texto(t,x,y+14,{t:9,c:GRIS});if(f[i]){P.forma(f[i].datos.trazo,{borde:'#11151b',g:4,k:.42,x:x+50,y:y-56});P.texto(`${f[i].datos.nombre} · ${momento(f[i].creado_en)}`,x,y+25,{t:8,max:225})}});H.y+=100};
 async function pdfCotizacion(c,o){
   const hasta=clave(new Date(+new Date(enBogota(c.creada_en))+c.dias*DIA)),{sub,imp}=cuentaZ(c.items,c.iva);
   const {P,H,fin}=await documento('Cotización',cz(c),[...deOrden(o),['Fecha de cotización',fechaDia(enBogota(c.creada_en))],['Válida hasta',fechaDia(hasta)]]);
@@ -236,23 +236,27 @@ async function pdfCotizacion(c,o){
   return fin(`${cz(c)}-TODOHIDRAULICOS`);
 }
 async function pdfRecibo(o){
+  await traerFirmas('orden_id=eq.'+o.id);const suya=suyas(o).filter(a=>!a.anulado_en).reverse();
   const {P,H,fin}=await documento('Recibo de recepción',ot(o),[...deOrden(o),['Recibido el',momento(o.creada_en)],['Entrega prometida',fechaDia(o.prometida)]]);
   H.titulo('Falla que reporta el cliente');H.parrafo(o.falla);H.titulo('Cómo llegó');H.parrafo(o.llegada);H.titulo('Dejó con el equipo');H.parrafo(o.accesorios||'Nada adicional.');
+  seccionActas(H,suya.filter(a=>a.tipo==='revision'));
   H.parrafo(`Consulte el estado con su número de orden y su teléfono en ${location.origin}/#orden`,{t:9,c:GRIS});
-  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS']);
+  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[firmaDe(suya,'recibe')]);
   return fin(`${ot(o)}-recibo-TODOHIDRAULICOS`);
 }
 async function pdfTecnico(o){
+  await traerFirmas('orden_id=eq.'+o.id);const suya=suyas(o).filter(a=>!a.anulado_en).reverse();
   const {P,H,fin}=await documento('Informe técnico',ot(o),[...deOrden(o),['Estado',TALLER[o.estado]],['Técnico',nombreDe(o.tecnico_id)],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)]]);
   H.titulo('Falla reportada');H.parrafo(o.falla);H.titulo('Cómo llegó');H.parrafo(o.llegada);H.titulo('Diagnóstico');H.parrafo(o.diagnostico||'Pendiente.');H.titulo('Trabajo realizado');H.parrafo(o.solucion||'Pendiente.');
   const u=usados(o.id);if(u.length){H.titulo('Repuestos y productos usados',90);H.tabla([{t:'Producto',w:395},{t:'Cantidad',w:120,a:'d',n:true}],u.map(([p,n])=>[rotulo(p),cuanto(n,p)]))}
+  seccionActas(H,suya.filter(a=>['presion','calidad','garantia'].includes(a.tipo)));
   const l=await api('POST','/storage/v1/object/list/equipos',{prefix:o.id+'/',limit:12,sortBy:{column:'name',order:'asc'}});
   if(l.length){
     H.titulo('Fotos del equipo',230);
     const fotos=await Promise.all(l.map(async f=>{const c=await dibujar(await api('GET',`/storage/v1/object/authenticated/equipos/${o.id}/${f.name}`),900);return {w:c.width,h:c.height,lado:LADOS[parseInt(f.name)-1]||'Otra foto',datos:new Uint8Array(await (await new Promise(s=>c.toBlob(s,'image/jpeg',.8))).arrayBuffer())}}));
     fotos.forEach((f,i)=>{if(i%2===0)H.cabe(196);const X=M+(i%2)*263,k=Math.min(252/f.w,170/f.h);P.caja(X,H.y,252,170,'#f3f1ea');P.imagen(f,X+(252-f.w*k)/2,H.y+(170-f.h*k)/2,f.w*k,f.h*k);P.texto(f.lado,X,H.y+182,{t:8,c:GRIS});if(i%2||i===fotos.length-1)H.y+=196});
   }
-  firmas(P,H,['Técnico responsable','Recibe el cliente']);
+  firmas(P,H,['Técnico responsable','Recibe el cliente'],[null,firmaDe(suya,'entrega')]);
   return fin(`${ot(o)}-informe-tecnico-TODOHIDRAULICOS`);
 }
 async function pdfCuenta(c){

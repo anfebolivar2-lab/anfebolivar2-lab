@@ -42,7 +42,7 @@ async function api(metodo,ruta,datos){
     return pedir(metodo,ruta,datos);
   }
 }
-const AVISOS={pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se usó en esta orden.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
+const AVISOS={pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se usó en esta orden.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',compra_cerrada:'Esa compra ya se recibió o se anuló.',fechas:'La fecha final no puede ser antes de la inicial.',codigo_malo:'Ese código no es correcto. Escriba el que sale ahora en la aplicación.',cotizacion_cerrada:'Esa cotización ya fue respondida.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
 const mensaje=e=>AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
@@ -50,10 +50,11 @@ function cerrarSesion(texto=''){
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
-  miCorreo=miId=miNombre='';limpiarModulos();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;verOlvido(false);$('#entrar .error').textContent=texto;
+  miCorreo=miId=miNombre='';limpiarModulos();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
   rol=await api('POST','/rest/v1/rpc/mi_rol',{});
+  if(!rol&&await faltaCodigo())return;
   if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
   const puede=PERMISOS[rol];
   $('#rol').textContent=CARGOS[rol];document.body.dataset.rol=rol;
@@ -62,7 +63,7 @@ async function abrir(){
   const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar();
-  $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);
+  $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirPedida();
   yo.then(u=>{if(sesion&&u?.user_metadata?.temporal&&!C.open)pedirClave('Cree su propia contraseña')});
 }
 // La base entrega de a 1000 filas: se piden todas
@@ -72,7 +73,7 @@ async function traer(ruta){
 }
 async function cargar(){
   const suyo=rol!=='tecnico',si=r=>suyo?r():[];
-  const n=await Promise.all([si(()=>traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id')),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{})),traerInventario(),traerModulos()]);
+  const n=await Promise.all([traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id'),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{})),traerInventario(),traerModulos()]);
   [visitas,bloqueos,ordenes,pagos,cotizas,equipo]=n;avisarNuevas();$('#fallo').textContent='';pintar();
 }
 $('#entrar').addEventListener('submit',async e=>{
@@ -112,7 +113,7 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas'])$('#'+s).hidden=s!==v;
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#globo').hidden=true;pintarTablero();
 }
@@ -204,7 +205,7 @@ function ficha(id,texto=''){
   const a=[];
   if(v.estado==='solicitada')a.push(boton('Confirmar visita',()=>poner({estado:'confirmada'},'Visita confirmada. Avísele al cliente por WhatsApp.'),'fuerte'));
   if(v.estado==='confirmada')a.push(boton('Marcar terminada',()=>poner({estado:'terminada'},'Visita terminada.'),'fuerte'));
-  if(viva(v))a.push(boton('Cancelar visita',()=>confirm('¿Cancelar esta visita? La hora queda libre para otro cliente.')&&poner({estado:'cancelada'},'Visita cancelada. Avísele al cliente por WhatsApp.'),'peligro'));
+  if(viva(v))a.push(boton('Cancelar visita',()=>confirm('¿Cancelar esta visita? La hora queda libre para otro cliente.')&&poner({estado:'cancelada'},'Visita cancelada. Avísele al cliente por WhatsApp.'+(deTipo('espera').length?' Hay personas en la lista de espera: véala en Agenda.':'')),'peligro'));
   else a.push(boton('Volver a abrir',()=>poner({estado:'confirmada'},'La visita volvió a quedar confirmada.')));
   const suya=ordenes.find(o=>o.visita_id===v.id);
   if(suya)a.push(boton('Ver orden '+ot(suya),()=>{F.close();fichaOrden(suya.id)}));
@@ -326,7 +327,7 @@ function fichaOrden(id,texto=''){
   $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);
   T.querySelector('.error').textContent=texto;
   if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});T.showModal()}
-  verFotos(id);
+  verFotos(id);verVideos(id);
 }
 async function ponerOrden(datos,texto){
   const id=ordenAbierta,botones=v=>T.querySelectorAll('.acciones button,#guardaronota').forEach(b=>{b.disabled=v});

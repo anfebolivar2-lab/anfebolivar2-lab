@@ -26,9 +26,11 @@ async function intentar(hacer,texto,donde=null){
 }
 async function traerModulos(){
   const T1=(n,o,si=true)=>si?traer(`/rest/v1/${n}?select=*&order=${o}`):[],suyo=rol!=='tecnico';
-  [pedidos,descuentos,gastos,recorridos,cuentasPago]=await Promise.all([T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo)]);
+  let a;[pedidos,descuentos,gastos,recorridos,cuentasPago,a,fichas,calificaciones,portales,cambios]=await Promise.all([T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo),traer('/rest/v1/actas?select=*&tipo=not.in.(recibe,entrega)&order=creado_en.desc,id'),T1('fichas','creado_en.desc,id'),T1('calificaciones','creado_en.desc,id',suyo),T1('portales','id',suyo),jefe()?api('GET','/rest/v1/cambios?select=*&order=id.desc&limit=500'):[]]);
+  // Las firmas pesan más: se piden solo al abrir cada orden o visita
+  actas=[...a,...actas.filter(x=>x.tipo==='recibe'||x.tipo==='entrega')];
 }
-function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
+function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
 
 // ---------- PDF y Excel de cualquier lista ----------
 const SACA={
@@ -61,7 +63,7 @@ document.querySelectorAll('.imprime').forEach(b=>b.addEventListener('click',()=>
 // Ventana con el detalle de un cliente, un recorrido o una ayuda
 const X=$('#detalle');
 function detalle(titulo,datos,botones,...cuerpo){
-  $('#dtitulo').textContent=titulo;X.querySelector('dl').replaceChildren(...datos.filter(d=>d[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  atendiendo=null;$('#dtitulo').textContent=titulo;X.querySelector('dl').replaceChildren(...datos.filter(d=>d[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
   X.querySelector('.par').replaceChildren(...botones);$('#dcuerpo').replaceChildren(...cuerpo);if(!X.open)X.showModal();
 }
 
@@ -69,7 +71,7 @@ function detalle(titulo,datos,botones,...cuerpo){
 function pintarKanban(){
   opciones($('#quienpanel'),gente(),el('option',{value:'',textContent:'Todos'}),el('option',{value:'nadie',textContent:'Sin asignar'}));
   const q=$('#quienpanel').value,l=ordenes.filter(o=>!q||(q==='nadie'?!o.tecnico_id:o.tecnico_id===q));
-  $('#kanban').replaceChildren(...PASOS.slice(0,4).map(p=>{const x=l.filter(o=>o.estado===p);return el('div',{},el('h2',{},TALLER[p],el('span',{textContent:x.length})),el('div',{className:'lista'},...x.length?x.slice(0,30).map(tarjetaOrden):[vacio('Sin equipos.')]))}));
+  $('#kanban').replaceChildren(...PASOS.slice(0,4).map(p=>{const x=l.filter(o=>o.estado===p);return el('div',{'data-paso':p},el('h2',{},TALLER[p],el('span',{textContent:x.length})),el('div',{className:'lista'},...x.length?x.slice(0,30).map(o=>{const t=tarjetaOrden(o);t.draggable=true;t.dataset.orden=o.id;return t}):[vacio('Sin equipos.')]))}));
 }
 
 // ---------- Registros: todo lo que ha pasado ----------
@@ -127,7 +129,7 @@ function losClientes(){
 }
 function verCliente(c){
   const abre=(t,d,l,f)=>fichita(t,d,l,boton('Abrir',()=>{X.close();f()}));
-  detalle(c.nombre,[['Teléfono',c.telefono],['Correo',[...c.ordenes,...c.visitas].find(x=>x.correo)?.correo],['Debe',c.debe?pesos(c.debe):'']],[ir('Llamar','tel:+'+celular(c.telefono)),ir('Escribir por WhatsApp','https://wa.me/'+celular(c.telefono)),boton('Hacer pedido',()=>{X.close();nuevoPedido(c)})],
+  detalle(c.nombre,[['Teléfono',c.telefono],['Correo',[...c.ordenes,...c.visitas].find(x=>x.correo)?.correo],['Debe',c.debe?pesos(c.debe):'']],[ir('Llamar','tel:+'+celular(c.telefono)),ir('Escribir por WhatsApp','https://wa.me/'+celular(c.telefono)),boton('Hacer pedido',()=>{X.close();nuevoPedido(c)}),boton('Cuenta en línea',()=>portalDe(c.nombre,c.telefono))],
     el('div',{className:'lista'},...c.ordenes.map(o=>abre(`${ot(o)} · ${o.equipo}`,TALLER[o.estado],momento(o.creada_en),()=>fichaOrden(o.id))),...c.visitas.map(v=>abre('Visita · '+v.equipo,NOMBRES[v.estado],`${fechaDia(v.fecha)} · ${HORAS[v.hora]}`,()=>ficha(v.id))),...c.pedidos.map(p=>fichita(pd(p),pesos(p.total),`${PEDIDO[p.estado]} · ${fechaDia(p.fecha)}`))));
 }
 function pintarClientes(){
@@ -203,7 +205,7 @@ function pintarRuta(){
   const v=visitas.filter(x=>x.fecha===f&&(x.estado==='confirmada'||x.estado==='terminada')&&(!q||x.responsable_id===q)).sort(orden),p=pedidos.filter(x=>x.estado==='pendiente'&&x.direccion&&x.fecha===f&&(!q||x.responsable_id===q));
   const lugar=x=>x.latitud!=null?`${x.latitud},${x.longitud}`:(x.lugar||x.direccion)+', Huila, Colombia',paradas=[...v.filter(x=>x.estado==='confirmada'),...p].map(lugar).slice(0,10);
   $('#abrirruta').replaceChildren(...paradas.length>1?[ir(`Abrir la ruta completa (${paradas.length} paradas)`,`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(paradas.at(-1))}&waypoints=${encodeURIComponent(paradas.slice(0,-1).join('|'))}`)]:[]);
-  $('#lruta').replaceChildren(...v.length+p.length?[...v.map(x=>fichita(`${HORAS[x.hora]} · ${x.nombre}`,NOMBRES[x.estado],[x.equipo,x.lugar||'Ubicación GPS','Falla: '+x.falla,nombreDe(x.responsable_id)?'Va: '+nombreDe(x.responsable_id):rol!=='tecnico'&&'Sin asignar'],boton('Ver mapa',()=>verMapa(x.nombre||x.cliente,lugar(x),[['Lugar',x.lugar||x.direccion]])),comoLlegar(lugar(x)),ir('Llamar','tel:+'+celular(x.telefono)),...rol==='tecnico'?[]:[boton('Abrir',()=>ficha(x.id))])),...p.map(x=>fichita(`Entrega · ${x.cliente}`,pd(x),[itemsDe(x).map(([y,c])=>`${cuanto(c,y)} de ${y.nombre}`).join(', '),x.direccion,nombreDe(x.responsable_id)?'Va: '+nombreDe(x.responsable_id):'Sin asignar'],boton('Ver mapa',()=>verMapa(x.nombre||x.cliente,lugar(x),[['Lugar',x.lugar||x.direccion]])),comoLlegar(lugar(x)),ir('Llamar','tel:+'+celular(x.telefono))))]:[vacio(rol==='tecnico'?'No tiene visitas asignadas para este día.':'No hay visitas confirmadas ni entregas para este día.')]);
+  $('#lruta').replaceChildren(...v.length+p.length?[...v.map(x=>fichita(`${HORAS[x.hora]} · ${x.nombre}`,NOMBRES[x.estado],[x.equipo,x.lugar||'Ubicación GPS','Falla: '+x.falla,nombreDe(x.responsable_id)?'Va: '+nombreDe(x.responsable_id):rol!=='tecnico'&&'Sin asignar'],boton('Ver mapa',()=>verMapa(x.nombre||x.cliente,lugar(x),[['Lugar',x.lugar||x.direccion]])),comoLlegar(lugar(x)),ir('Llamar','tel:+'+celular(x.telefono)),boton('Atender',()=>atender(x),'fuerte'),...rol==='tecnico'?[]:[boton('Abrir',()=>ficha(x.id))])),...p.map(x=>fichita(`Entrega · ${x.cliente}`,pd(x),[itemsDe(x).map(([y,c])=>`${cuanto(c,y)} de ${y.nombre}`).join(', '),x.direccion,nombreDe(x.responsable_id)?'Va: '+nombreDe(x.responsable_id):'Sin asignar'],boton('Ver mapa',()=>verMapa(x.nombre||x.cliente,lugar(x),[['Lugar',x.lugar||x.direccion]])),comoLlegar(lugar(x)),ir('Llamar','tel:+'+celular(x.telefono))))]:[vacio(rol==='tecnico'?'No tiene visitas asignadas para este día.':'No hay visitas confirmadas ni entregas para este día.')]);
 }
 $('#fresponsable').addEventListener('change',e=>poner({responsable_id:e.target.value||null},'Responsable guardado.'));
 

@@ -1,6 +1,6 @@
 // Cartera, pagos, cotizaciones, empleados e informes a la medida
 const CARGOS={administrador:'Administrador',recepcion:'Recepción',tecnico:'Técnico'};
-const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes'],recepcion:['recepcion','panelhoy','taller','agenda','todas','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes']};
+const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'],recepcion:['recepcion','panelhoy','taller','agenda','todas','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','personal','opiniones'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
 const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};
@@ -59,7 +59,7 @@ function fichaTrabajo(o){
   t.replaceChildren(el('option',{value:'',textContent:'Sin asignar'}),...equipo.filter(e=>e.id&&(e.activo&&e.rol==='tecnico'||e.id===o.tecnico_id)).map(e=>el('option',{value:e.id,textContent:e.nombre||e.correo})));
   t.value=o.tecnico_id||'';
   for(const k of ['prioridad','prometida','horometro','diagnostico','solucion','valor','vence'])$('#o'+k).value=o[k]??'';
-  $('#pagar').reset();$('#usar').reset();pintarDinero();pintarUsados(o);
+  $('#pagar').reset();$('#usar').reset();pintarDinero();pintarUsados(o);fichaActas(o);
   const serie=plano(o.serie),otras=ordenes.filter(x=>x.id!==o.id&&x.estado!=='anulado'),misma=x=>serie&&plano(x.serie)===serie;
   const l=[...otras.filter(misma).map(x=>[x,'Esta misma máquina']),...otras.filter(x=>!misma(x)&&quien(x)===quien(o)).map(x=>[x,'Otro equipo de este cliente'])];
   $('#ohistorial').replaceChildren(...l.length?l.map(([x,t])=>fichita(`${ot(x)} · ${x.equipo}`,TALLER[x.estado],[t+' · '+momento(x.creada_en),'Falla: '+x.falla,x.solucion&&'Solución: '+x.solucion],boton('Abrir',()=>{T.scrollTop=0;T.querySelectorAll('details').forEach(d=>{d.open=false});fichaOrden(x.id)}))):[vacio('No hay trabajos anteriores.')]);
@@ -75,7 +75,7 @@ function pintarDinero(){
   $('#odinero').replaceChildren(el('p',{textContent:o.valor==null?`Sin valor todavía. Abonado: ${pesos(p)}.`:`Valor ${pesos(o.valor)} · Abonado ${pesos(p)} · Falta ${pesos(o.valor-p)}`}));
   $('#pagar').hidden=o.estado==='anulado'||o.valor!=null&&p>=o.valor;
   $('#opagos').replaceChildren(...pagos.filter(x=>x.orden_id===o.id).map(pagoFila));
-  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(cz(c),pesos(c.total),`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>ponerCotiza(c.id,'rechazada'))]:[])));
+  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(cz(c),pesos(c.total),[`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,c.respondida_por&&`Respondió ${c.respondida_por} desde el enlace, ${momento(c.respondida_en)}`],boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('Enviar enlace',()=>enviarCotiza(c,o),'fuerte'),boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>ponerCotiza(c.id,'rechazada'))]:[])));
 }
 const cz=c=>'COT-'+String(c.numero).padStart(4,'0');
 async function ponerCotiza(id,estado){
@@ -209,10 +209,5 @@ function avisarNuevas(){
   const t=nuevas.length===1?`Visita nueva: ${nuevas[0].nombre}, ${largo(nuevas[0].fecha).toLowerCase()} a las ${HORAS[nuevas[0].hora]}`:`Llegaron ${nuevas.length} visitas nuevas`;
   $('#llego').textContent=t;
   if(sonido){const o=sonido.createOscillator(),g=sonido.createGain();g.gain.value=.15;o.frequency.value=880;o.connect(g).connect(sonido.destination);o.start();o.stop(sonido.currentTime+.35)}
-  try{if(window.Notification?.permission==='granted')new Notification('TODOHIDRAULICOS',{body:'Llegó una visita nueva'})}catch{/* en algunos celulares solo suena */}
+  try{if(!conPush&&window.Notification?.permission==='granted')new Notification('TODOHIDRAULICOS',{body:'Llegó una visita nueva'})}catch{/* en algunos celulares solo suena */}
 }
-$('#avisos').addEventListener('click',async e=>{
-  const b=e.currentTarget;sonido??=new AudioContext();
-  try{await window.Notification?.requestPermission()}catch{/* sin avisos del sistema: queda el sonido */}
-  b.textContent='Avisos activos ✓';b.disabled=true;
-});

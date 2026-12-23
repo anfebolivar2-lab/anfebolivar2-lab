@@ -346,12 +346,22 @@ $('#vertablas').addEventListener('click',()=>{tab.tablas=!tab.tablas;pintarTable
 
 // Cambiar clave
 const C=$('#clave');
+// Mira si la contraseña salió en robos de datos. Solo se envían las 5 primeras letras de su huella, nunca la contraseña.
+// Si el servicio no responde, no se le impide cambiarla.
+async function filtrada(clave){
+  try{
+    const h=[...new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(clave)))].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{referrerPolicy:'no-referrer',credentials:'omit',signal:AbortSignal.timeout(5000)});
+    return r.ok&&(await r.text()).split('\n').some(l=>{const [f,n]=l.trim().split(':');return f===h.slice(5)&&+n>0});
+  }catch{return false}
+}
 function pedirClave(titulo){C.querySelector('form').reset();C.querySelector('.error').textContent='';$('#ctitulo').textContent=titulo;C.showModal()}
 $('#cambiar').addEventListener('click',()=>pedirClave('Cambiar contraseña'));
 C.querySelector('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,err=f.querySelector('.error');
   if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
+  if(await filtrada(f.nueva.value)){err.textContent='Esa contraseña ya apareció en robos de datos de otras páginas. Escriba una distinta.';return}
   try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});f.reset();err.textContent='Contraseña cambiada ✓'}
   catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });

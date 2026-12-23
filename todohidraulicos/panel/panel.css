@@ -207,3 +207,26 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .lienzo{display:block;width:100%;height:auto;border-radius:12px;touch-action:none}.elegirfoto{display:grid;grid-template-columns:1fr 1fr;gap:10px}.elegirfoto button{padding:4px}.elegirfoto canvas{display:block;width:100%;height:auto;border-radius:8px}#fmensaje{display:grid;gap:10px;margin-top:12px}
 
 #prfoto canvas{display:block;max-width:100%;max-height:260px;margin:0 0 10px;border-radius:12px}#fotoproducto{margin:16px 0}#entrar #conhuella{width:100%;min-height:52px;color:#1b2533;border-color:#5b6675;font-weight:700}#prfoto~button{margin:0 8px 8px 0}.personas{margin-top:22px}.personas h3{margin:0 0 10px}.personas .lista+button{margin-top:12px}
+
+/* Entrar con huella o rostro */
+#entrar #conhuella:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px}
+#rostro{width:fit-content;max-width:none;max-height:none;margin:14vh auto auto;padding:0;border:0;background:none;overflow:visible;color:#f6b700}#rostro::backdrop{background:#05080dcc}
+#rostro .ro-caja{width:min(300px,84vw);padding:30px 24px 20px;border-radius:34px;background:#070b11;text-align:center;box-shadow:0 24px 70px #000a;animation:asoma .3s ease-out}
+#rostro svg{display:block;width:190px;height:171px;margin:0 auto 14px;overflow:visible}#rostro svg *{transition:opacity .3s}
+#rtexto{min-height:24px;margin:0;color:#fff;font-size:17px;font-weight:700}#rcancelar{margin-top:10px;border:0;background:none;color:#c9d1dc}#rcancelar[hidden]{display:block;visibility:hidden}
+#rostro .ro-esquinas,#rostro .ro-simple{stroke-width:4}#rostro .ro-hilos{stroke-width:.6;opacity:.5}#rostro .ro-contorno{stroke-width:1.6}#rostro .ro-rasgos{stroke-width:1.8}#rostro .ro-rayo{stroke:#fff;stroke-width:2.5;filter:drop-shadow(0 0 6px #f6b700)}
+#rostro .ro-aro{stroke-width:5;opacity:0}#rostro .ro-giro{stroke-width:5;stroke-dasharray:90 237;transform-origin:100px 90px;opacity:0}#rostro .ro-chulo,#rostro .ro-equis{stroke-width:7;stroke-dasharray:80;stroke-dashoffset:80;opacity:0}
+#rostro[data-paso=mira] .ro-esquinas{transform-origin:100px 90px;animation:late 1.6s ease-in-out infinite}
+#rostro[data-paso=mira] .ro-simple{animation:seva .7s .5s both}#rostro[data-paso=mira] .ro-malla{clip-path:url(#corte);animation:sale .5s .8s both}#rostro[data-paso=mira] .ro-corte{transform-origin:0 10px;animation:abre 1.1s .8s ease-in-out both}
+#rostro[data-paso=mira] .ro-rayo{animation:sale .2s .8s both,barre 2.2s .8s ease-in-out infinite}
+#rostro:not([data-paso=mira]) :is(.ro-simple,.ro-malla,.ro-rayo,.ro-esquinas){opacity:0}
+#rostro[data-paso=verifica] .ro-aro{opacity:.22}#rostro[data-paso=verifica] .ro-giro{opacity:1;animation:gira .8s linear infinite}
+#rostro[data-paso=listo],#rostro[data-paso=marca]{color:#54e08a}#rostro[data-paso=listo] .ro-aro{opacity:1}#rostro[data-paso=listo] .ro-chulo{opacity:1;animation:traza .4s ease-out forwards}
+#rostro[data-paso=mal]{color:#ff8d85}#rostro[data-paso=mal] .ro-aro{opacity:1}#rostro[data-paso=mal] .ro-equis{opacity:1;animation:traza .35s ease-out forwards}#rostro[data-paso=mal] .ro-caja{animation:tiembla .4s}
+#rostro .ro-entra{display:none}#rostro[data-paso=marca] .ro-caja{visibility:hidden}#rostro[data-paso=marca] .ro-entra{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;background:#0b0f17;animation:sale .2s both}
+.ro-entra i{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax;border:5vmax solid transparent;border-top-color:#f6b700;border-right-color:#f6b700;border-radius:50%;opacity:0;animation:remolino .8s ease-in both}.ro-entra i:nth-child(2){border-color:#d9272e transparent transparent;animation-delay:.08s}.ro-entra i:nth-child(3){border-color:#2b3fae transparent transparent;animation-delay:.16s}
+.ro-entra img{width:min(290px,66vw);height:auto;animation:llega .5s .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes asoma{from{opacity:0;transform:scale(.85)}}@keyframes sale{from{opacity:0}}@keyframes seva{to{opacity:0}}@keyframes late{50%{transform:scale(1.04)}}@keyframes abre{from{transform:scaleY(0)}}@keyframes barre{0%,100%{transform:translateY(-74px)}50%{transform:translateY(72px)}}@keyframes gira{to{transform:rotate(1turn)}}@keyframes traza{to{stroke-dashoffset:0}}@keyframes tiembla{25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+@keyframes remolino{0%{opacity:0;transform:rotate(-200deg) scale(1)}30%{opacity:1}100%{opacity:0;transform:rotate(60deg) scale(.08)}}@keyframes llega{from{opacity:0;transform:scale(.6)}}
+@media(prefers-reduced-motion:reduce){#rostro *{animation:none!important}#rostro[data-paso=mira] .ro-simple{opacity:0}#rostro .ro-chulo,#rostro .ro-equis{stroke-dashoffset:0}.ro-entra i{display:none}}
+#rostro .ro-marca{display:block;width:118px;height:auto;margin:0 auto 16px}

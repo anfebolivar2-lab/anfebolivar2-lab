@@ -58,8 +58,16 @@ $('#quitarfoto').addEventListener('click',()=>{const p=producto(productoAbierto)
 // ---------- Entrar con la huella: la huella nunca sale del celular, solo una firma ----------
 const HUELLA=!!(window.PublicKeyCredential&&navigator.credentials),a64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),de64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const conIds=l=>(l||[]).map(x=>({...x,id:de64(x.id)})),marcaHuella=si=>{try{si?localStorage.setItem('th-huella','1'):localStorage.removeItem('th-huella')}catch{/* este navegador no guarda */}verHuella()};
-function verHuella(){let si=false;try{si=HUELLA&&localStorage.getItem('th-huella')==='1'}catch{/* igual */}$('#conhuella').hidden=!si}
+function verHuella(){let si=false;try{si=HUELLA&&localStorage.getItem('th-huella')==='1'}catch{/* igual */}$('#conhuella').hidden=!HUELLA;$('#conhuella').dataset.lista=si?'1':''}
 const falloHuella=x=>x.name==='NotAllowedError'||x.name==='AbortError'?'No se reconoció la huella o el rostro. Intente de nuevo.':x.name==='InvalidStateError'||x.codigo==='webauthn_credential_exists'?'Este celular ya está guardado para entrar con huella o rostro.':x.apagada?'La entrada con huella o rostro todavía no está activada.':x.estado===429?'Demasiados intentos. Espere unos minutos.':/^webauthn/.test(x.codigo)?'Ese acceso ya no sirve. Entre con la contraseña y guárdelo de nuevo.':x.estado?'No se pudo. Entre con la contraseña.':x.name==='NotSupportedError'||x.name==='SecurityError'?'Este celular no permite entrar con huella o rostro.':'No hay conexión. Para trabajar sin internet, entre con la contraseña.';
+// La animación acompaña al celular: el que reconoce la huella o el rostro es el teléfono, no la página
+const RO=$('#rostro');let cortarRostro=null;
+const AVISOROSTRO={mira:'Ponga la huella o mire su celular',verifica:'Verificando…',listo:'Listo',mal:'No se pudo entrar'},pausaRostro=ms=>new Promise(s=>setTimeout(s,ms));
+function verRostro(k){RO.dataset.paso=k;if(AVISOROSTRO[k])$('#rtexto').textContent=AVISOROSTRO[k];$('#rcancelar').hidden=k!=='mira';if(!RO.open)RO.showModal()}
+function mirarRostro(){cortarRostro=new AbortController();verRostro('mira');return cortarRostro.signal}
+async function malRostro(){if(RO.open&&RO.dataset.paso!=='marca'&&!cortarRostro?.signal.aborted){verRostro('mal');await pausaRostro(900)}RO.close()}
+$('#rcancelar').addEventListener('click',()=>cortarRostro?.abort());
+RO.addEventListener('cancel',e=>{e.preventDefault();if(RO.dataset.paso==='mira')cortarRostro?.abort()});
 async function guardarHuella(clave){
   // Pide la contraseña: quien encuentre el panel abierto no puede dejar su propia huella
   const r=await fetch(BD+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify({email:miCorreo,password:clave}),signal:AbortSignal.timeout(15000)});
@@ -67,9 +75,10 @@ async function guardarHuella(clave){
   const s=await r.json();fetch(BD+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:CLAVE_PUBLICA,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
   try{
     const {challenge_id,options:o}=await api('POST','/auth/v1/passkeys/registration/options',{});
-    const c=await navigator.credentials.create({publicKey:{...o,challenge:de64(o.challenge),user:{...o.user,id:de64(o.user.id)},excludeCredentials:conIds(o.excludeCredentials),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'}}});
-    await api('POST','/auth/v1/passkeys/registration/verify',{challenge_id,credential:{id:c.id,rawId:a64(c.rawId),type:c.type,authenticatorAttachment:c.authenticatorAttachment,clientExtensionResults:c.getClientExtensionResults(),response:{clientDataJSON:a64(c.response.clientDataJSON),attestationObject:a64(c.response.attestationObject),transports:c.response.getTransports?.()||[]}}});
-  }catch(x){throw Object.assign(new Error('huella'),{estado:400,texto:falloHuella(x)})}
+    const c=await navigator.credentials.create({signal:mirarRostro(),publicKey:{...o,challenge:de64(o.challenge),user:{...o.user,id:de64(o.user.id)},excludeCredentials:conIds(o.excludeCredentials),authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',requireResidentKey:true,userVerification:'required'}}});
+    verRostro('verifica');await api('POST','/auth/v1/passkeys/registration/verify',{challenge_id,credential:{id:c.id,rawId:a64(c.rawId),type:c.type,authenticatorAttachment:c.authenticatorAttachment,clientExtensionResults:c.getClientExtensionResults(),response:{clientDataJSON:a64(c.response.clientDataJSON),attestationObject:a64(c.response.attestationObject),transports:c.response.getTransports?.()||[]}}});
+    verRostro('listo');await pausaRostro(1000);RO.close();
+  }catch(x){await malRostro();throw Object.assign(new Error('huella'),{estado:400,texto:falloHuella(x)})}
   marcaHuella(true);
 }
 const ponerHuella=()=>{formulario('Entrar con huella o rostro',[['clave','Su contraseña','texto',{req:true}]],async d=>{try{await guardarHuella(d.clave)}catch(x){if(x.texto)AVISOS.huella=x.texto;throw x}tostar('Listo. La próxima vez puede entrar con la huella o el rostro.')},{boton:'Activar en este celular',nota:'El celular le pide la huella, el rostro o el PIN. El rostro solo sale si su celular lo permite para claves de acceso. No lo active en un celular que usen varias personas.'});taparClaves('current-password')};
@@ -80,15 +89,19 @@ $('#huella').addEventListener('click',async()=>{
   detalle('Entrar con huella o rostro',[],[boton('Agregar este celular',ponerHuella,'fuerte')],el('p',{className:'nota',textContent:'Estos aparatos pueden entrar a su cuenta con huella o rostro. Si pierde uno, quítelo aquí y cierre su sesión en «Dispositivos conectados».'}),el('div',{className:'lista'},...l.map(k=>fichita(k.friendly_name||'Celular','',['Activado el '+momento(k.created_at),k.last_used_at&&'Último uso: '+momento(k.last_used_at)],...[boton('Quitar',()=>confirm('¿Quitar este acceso? Ese aparato tendrá que entrar con la contraseña.')&&intentar(async()=>{await api('DELETE','/auth/v1/passkeys/'+k.id);if(l.length===1)marcaHuella(false);X.close()},'Acceso quitado.'),'peligro')]))));
 });
 $('#conhuella').addEventListener('click',async e=>{
-  const b=e.currentTarget,err=$('#entrar .error');b.disabled=true;err.textContent='';
+  const b=e.currentTarget,err=$('#entrar .error');err.textContent='';
+  if(!b.dataset.lista){err.textContent='Primero entre con su contraseña. Después actívelo en Ajustes, «Entrar con huella o rostro».';return}
+  b.disabled=true;
   try{
     guardar(null);
     const {challenge_id,options:o}=await pedir('POST','/auth/v1/passkeys/authentication/options',{});
-    const c=await navigator.credentials.get({publicKey:{...o,challenge:de64(o.challenge),allowCredentials:conIds(o.allowCredentials),userVerification:'required'}}),r=c.response;
-    const s=await pedir('POST','/auth/v1/passkeys/authentication/verify',{challenge_id,credential:{id:c.id,rawId:a64(c.rawId),type:c.type,authenticatorAttachment:c.authenticatorAttachment,clientExtensionResults:c.getClientExtensionResults(),response:{clientDataJSON:a64(r.clientDataJSON),authenticatorData:a64(r.authenticatorData),signature:a64(r.signature),userHandle:r.userHandle?a64(r.userHandle):undefined}}});
-    guardar(s.session||s);vista='resumen';await abrir();
+    const c=await navigator.credentials.get({signal:mirarRostro(),publicKey:{...o,challenge:de64(o.challenge),allowCredentials:conIds(o.allowCredentials),userVerification:'required'}}),r=c.response;
+    verRostro('verifica');const s=await pedir('POST','/auth/v1/passkeys/authentication/verify',{challenge_id,credential:{id:c.id,rawId:a64(c.rawId),type:c.type,authenticatorAttachment:c.authenticatorAttachment,clientExtensionResults:c.getClientExtensionResults(),response:{clientDataJSON:a64(r.clientDataJSON),authenticatorData:a64(r.authenticatorData),signature:a64(r.signature),userHandle:r.userHandle?a64(r.userHandle):undefined}}});
+    guardar(s.session||s);vista='resumen';verRostro('listo');
+    // Los datos se cargan mientras se ve la animación
+    const carga=abrir();carga.catch(()=>{});await pausaRostro(900);if(RO.open)verRostro('marca');await Promise.all([carga,pausaRostro(1500)]);RO.close();
     if(sesion&&rol&&(await leerDe('cola').catch(()=>[])).length)tostar('Hay registros sin subir en este celular. Salga y entre con la contraseña para subirlos.');
-  }catch(x){err.textContent=falloHuella(x)}
+  }catch(x){await malRostro();err.textContent=falloHuella(x)}
   b.disabled=false;
 });
 verHuella();

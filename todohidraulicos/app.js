@@ -152,12 +152,21 @@ function mapaGoogle(caja,lugar){
   const t=caja.querySelector('[aria-pressed=true]').dataset.t;
   marco.src=`https://www.google.com/maps?hl=es&output=embed&t=${t}&z=${t==='h'?18:17}&q=${encodeURIComponent(lugar)}`;
 }
+// El punto que marcó administración parado en la sede; si no hay, se usa la dirección escrita
+let puntos;
+async function mostrarMapa(caja){
+  if(caja.dataset.sede)try{
+    const p=(await(puntos??=bd('puntos_sedes',{}))).find(x=>x.sede===caja.dataset.sede);
+    if(p){caja.dataset.lugar=`${p.latitud},${p.longitud}`;caja.closest('.place').querySelector('.ir').href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(caja.dataset.lugar)}
+  }catch{/* sin conexión: queda la dirección escrita */}
+  if(!caja.querySelector('iframe')||caja.dataset.sede)mapaGoogle(caja,caja.dataset.lugar);
+}
 document.querySelectorAll('.gmapa').forEach(caja=>{
   const b=caja.querySelectorAll('button');
   b.forEach(x=>x.addEventListener('click',()=>{b.forEach(y=>y.setAttribute('aria-pressed',y===x));mapaGoogle(caja,caja.dataset.lugar)}));
   if(!caja.dataset.lugar)return;
-  if(!('IntersectionObserver' in window)){mapaGoogle(caja,caja.dataset.lugar);return}
-  const cerca=new IntersectionObserver(v=>{if(v.some(x=>x.isIntersecting)){cerca.disconnect();if(!caja.querySelector('iframe'))mapaGoogle(caja,caja.dataset.lugar)}},{rootMargin:'400px'});
+  if(!('IntersectionObserver' in window)){mostrarMapa(caja);return}
+  const cerca=new IntersectionObserver(v=>{if(v.some(x=>x.isIntersecting)){cerca.disconnect();mostrarMapa(caja)}},{rootMargin:'900px'});
   cerca.observe(caja);
 });
 // Ubicación GPS: solo se pide al tocar el botón

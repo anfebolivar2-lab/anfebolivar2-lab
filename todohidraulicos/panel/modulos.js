@@ -317,7 +317,27 @@ async function ponerseAlDia(){
   }catch{/* sin conexión: se intenta después */}
 }
 document.addEventListener('visibilitychange',ponerseAlDia);setInterval(ponerseAlDia,600000);
+// Ubicación de las sedes: administración se para en el sitio, revisa el punto en el mapa y lo guarda
+const SEDES={neiva:['Comercial Neiva','Calle 2 # 3-06, Neiva, Huila, Colombia'],sur:['Sede Sur','Calle 4 Sur # 3A-07, Neiva, Huila, Colombia']};
+async function guardarSede(s,g){
+  try{await api('POST','/rest/v1/rpc/marcar_sede',{p_sede:s,p_latitud:g?+g.latitud.toFixed(6):null,p_longitud:g?+g.longitud.toFixed(6):null,p_precision:g?g.precision_m:null});tostar(g?'Listo. La página ya muestra esta ubicación.':'La página vuelve a usar la dirección escrita.');await ACCION.sedes()}
+  catch(e){tostar(e.codigo==='23514'?'Ese punto queda fuera de Colombia. Revise el GPS e intente de nuevo.':mensaje(e))}
+}
+async function marcarSede(s,b){
+  const t=b.textContent;b.disabled=true;b.textContent='Buscando ubicación…';let g;
+  try{g=await leerGps()}catch{tostar(SINGPS)}
+  b.disabled=false;b.textContent=t;if(!g)return;
+  const lejos=g.precision_m>30;
+  detalle('¿Este es el punto de '+SEDES[s][0]+'?',[['Precisión',`±${g.precision_m} m`],...lejos?[['Puede quedar corrido','Salga a la calle, espere unos segundos y toque «Medir otra vez».']]:[]],[boton('Guardar esta ubicación',e=>{e.currentTarget.disabled=true;guardarSede(s,g).finally(()=>{e.target.disabled=false})}),boton('Medir otra vez',e=>marcarSede(s,e.currentTarget))],mapaGoogle(`${g.latitud},${g.longitud}`));
+}
 const ACCION={
+  async sedes(){
+    let l;try{l=await api('GET','/rest/v1/sedes?select=sede,latitud,longitud,precision_m,marcada_en')}catch(e){tostar(mensaje(e));return}
+    detalle('Ubicación de las sedes',[],[],el('p',{className:'nota',textContent:'Vaya hasta la sede, párese en la entrada y toque «Estoy aquí». Antes de guardar puede revisar el punto en el mapa.'}),...Object.entries(SEDES).map(([s,[n,d]])=>{
+      const x=l.find(y=>y.sede===s),hay=x?.latitud!=null;
+      return fichita(n,hay?'Marcada':'Por dirección',[d.replace(', Colombia',''),hay&&`Marcada el ${momento(x.marcada_en)}${x.precision_m!=null?` · ±${x.precision_m} m`:''}`],boton('Estoy aquí: marcar',e=>marcarSede(s,e.currentTarget)),boton('Ver en el mapa',()=>verMapa(n,hay?`${x.latitud},${x.longitud}`:d)),...hay?[boton('Usar la dirección',()=>{if(confirm('¿Quitar el punto marcado y volver a la dirección escrita?'))guardarSede(s)})]:[]);
+    }));
+  },
   async compartir(){
     const url=location.origin+'/app',text='Descargue la app de TODOHIDRAULICOS para Android (se actualiza sola)';
     // Con la imagen adjunta, WhatsApp la muestra grande y el enlace va debajo

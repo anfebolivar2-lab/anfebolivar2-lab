@@ -178,3 +178,6 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .filas span:not(.icono){flex:1;min-width:0}.filas b,.filas small{display:block}.filas b{font-size:17px}.filas small{margin-top:2px;color:var(--muted);font-size:14px;line-height:1.4}.filas .icono{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;background:#0b1018;color:var(--yellow)}.filas>*>svg{flex:none;width:18px;color:var(--muted)}
 #dcuerpo .filas>button{border:1px solid var(--line);margin-bottom:8px}
 #ajustes .nota{margin:10px 0 0}#dcuerpo .filas{clear:both;padding-top:12px}
+
+/* Permisos de cada persona */
+.sinpermiso,[data-sin~=dinero] .dinero,[data-sin~=inventario] .inventario{display:none!important}#empleado fieldset{margin-inline:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}#empleado legend{padding:0 6px}#empermisos .casilla{display:flex;align-items:center;gap:12px;min-height:44px}#empermisos .casilla[hidden]{display:none}#empermisos input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--yellow)}#emclave button{margin-top:8px}

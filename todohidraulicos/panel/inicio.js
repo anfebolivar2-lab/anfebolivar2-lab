@@ -2,7 +2,7 @@
 const MN=$('#menu');
 MN.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(MN.matches(':popover-open'))MN.hidePopover();scrollTo(0,0)}));
 function armarMenu(){
-  const puede=PERMISOS[rol];
+  const puede=menuDe();document.querySelectorAll('[data-ir]').forEach(b=>b.classList.toggle('sinpermiso',!puede.includes(b.dataset.ir)));
   MN.querySelectorAll('button').forEach(b=>{b.hidden=!b.dataset.accion&&!puede.includes(b.dataset.vista||b.dataset.abre)});
   MN.querySelectorAll('details').forEach(d=>{d.hidden=![...d.querySelectorAll('button')].some(b=>!b.hidden)});
 }

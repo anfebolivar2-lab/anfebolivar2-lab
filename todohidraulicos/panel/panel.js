@@ -7,7 +7,7 @@ const ot=o=>'OT-'+String(o.numero).padStart(4,'0');
 const viva=v=>v.estado==='solicitada'||v.estado==='confirmada';
 const largo=f=>mayus(fecha(new Date(f),{weekday:'long',day:'numeric',month:'long'}));
 const HOY=()=>clave(new Date(Date.now()-5*36e5));
-let sesion=null,visitas=[],bloqueos=[],ordenes=[],pagos=[],cotizas=[],equipo=[],productos=[],precios=[],movimientos=[],rol='',vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
+let sesion=null,visitas=[],bloqueos=[],ordenes=[],pagos=[],cotizas=[],equipo=[],productos=[],precios=[],movimientos=[],rol='',cargo='',permisos=null,vista='resumen',dia=HOY(),mes=dia.slice(0,7),abierta=null;
 try{sesion=JSON.parse(sessionStorage.getItem('th-sesion'))}catch{/* sesión dañada: se pide entrar */}
 
 // Todo el texto entra con textContent: lo que escribe un cliente nunca se ejecuta
@@ -46,20 +46,20 @@ const AVISOS={clave_respaldo:'La contraseña no es correcta o el archivo está d
 const mensaje=e=>AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol='';abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
+  guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol=cargo='';permisos=null;abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
   miCorreo=miId=miNombre='';limpiarModulos();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
-  rol=await api('POST','/rest/v1/rpc/mi_rol',{});
+  const yoPuedo=await api('POST','/rest/v1/rpc/mi_acceso',{});cargo=yoPuedo?.cargo||'';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
   if(!rol&&await faltaCodigo())return;
   if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
-  const puede=PERMISOS[rol];
-  $('#rol').textContent=CARGOS[rol];document.body.dataset.rol=rol;
+  const puede=menuDe();document.body.dataset.sin=Object.keys(PERMITE).filter(m=>!tiene(m)).join(' ');
+  $('#rol').textContent=CARGOS[cargo];document.body.dataset.rol=rol;
   armarMenu();
-  if(!puede.includes(vista))vista=puede[0];
+  if(!puede.includes(vista))vista=puede.find(v=>!['asistente','hacerinforme'].includes(v));
   const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar();

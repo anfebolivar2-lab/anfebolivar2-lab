@@ -1,5 +1,31 @@
 // Cartera, pagos, cotizaciones, empleados e informes a la medida
-const CARGOS={administrador:'Administrador',recepcion:'Recepción',tecnico:'Técnico'};
+// Cada cargo tiene uno de tres niveles de permiso. La base de datos los comprueba: 012_cargos.sql
+const LISTA={
+  Administración:['administrador',{administrador:'Administrador',gerente:'Gerente'}],
+  Oficina:['recepcion',{recepcion:'Recepción',secretaria:'Secretaria',auxiliar_administrativo:'Auxiliar administrativo',jefe_taller:'Jefe de taller',supervisor:'Supervisor',contador:'Contador',auxiliar_contable:'Auxiliar contable',talento_humano:'Talento humano',compras:'Compras',almacenista:'Almacenista',vendedor:'Asesor comercial'}],
+  Taller:['tecnico',{tecnico:'Técnico',tecnico_hidraulico:'Técnico hidráulico',mecanico_diesel:'Mecánico diésel',electricista:'Electricista automotriz',soldador:'Soldador',tornero:'Tornero',pintor:'Latonero y pintor',ayudante:'Ayudante de taller',aprendiz:'Aprendiz o practicante',operador:'Operador de maquinaria'}],
+  Apoyo:['tecnico',{conductor:'Conductor',mensajero:'Mensajero',sst:'Seguridad y salud en el trabajo',servicios_generales:'Servicios generales',vigilante:'Vigilante'}]};
+const CARGOS=Object.assign({},...Object.values(LISTA).map(x=>x[1]));
+const nivelDe=c=>Object.values(LISTA).find(x=>c in x[1])?.[0]||'',repara=e=>e.rol in LISTA.Taller[1];
+const NIVEL={administrador:'Toda la empresa',recepcion:'Oficina',tecnico:'Solo lo que le asignen'};
+const VE={administrador:'Ve la información de todos y puede anular pagos y gastos.',recepcion:'Atiende a los clientes y ve todos los equipos. No ve los informes ni puede anular pagos.',tecnico:'Ve solo los equipos y las visitas que le asignen, sin precios ni pagos.'};
+// Módulo: nombre, niveles que lo pueden tener, vistas que abre y el módulo que necesita
+const OFICINA=['administrador','recepcion'],TODOS=[...OFICINA,'tecnico'];
+const PERMITE={
+  visitas:['Agenda y visitas',TODOS,['agenda','todas','ruta']],
+  equipos:['Equipos del taller',TODOS,['recepcion','panelhoy','taller','pantalla','mantenimientos','porvencer']],
+  clientes:['Clientes y opiniones',OFICINA,['clientes','opiniones'],'equipos'],
+  dinero:['Valores, pagos y cotizaciones',OFICINA,['cuentas','cartera'],'equipos'],
+  inventario:['Inventario y repuestos',TODOS,['inventario','precios','descuentos','compras','herramientas']],
+  pedidos:['Pedidos y ventas a domicilio',OFICINA,['pedidos'],'inventario'],
+  gastos:['Gastos, caja y GPS',TODOS,['gastos','recorridos','caja']],
+  cifras:['Tablero, informes y cambios',['administrador'],['resumen','tablero','registros','hacerinforme','metas','cambios'],'dinero']};
+// Lo que se marca de entrada según el cargo. Los que no están aquí empiezan con todo lo de su nivel
+const DEFECTO={contador:['equipos','clientes','dinero','inventario','pedidos','gastos'],auxiliar_contable:['equipos','clientes','dinero','gastos'],talento_humano:['gastos'],compras:['inventario','gastos'],almacenista:['inventario','pedidos','gastos'],
+  conductor:['visitas','gastos'],mensajero:['visitas','gastos'],sst:['equipos'],servicios_generales:['gastos'],vigilante:['visitas']};
+const modulosDe=n=>Object.keys(PERMITE).filter(m=>PERMITE[m][1].includes(n));
+const tiene=m=>!permisos||permisos.includes(m);
+const menuDe=()=>PERMISOS[rol].filter(v=>(v!=='empleados'||cargo==='administrador')&&!Object.entries(PERMITE).some(([m,x])=>x[2].includes(v)&&!tiene(m)));
 const PERMISOS={administrador:['resumen','panelhoy','tablero','registros','recepcion','taller','agenda','todas','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'],recepcion:['recepcion','panelhoy','taller','agenda','todas','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','pantalla','compras','herramientas','caja','personal','opiniones'],tecnico:['taller','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
@@ -12,6 +38,7 @@ const suyosPagos=id=>pagos.filter(p=>p.orden_id===id&&!p.anulado_en);
 const abonado=id=>suyosPagos(id).reduce((a,p)=>a+p.valor,0);
 // Cartera: equipos entregados con saldo. Vence el día acordado o, si no hay, el día de la entrega
 function deudas(){
+  if(!tiene('dinero'))return [];
   const suma=new Map();
   for(const p of pagos)if(!p.anulado_en)suma.set(p.orden_id,(suma.get(p.orden_id)||0)+p.valor);
   return ordenes.filter(o=>o.estado==='entregado'&&o.valor>(suma.get(o.id)||0)).map(o=>{
@@ -25,7 +52,7 @@ function porCliente(l){
   return [...m.values()].sort((a,b)=>b.saldo-a.saldo);
 }
 function rendimiento(r,s){
-  return equipo.filter(e=>e.id&&e.rol==='tecnico').map(e=>{
+  return equipo.filter(e=>e.id&&repara(e)).map(e=>{
     const hechos=s.filter(o=>o.tecnico_id===e.id),dias=hechos.map(o=>(new Date(o.entregada_en)-new Date(o.creada_en))/DIA);
     return {nombre:e.nombre||e.correo,recibidos:r.filter(o=>o.tecnico_id===e.id).length,entregados:hechos.length,dias:dias.length?dias.reduce((a,b)=>a+b,0)/dias.length:null,valor:hechos.reduce((a,o)=>a+(o.valor||0),0)};
   });
@@ -56,7 +83,7 @@ async function anularPago(id){
 const orden1=()=>ordenes.find(o=>o.id===ordenAbierta);
 function fichaTrabajo(o){
   const t=$('#otecnico');
-  t.replaceChildren(el('option',{value:'',textContent:'Sin asignar'}),...equipo.filter(e=>e.id&&(e.activo&&e.rol==='tecnico'||e.id===o.tecnico_id)).map(e=>el('option',{value:e.id,textContent:e.nombre||e.correo})));
+  t.replaceChildren(el('option',{value:'',textContent:'Sin asignar'}),...equipo.filter(e=>e.id&&(e.activo&&repara(e)||e.id===o.tecnico_id)).map(e=>el('option',{value:e.id,textContent:e.nombre||e.correo})));
   t.value=o.tecnico_id||'';
   for(const k of ['prioridad','prometida','horometro','diagnostico','solucion','valor','vence','factura'])$('#o'+k).value=o[k]??'';
   $('#pagar').reset();$('#usar').reset();pintarDinero();pintarUsados(o);fichaActas(o);
@@ -120,40 +147,73 @@ const Q=$('#empleado'),FQ=Q.querySelector('form'),avisoQ=Q.querySelector('.error
 let editando=null;
 function claveNueva(){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',n=crypto.getRandomValues(new Uint32Array(12));return [...n].map(x=>a[x%a.length]).join('').replace(/(.{4})(?=.)/g,'$1-')}
 function pintarEmpleados(){
-  if(rol!=='administrador')return;
-  $('#listaempleados').replaceChildren(...equipo.map(e=>fichita(e.nombre||e.correo,CARGOS[e.rol],[e.correo,!e.activo?'Acceso suspendido':!e.id&&'Falta crearle la contraseña'],boton('Cambiar',()=>fichaEmpleado(e)))));
+  if(cargo!=='administrador')return;
+  $('#listaempleados').replaceChildren(...equipo.map(e=>fichita(e.nombre||e.correo,CARGOS[e.rol],[e.correo,e.rol!=='administrador'&&(NIVEL[e.nivel||nivelDe(e.rol)]+': '+((e.permisos||modulosDe(e.nivel||nivelDe(e.rol))).map(m=>PERMITE[m][0].toLowerCase()).join(', ')||'solo sus ajustes')),!e.activo?'Acceso suspendido':!e.id&&'Falta crearle la contraseña'],boton('Cambiar',()=>fichaEmpleado(e)))));
 }
+FQ.rol.replaceChildren(...Object.entries(LISTA).map(([g,[,l]])=>el('optgroup',{label:g},...Object.entries(l).map(([value,textContent])=>el('option',{value,textContent})))));
+FQ.nivel.replaceChildren(...Object.entries(NIVEL).map(([value,textContent])=>el('option',{value,textContent})));
+$('#empermisos').append(...Object.entries(PERMITE).map(([value,[nombre]])=>el('label',{className:'casilla'},el('input',{type:'checkbox',name:'permiso',value}),el('span',{textContent:nombre}))));
+const casillas=()=>[...FQ.querySelectorAll('[name=permiso]')];
+// Muestra solo los módulos que ese nivel puede tener y marca los que correspondan
+function ponerAcceso(n,marcados){
+  const van=modulosDe(n),jefe=FQ.rol.value==='administrador';
+  FQ.nivel.value=n;FQ.nivel.disabled=jefe;$('#emveces').hidden=jefe;$('#emve').textContent=jefe?'Ve y maneja todo, y es el único que crea perfiles.':VE[n];
+  casillas().forEach(c=>{const si=van.includes(c.value);c.closest('label').hidden=!si;c.checked=si&&(!marcados||marcados.includes(c.value))});
+}
+const porCargo=()=>ponerAcceso(nivelDe(FQ.rol.value),DEFECTO[FQ.rol.value]);
+FQ.rol.addEventListener('change',porCargo);
+FQ.nivel.addEventListener('change',()=>ponerAcceso(FQ.nivel.value,null));
+// Unos módulos necesitan otro: al marcar pagos se marca equipos, y al quitar equipos se quita pagos
+FQ.addEventListener('change',e=>{
+  if(e.target.name!=='permiso')return;
+  const c=Object.fromEntries(casillas().map(x=>[x.value,x]));
+  for(let i=0;i<3;i++)for(const [m,x] of Object.entries(PERMITE))if(x[3]&&c[m].checked&&!c[x[3]].checked)(e.target.checked?c[x[3]]:c[m]).checked=e.target.checked;
+});
+function leerAcceso(){
+  if(FQ.rol.value==='administrador')return {nivel:null,permisos:null};
+  const n=FQ.nivel.value,l=casillas().filter(c=>c.checked).map(c=>c.value);
+  return {nivel:n===nivelDe(FQ.rol.value)?null:n,permisos:l.length===modulosDe(n).length?null:l};
+}
+$('#emsugerir').addEventListener('click',()=>{FQ.clave.value=claveNueva()});
 function fichaEmpleado(e=null){
   editando=e;FQ.reset();avisoQ.textContent='';$('#emdatos').hidden=true;$('#emdatos').replaceChildren();FQ.hidden=false;
   $('#emtitulo').textContent=e?e.nombre||e.correo:'Crear perfil de empleado';
-  FQ.correo.disabled=!!e;FQ.nombre.value=e?.nombre||'';FQ.correo.value=e?.correo||'';FQ.rol.value=e?.rol||'recepcion';
+  FQ.correo.disabled=!!e;FQ.nombre.value=e?.nombre||'';FQ.correo.value=e?.correo||'';FQ.rol.value=e?.rol||'recepcion';if(e)ponerAcceso(e.nivel||nivelDe(e.rol),e.permisos);else porCargo();
+  FQ.clave.disabled=!!e;$('#emclave').hidden=!!e;
   FQ.querySelector('.fuerte').textContent=e?'Guardar cambios':'Crear perfil';
   const yo=e?.correo===$('#micorreo').textContent;FQ.rol.disabled=yo;
-  $('#emacciones').replaceChildren(...e&&!yo?[...e.rol!=='administrador'||!e.id?[boton('Poner contraseña temporal',()=>darClave({correo:e.correo}))]:[],boton(e.activo?'Suspender acceso':'Devolver acceso',()=>confirm(e.activo?'¿Suspender el acceso? No se borra nada y puede devolverlo cuando quiera.':'¿Devolverle el acceso?')&&guardarEmpleado({...e,activo:!e.activo}),e.activo?'peligro':'')]:[]);
+  $('#emacciones').replaceChildren(...e&&!yo?[...e.rol!=='administrador'||!e.id?[boton('Poner contraseña nueva',()=>darClave({correo:e.correo,clave:claveNueva()}))]:[],boton(e.activo?'Suspender acceso':'Devolver acceso',()=>confirm(e.activo?'¿Suspender el acceso? No se borra nada y puede devolverlo cuando quiera.':'¿Devolverle el acceso?')&&guardarEmpleado({...e,activo:!e.activo}),e.activo?'peligro':'')]:[]);
   if(!Q.open)Q.showModal();
 }
 async function ocupado(hacer){
   const b=Q.querySelectorAll('form button,.acciones button');b.forEach(x=>{x.disabled=true});avisoQ.textContent='Guardando…';
-  try{await hacer()}catch(e){avisoQ.textContent=e.codigo==='23505'?'Ya hay un perfil con ese correo.':e.codigo==='23514'?'Revise el nombre y el correo.':e.codigo==='es_administrador'?'La contraseña de un administrador solo la cambia él mismo.':mensaje(e)}
+  try{await hacer()}catch(e){avisoQ.textContent=e.codigo==='23505'?'Ya hay un perfil con ese correo.':e.codigo==='23514'?'Revise el nombre y el correo.':e.codigo==='filtrada'?'Esa contraseña ya apareció en robos de datos de otras páginas. Escriba una distinta.':e.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':e.codigo==='es_administrador'?'La contraseña de un administrador solo la cambia él mismo.':mensaje(e)}
   b.forEach(x=>{x.disabled=false});
 }
 const verEquipo=async()=>{equipo=await api('POST','/rest/v1/rpc/equipo_trabajo',{});pintar()};
+const enviarEmpleado=(e,p_nuevo=false)=>api('POST','/rest/v1/rpc/guardar_empleado',{p_correo:e.correo,p_nombre:e.nombre||e.correo.split('@')[0].padEnd(2,'-'),p_rol:e.rol,p_activo:e.activo,p_nivel:e.nivel??null,p_permisos:e.permisos??null,p_nuevo});
 const guardarEmpleado=e=>ocupado(async()=>{
-  await api('POST','/rest/v1/rpc/guardar_empleado',{p_correo:e.correo,p_nombre:e.nombre||e.correo.split('@')[0].padEnd(2,'-'),p_rol:e.rol,p_activo:e.activo});
+  await enviarEmpleado(e);
   await verEquipo();fichaEmpleado(equipo.find(x=>x.correo===e.correo));avisoQ.textContent='Guardado.';
 });
-const darClave=d=>ocupado(async()=>{
-  const clave=claveNueva();
-  try{await api('POST','/functions/v1/empleados',{...d,clave})}finally{await verEquipo().catch(()=>{})}
+// Primero queda el perfil con sus permisos y después la cuenta, para que nadie entre con más de lo que se eligió.
+// Si la contraseña no se acepta, el perfil ya existe sin cuenta: al intentar de nuevo se corrige ese mismo
+const darClave=(d,nuevo)=>ocupado(async()=>{
+  const {correo,clave}=d;
+  if(await filtrada(clave))throw Object.assign(new Error('filtrada'),{codigo:'filtrada'});
+  try{
+    if(nuevo)await enviarEmpleado({...d,activo:true},!equipo.some(x=>x.correo===correo&&!x.id));
+    await api('POST','/functions/v1/empleados',{correo,clave});
+  }finally{await verEquipo().catch(()=>{})}
   FQ.hidden=true;$('#emacciones').replaceChildren();avisoQ.textContent='';
-  const texto=`Acceso al panel de TODOHIDRAULICOS\n${location.origin}/panel\nCorreo: ${d.correo}\nContraseña temporal: ${clave}\nAl entrar, cree su propia contraseña.`;
-  $('#emdatos').replaceChildren(el('p',{textContent:'Listo. Entréguele estos datos ahora: la contraseña no se vuelve a mostrar.'}),el('dl',{},...[['Correo',d.correo],['Contraseña temporal',clave]].map(([t,x])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:x})))),boton('Copiar datos de ingreso',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(texto);b.textContent='Copiado ✓'}catch{b.textContent='No se pudo copiar'}},'fuerte'));
+  const texto=`Acceso al panel de TODOHIDRAULICOS\n${location.origin}/panel\nCorreo: ${d.correo}\nContraseña: ${clave}\nAl entrar por primera vez, cree su propia contraseña.`;
+  $('#emdatos').replaceChildren(el('p',{textContent:'Listo. Entréguele estos datos ahora: la contraseña no se vuelve a mostrar.'}),el('dl',{},...[['Correo',d.correo],['Contraseña',clave]].map(([t,x])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:x})))),boton('Copiar datos de ingreso',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(texto);b.textContent='Copiado ✓'}catch{b.textContent='No se pudo copiar'}},'fuerte'));
   $('#emdatos').hidden=false;
 });
 FQ.addEventListener('submit',e=>{
   e.preventDefault();
-  const d={nombre:FQ.nombre.value.trim(),correo:FQ.correo.value.trim().toLowerCase(),rol:FQ.rol.value};
-  if(editando)guardarEmpleado({...editando,...d,correo:editando.correo});else darClave({...d,nuevo:true});
+  const d={nombre:FQ.nombre.value.trim(),correo:FQ.correo.value.trim().toLowerCase(),rol:FQ.rol.value,...leerAcceso()};
+  if(editando)guardarEmpleado({...editando,...d,correo:editando.correo});else darClave({...d,clave:FQ.clave.value},true);
 });
 Q.addEventListener('close',()=>{$('#emdatos').replaceChildren()});
 $('#nuevoempleado').addEventListener('click',()=>fichaEmpleado());

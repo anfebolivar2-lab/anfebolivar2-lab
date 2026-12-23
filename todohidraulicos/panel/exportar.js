@@ -244,6 +244,18 @@ async function pdfRecibo(o){
   firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[firmaDe(suya,'recibe')]);
   return fin(`${ot(o)}-recibo-TODOHIDRAULICOS`);
 }
+// El saldo es el que quedó justo después de ese pago, para que el recibo diga lo mismo si se vuelve a sacar.
+async function pdfPago(p){
+  const o=ordenes.find(x=>x.id===p.orden_id),l=pagos.filter(x=>x.orden_id===p.orden_id).reverse(),n=l.findIndex(x=>x.id===p.id)+1,abonado=l.slice(0,n).filter(x=>!x.anulado_en).reduce((a,x)=>a+x.valor,0),saldo=o.valor==null?null:Math.max(0,o.valor-abonado);
+  const {P,H,fin}=await documento('Recibo de pago',`${ot(o)} · Pago ${n}`,[...deOrden(o),['Fecha del pago',momento(p.creado_en)],['Medio de pago',MEDIOS[p.medio]],['Recibió',nombreDe(p.creado_por)]]);
+  H.titulo('Pago recibido');
+  H.tabla([{t:'Concepto',w:365},{t:'Valor',w:150,a:'d',n:true}],[...o.valor==null?[]:[['Valor del trabajo',pesos(o.valor)]],...abonado>p.valor?[['Pagos anteriores',pesos(abonado-p.valor)]]:[],['Este pago',pesos(p.valor)],{total:saldo==null?['Total abonado',pesos(abonado)]:['Saldo pendiente',pesos(saldo)]}]);
+  if(saldo===0)H.parrafo('Trabajo pagado por completo. Gracias por su confianza.');
+  if(p.nota){H.titulo('Nota');H.parrafo(p.nota)}
+  H.parrafo('Este recibo no es una factura.'+(o.factura?` Factura electrónica: ${o.factura}.`:''),{t:8.5,c:GRIS});
+  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS']);
+  return fin(`${ot(o)}-pago-${n}-TODOHIDRAULICOS`);
+}
 async function pdfTecnico(o){
   await traerFirmas('orden_id=eq.'+o.id);const suya=suyas(o).filter(a=>!a.anulado_en).reverse();
   const {P,H,fin}=await documento('Informe técnico',ot(o),[...deOrden(o),['Estado',TALLER[o.estado]],['Técnico',nombreDe(o.tecnico_id)],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)]]);

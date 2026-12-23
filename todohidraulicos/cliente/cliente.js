@@ -36,13 +36,16 @@ function pintarCuenta(c){
 }
 const CUENTA={ahorros:'Cuenta de ahorros',corriente:'Cuenta corriente',nequi:'Nequi',daviplata:'Daviplata',llave:'Llave Bre-B',otro:'Otro'};
 async function verPagos(){
-  const caja=$('#pagar'),mio=enlace;
+  const caja=$('#pagar'),mio=enlace,ir=nodo('a','Cómo llegar','btn primary'),tel=nodo('a','320 854 2694');
+  ir.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('Calle 2 # 3-06, Neiva, Huila, Colombia');ir.target='_blank';ir.rel='noopener noreferrer';tel.href='tel:+573208542694';
+  const oficina=nodo('article',null,'',nodo('h3','En la oficina'),nodo('p','Calle 2 No. 3-06 Esquina, Neiva, Huila'),nodo('p',null,'','Teléfono: ',tel),nodo('p','Pida su recibo al pagar.'),ir);
+  caja.querySelector('.tarjetas').replaceChildren(oficina);$('#avisopago').hidden=true;caja.hidden=false;
   try{
     const l=await bd('donde_pagar',{p_enlace:mio});if(!l.length||mio!==enlace)return;
-    caja.querySelector('.tarjetas').replaceChildren(...l.map(c=>{
+    caja.querySelector('.tarjetas').replaceChildren(oficina,...l.map(c=>{
       if(c.tipo!=='enlace')return nodo('article',null,'',nodo('h3',c.banco),nodo('p',`${CUENTA[c.tipo]||''}: ${c.numero}`),nodo('p','Titular: '+c.titular));
       const a=nodo('a','Pagar en línea','btn primary');a.href=/^https:\/\//.test(c.numero)?c.numero:'#';a.target='_blank';a.rel='noopener noreferrer';return nodo('article',null,'',nodo('h3',c.banco),nodo('p','Con tarjeta, PSE u otros medios. Titular: '+c.titular),a);
-    }));caja.hidden=false;
+    }));$('#avisopago').hidden=false;
   }catch{/* sin conexión: puede preguntar por WhatsApp */}
 }
 async function abrir(){

@@ -43,7 +43,7 @@ function pintarCartera(){
   $('#ultimospagos').replaceChildren(...pagos.length?pagos.slice(0,8).map(pagoFila):[vacio('Todavía no hay pagos.')]);
 }
 function pagoFila(p){
-  const o=ordenes.find(x=>x.id===p.orden_id),f=fichita(MEDIOS[p.medio]+(p.anulado_en?' (anulado)':''),pesos(p.valor),[(o?`${ot(o)} · ${o.nombre} · `:'')+momento(p.creado_en),p.nota],...rol==='administrador'&&!p.anulado_en?[boton('Anular pago',()=>confirm('¿Anular este pago? No se borra: queda guardado como anulado.')&&anularPago(p.id),'peligro')]:[]);
+  const o=ordenes.find(x=>x.id===p.orden_id),f=fichita(MEDIOS[p.medio]+(p.anulado_en?' (anulado)':''),pesos(p.valor),[(o?`${ot(o)} · ${o.nombre} · `:'')+momento(p.creado_en),p.nota],...o&&!p.anulado_en?[boton('Recibo PDF',()=>crearArchivo(()=>pdfPago(p)))]:[],...rol==='administrador'&&!p.anulado_en?[boton('Anular pago',()=>confirm('¿Anular este pago? No se borra: queda guardado como anulado.')&&anularPago(p.id),'peligro')]:[]);
   if(p.anulado_en)f.classList.add('anulado');
   return f;
 }
@@ -91,7 +91,7 @@ $('#pagar').addEventListener('submit',async e=>{
   const f=e.currentTarget,b=f.querySelector('button'),id=ordenAbierta;b.disabled=true;
   try{
     const [p]=await api('POST','/rest/v1/pagos',{orden_id:id,valor:+f.valor.value,medio:f.medio.value,nota:f.nota.value.trim()||null});
-    pagos.unshift(p);f.reset();pintar();if(ordenAbierta===id)pintarDinero();dice('Pago registrado.');
+    pagos.unshift(p);f.reset();pintar();if(ordenAbierta===id)pintarDinero();dice('Pago registrado. Abajo puede sacar el recibo en PDF.');
   }catch(x){dice(mensaje(x))}
   b.disabled=false;
 });

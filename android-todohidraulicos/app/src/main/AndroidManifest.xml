@@ -7,7 +7,8 @@
         android:label="@string/nombre"
         android:icon="@mipmap/icono"
         android:theme="@style/Tema"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
         <meta-data android:name="asset_statements" android:resource="@string/enlace_pagina" />
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
@@ -32,6 +33,12 @@
             </intent-filter>
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
+        <!-- Obligatoria: al abrir, la librería activa o apaga esta pantalla; si no está declarada, Android cierra la app -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://todohidraulicos.vercel.app/panel" />
+        </activity>
         <activity
             android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity"
             android:exported="false" />

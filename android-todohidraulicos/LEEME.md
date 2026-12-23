@@ -7,6 +7,7 @@ La llave de firma **no está en el repositorio**: la guarda el dueño. Con otra 
 Para armar otro APK: suba `versionCode` en `app/build.gradle`, ponga en `firma.properties` la ruta (`archivo=`) y la clave (`clave=`) de la llave, y luego:
 
 ```bash
+gradle testDebugUnitTest   # abre la app con un Chrome simulado: debe pasar antes de publicar
 TH_FIRMA=/ruta/firma.properties gradle assembleRelease
 cp app/build/outputs/apk/release/app-release.apk ../todohidraulicos/app/TODOHIDRAULICOS.apk
 ```

@@ -179,7 +179,7 @@ $('#doble').addEventListener('click',async()=>{
 // ---------- Avisos al celular, aunque el panel esté cerrado ----------
 const deB64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 let conPush=false;
-async function verPush(){try{const r=await navigator.serviceWorker?.getRegistration('/todohidraulicos/panel/'),s=await r?.pushManager?.getSubscription();conPush=!!s;if(s)$('#avisos').textContent='Quitar avisos de este celular';return s}catch{return null}}
+async function verPush(){try{const r=await navigator.serviceWorker?.getRegistration('/todohidraulicos/panel/'),s=await r?.pushManager?.getSubscription();conPush=!!s;if(s)$('#avisos b').textContent='Quitar avisos de este celular';return s}catch{return null}}
 $('#avisos').addEventListener('click',async e=>{
   const b=e.currentTarget;sonido??=new AudioContext();b.disabled=true;
   try{
@@ -201,9 +201,11 @@ $('#avisos').addEventListener('click',async e=>{
 verPush();
 
 // ---------- Copia de respaldo ----------
-$('#respaldo').addEventListener('click',()=>crearArchivo(async()=>{
+async function todosLosDatos(){
   const t={visitas,bloqueos,ordenes,pagos,cotizaciones:cotizas,productos,precios,movimientos,pedidos,descuentos,gastos,recorridos,cuentas_pago:cuentasPago,actas:await traer('/rest/v1/actas?select=*&order=creado_en,id'),fichas,calificaciones,cambios:await traer('/rest/v1/cambios?select=*&order=id'),equipo};
-  return new File([JSON.stringify({empresa:'TODOHIDRAULICOS',fecha:new Date().toISOString(),datos:t})],`TODOHIDRAULICOS-respaldo-${HOY()}.json`,{type:'application/json'});
-},$('#fallo')));
+  return JSON.stringify({empresa:'TODOHIDRAULICOS',fecha:new Date().toISOString(),datos:t});
+}
+const copiaHoy=()=>crearArchivo(async()=>new File([await todosLosDatos()],`TODOHIDRAULICOS-respaldo-${HOY()}.json`,{type:'application/json'}),$('#fallo'));
+$('#respaldo').addEventListener('click',copiaHoy);
 
 MODULOS.push([pintarFichas,[]],[pintarCaja,[]],[pintarPendientes,[]],[pintarOpiniones,[]],[pintarCambios,[]],[pintarPantalla,[]]);

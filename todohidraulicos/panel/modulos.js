@@ -318,6 +318,11 @@ async function ponerseAlDia(){
 }
 document.addEventListener('visibilitychange',ponerseAlDia);setInterval(ponerseAlDia,600000);
 const ACCION={
+  async compartir(){
+    const url=location.origin+'/app',text='Aplicación de TODOHIDRAULICOS para el equipo del taller';
+    if(navigator.share)try{await navigator.share({title:'TODOHIDRAULICOS',text,url});return}catch(e){if(e.name==='AbortError')return}
+    detalle('Compartir TODOHIDRAULICOS',[['Enlace',url],['Quién puede entrar','Cualquiera ve el enlace, pero para entrar al panel necesita la cuenta que usted le cree en Empleados.']],[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(text+': '+url)),boton('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(url);tostar('Enlace copiado.')}catch{tostar('No se pudo copiar. Mantenga el dedo sobre el enlace.')}})]);
+  },
   async instalar(){
     if(matchMedia('(display-mode: standalone)').matches){tostar('La aplicación ya está instalada.');return}
     if(/Android/i.test(navigator.userAgent)){

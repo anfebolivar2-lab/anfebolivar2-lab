@@ -26,7 +26,7 @@ function guardar(s){
   if(sesion)sessionStorage.setItem('th-sesion',JSON.stringify(sesion));else sessionStorage.removeItem('th-sesion');
 }
 async function pedir(metodo,ruta,datos){
-  const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':datos instanceof Blob?datos.type:'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(datos instanceof Blob?60000:15000)});
+  const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':datos instanceof Blob?datos.type:'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(datos instanceof Blob?60000+Math.round(datos.size/40):15000)});
   if(r.ok&&ruta.startsWith('/storage/v1/object/authenticated/'))return r.blob();
   const t=await r.text(),j=t?JSON.parse(t):null;
   if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,codigo:j?.code||j?.error_code});
@@ -282,8 +282,9 @@ function altaOrden(v=null){
 $('#nuevaorden').addEventListener('click',()=>altaOrden());
 FA.addEventListener('submit',e=>{
   e.preventDefault();
+  if(preparando){FA.querySelector('.error').textContent='Espere a que el video termine de prepararse.';return}
   crear(FA,'/rest/v1/ordenes',{...leer(FA),visita_id:deVisita},o=>{
-    const f=tomadas();
+    const f=[...tomadas(),...clips.map(video=>({video}))];
     ordenes.unshift(o);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar();
     fichaOrden(o.id,`Orden ${ot(o)} creada. Mándele el número al cliente por WhatsApp.`);
     if(f.length)subirFotos(o.id,f);

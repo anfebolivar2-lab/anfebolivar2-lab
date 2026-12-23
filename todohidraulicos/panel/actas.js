@@ -171,15 +171,6 @@ addEventListener('hashchange',()=>{ordenPedida=(location.hash.match(/^#OT-(\d{1,
 $('#petiqueta').addEventListener('click',()=>crearArchivo(()=>pdfEtiqueta(orden1())));
 
 // ---------- Videos de la falla ----------
-$('#masvideo').addEventListener('click',()=>$('#video').click());
-$('#video').addEventListener('change',async e=>{
-  const a=e.target.files[0],id=ordenAbierta,di=t=>{if(ordenAbierta===id)T.querySelector('.error').textContent=t};e.target.value='';if(!a)return;
-  const tipo=a.type.split(';')[0],fin={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov'}[tipo];
-  if(!fin){di('Ese video no se puede guardar. Use MP4 o MOV.');return}
-  if(a.size>26214400){di('El video pesa más de 25 MB. Grabe uno más corto, de unos 15 segundos.');return}
-  di('Subiendo video… no cierre esta ventana.');
-  try{await api('POST',`/storage/v1/object/videos/${id}/${crypto.randomUUID()}.${fin}`,new Blob([a],{type:tipo}));di('Video guardado.');videosDe=null;if(ordenAbierta===id)verVideos(id)}catch(x){di(x.estado?'No se pudo guardar el video.':'Se cortó la conexión. Intente de nuevo.')}
-});
 let enlacesVideo=[];
 let videosDe=null;
 async function verVideos(id){

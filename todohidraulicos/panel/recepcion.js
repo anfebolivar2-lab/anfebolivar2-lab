@@ -1,6 +1,6 @@
 // Recepción de equipos: cifras del día y fotos guiadas alrededor de la máquina
 const LADOS=['Frente','Lado derecho','Atrás','Lado izquierdo','Placa o serie'];
-let fotos=Array(LADOS.length).fill(null),paso=0,fotosDe=null;
+let fotos=Array(LADOS.length).fill(null),paso=0,fotosDe=null,clips=[],recepcion=0;
 const faltan=new Map();
 const tomadas=()=>fotos.flatMap((foto,i)=>foto?[{foto,lado:i+1}]:[]);
 
@@ -37,7 +37,7 @@ async function pintarFotos(){
     return b;
   }));
 }
-function limpiarFotos(){fotos=Array(LADOS.length).fill(null);paso=0;pintarFotos()}
+function limpiarFotos(){clips=[];recepcion++;$('#avisovideo').textContent='';pintarClips();fotos=Array(LADOS.length).fill(null);paso=0;pintarFotos()}
 async function recibirFotos(archivos){
   let mal=0;
   $('#paso').textContent='Preparando…';
@@ -56,14 +56,15 @@ async function subirFotos(id,lista){
   const aviso=t=>{if(T.open&&ordenAbierta===id)T.querySelector('.error').textContent=t},mal=[];
   faltan.delete(id);$('#reintentar').hidden=true;
   for(const [i,f] of lista.entries()){
-    aviso(`Subiendo foto ${i+1} de ${lista.length}…`);
-    try{await api('POST',`/storage/v1/object/equipos/${id}/${f.lado}-${crypto.randomUUID()}.jpg`,f.foto)}catch{mal.push(f)}
+    aviso(f.video?'Subiendo video… no cierre la aplicación.':`Subiendo foto ${i+1} de ${lista.filter(x=>x.foto).length}…`);
+    try{if(f.video)await api('POST',`/storage/v1/object/videos/${id}/${crypto.randomUUID()}.${FINES[f.video.type]}`,f.video);else await api('POST',`/storage/v1/object/equipos/${id}/${f.lado}-${crypto.randomUUID()}.jpg`,f.foto)}catch{mal.push(f)}
   }
   if(!sesion)return;
-  if(mal.length)faltan.set(id,mal);
-  fotosDe=null;
-  if(T.open&&ordenAbierta===id)await verFotos(id);
-  aviso(mal.length?`${mal.length>1?`No subieron ${mal.length} fotos`:'No subió 1 foto'}. Revise internet y toque «Reintentar».`:'Fotos guardadas.');
+  if(mal.length)faltan.set(id,[...(faltan.get(id)||[]),...mal]);
+  fotosDe=videosDe=null;
+  if(T.open&&ordenAbierta===id)await Promise.all([verFotos(id),verVideos(id)]);
+  const v=lista.some(f=>f.video),nada=mal.some(f=>f.video)?'archivo':'foto';
+  aviso(mal.length?`${mal.length>1?`No subieron ${mal.length} ${nada}s`:mal[0].video?'No subió el video':'No subió 1 foto'}. Revise internet y toque «Reintentar».`:v?lista.some(f=>f.foto)?'Fotos y video guardados.':'Video guardado.':'Fotos guardadas.');
 }
 async function verFotos(id){
   const r=$('#reintentar'),n=faltan.get(id)?.length;
@@ -93,5 +94,5 @@ $('#otras').addEventListener('change',async e=>{
 });
 $('#reintentar').addEventListener('click',()=>subirFotos(ordenAbierta,faltan.get(ordenAbierta)||[]));
 $('#orden').addEventListener('close',()=>{fotosDe=null;$('#fotos').replaceChildren()});
-addEventListener('beforeunload',e=>{if(faltan.size||tomadas().length)e.preventDefault()});
+addEventListener('beforeunload',e=>{if(faltan.size||tomadas().length||clips.length)e.preventDefault()});
 pintarFotos();

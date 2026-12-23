@@ -181,3 +181,6 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 
 /* Permisos de cada persona */
 .sinpermiso,[data-sin~=dinero] .dinero,[data-sin~=inventario] .inventario{display:none!important}#empleado fieldset{margin-inline:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}#empleado legend{padding:0 6px}#empermisos .casilla{display:flex;align-items:center;gap:12px;min-height:44px}#empermisos .casilla[hidden]{display:none}#empermisos input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--yellow)}#emclave button{margin-top:8px}
+
+/* Videos */
+.captura h3{margin:18px 0 10px}.captura .iguales{grid-template-columns:1fr 1fr}.clips{display:grid;gap:10px}.clips:not(:empty){margin-bottom:10px}.clip{display:grid;gap:6px}.clip video,#vgraba{display:block;width:100%;max-height:46vh;border-radius:12px;background:#000}#vgraba{min-height:200px}#tiempo{text-align:center;font-weight:700}[data-modo=graba] #tiempo{color:var(--yellow)}#gbotones{flex-wrap:wrap}#gbotones>*{flex:1 1 160px}#orden>.par{flex-wrap:wrap}

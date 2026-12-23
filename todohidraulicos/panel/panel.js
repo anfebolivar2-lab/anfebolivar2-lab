@@ -43,7 +43,7 @@ async function api(metodo,ruta,datos){
     return pedir(metodo,ruta,datos);
   }
 }
-const AVISOS={falta_respuesta:'Escriba la respuesta antes de cerrarla.',clave_respaldo:'La contraseña no es correcta o el archivo está dañado.',pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se usó en esta orden.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',acta_cerrada:'Ya está firmado: no se cambia. Puede quitarlo y hacer otro.',horas:'Revise las horas: la salida va después de la entrada y no puede ser futura.',compra_cerrada:'Esa compra ya se recibió o se anuló.',fechas:'La fecha final no puede ser antes de la inicial.',codigo_malo:'Ese código no es correcto. Escriba el que sale ahora en la aplicación.',cotizacion_cerrada:'Esa cotización ya fue respondida.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
+const AVISOS={otra_persona:'El control de calidad lo debe hacer otra persona, no quien hizo el trabajo.',no_existe:'Ya no existe. Actualice la página.',falta_respuesta:'Escriba la respuesta antes de cerrarla.',clave_respaldo:'La contraseña no es correcta o el archivo está dañado.',pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se usó en esta orden.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',acta_cerrada:'Ya está firmado: no se cambia. Puede quitarlo y hacer otro.',horas:'Revise las horas: la salida va después de la entrada y no puede ser futura.',compra_cerrada:'Esa compra ya se recibió o se anuló.',fechas:'La fecha final no puede ser antes de la inicial.',codigo_malo:'Ese código no es correcto. Escriba el que sale ahora en la aplicación.',cotizacion_cerrada:'Esa cotización ya fue respondida.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
 const mensaje=e=>AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
@@ -61,7 +61,7 @@ async function abrir(){
   $('#rol').textContent=CARGOS[cargo];document.body.dataset.rol=rol;
   armarMenu();
   if(!puede.includes(vista))vista=puede.find(v=>!['asistente','hacerinforme'].includes(v));
-  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();return u},()=>null);
+  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();mirarIngresos();return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar();
   $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirPedida();
@@ -335,6 +335,7 @@ function fichaOrden(id,texto=''){
   }
   T.querySelector('.acciones').replaceChildren(...a);
   T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca',o.marca],['Modelo',o.modelo],['Ubicación',o.ubicacion],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Prioridad',PRIORIDAD[o.prioridad]],['Entrega prometida',o.prometida&&largo(o.prometida)+(atrasada(o)?' (atrasada)':'')],['Horómetro',o.horometro!=null&&o.horometro+' horas']].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  if(enTaller(o)&&rol!=='tecnico'&&!desconectado)T.querySelector('.acciones').append(boton('Recibir otro equipo de este cliente',()=>otroEquipo(o)));
   $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);
   T.querySelector('.error').textContent=texto;
   if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});T.showModal()}

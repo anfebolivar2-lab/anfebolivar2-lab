@@ -204,3 +204,4 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .grupo .elegir{align-items:end}.grupo .lista{margin-top:12px}.renglonhora{display:block;margin-top:6px}#mijornada .fuerte{margin:10px 0}
 #lhoras{margin-top:12px}
 #detalle .lista+.par{margin-top:14px}
+.lienzo{display:block;width:100%;height:auto;border-radius:12px;touch-action:none}.elegirfoto{display:grid;grid-template-columns:1fr 1fr;gap:10px}.elegirfoto button{padding:4px}.elegirfoto canvas{display:block;width:100%;height:auto;border-radius:8px}#fmensaje{display:grid;gap:10px;margin-top:12px}

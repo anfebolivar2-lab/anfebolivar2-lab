@@ -33,7 +33,7 @@ const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};
 const fechaDia=f=>f?f.split('-').reverse().join('/'):'';
 const atrasada=o=>enTaller(o)&&!!o.prometida&&o.prometida<HOY();
 const nombreDe=id=>{const e=id&&equipo.find(x=>x.id===id);return e?e.nombre||e.correo:''};
-const senales=o=>[o.prioridad!=='normal'&&enTaller(o)&&PRIORIDAD[o.prioridad],atrasada(o)&&'Atrasada'].filter(Boolean).map(t=>el('i',{className:'senal',textContent:t}));
+const senales=o=>[o.prioridad!=='normal'&&enTaller(o)&&PRIORIDAD[o.prioridad],atrasada(o)&&'Atrasada',enTaller(o)&&pausaDe(o)&&'En pausa: '+PAUSA[pausaDe(o).datos.motivo].toLowerCase()].filter(Boolean).map(t=>el('i',{className:'senal',textContent:t}));
 const suyosPagos=id=>pagos.filter(p=>p.orden_id===id&&!p.anulado_en);
 const abonado=id=>suyosPagos(id).reduce((a,p)=>a+p.valor,0);
 // Cartera: equipos entregados con saldo. Vence el día acordado o, si no hay, el día de la entrega
@@ -102,12 +102,12 @@ function pintarDinero(){
   $('#odinero').replaceChildren(el('p',{textContent:o.valor==null?`Sin valor todavía. Abonado: ${pesos(p)}.`:`Valor ${pesos(o.valor)} · Abonado ${pesos(p)} · Falta ${pesos(o.valor-p)}`}));
   $('#pagar').hidden=o.estado==='anulado'||o.valor!=null&&p>=o.valor;
   $('#opagos').replaceChildren(...pagos.filter(x=>x.orden_id===o.id).map(pagoFila));
-  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(cz(c),pesos(c.total),[`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,c.respondida_por&&`Respondió ${c.respondida_por} desde el enlace, ${momento(c.respondida_en)}`],boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('Enviar enlace',()=>enviarCotiza(c,o),'fuerte'),boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>ponerCotiza(c.id,'rechazada'))]:[])));
+  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(cz(c),pesos(c.total),[`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,c.motivo&&'Motivo: '+PERDIDA[c.motivo],c.respondida_por&&`Respondió ${c.respondida_por} desde el enlace, ${momento(c.respondida_en)}`],boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('Enviar enlace',()=>enviarCotiza(c,o),'fuerte'),boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>perderCotiza(c))]:[])));
 }
 const cz=c=>'COT-'+String(c.numero).padStart(4,'0');
-async function ponerCotiza(id,estado){
+async function ponerCotiza(id,estado,motivo){
   try{
-    const [c]=await api('PATCH','/rest/v1/cotizaciones?id=eq.'+id,{estado});
+    const [c]=await api('PATCH','/rest/v1/cotizaciones?id=eq.'+id,motivo?{estado,motivo}:{estado});
     cotizas=cotizas.map(x=>x.id===id?c:x.orden_id===c.orden_id&&estado==='aceptada'&&x.estado==='aceptada'?{...x,estado:'rechazada'}:x);
     if(estado==='aceptada'){ordenes=ordenes.map(o=>o.id===c.orden_id?{...o,valor:c.total}:o);$('#ovalor').value=c.total}
     pintar();pintarDinero();dice(estado==='aceptada'?'Aceptada. El total quedó como valor del trabajo.':'Guardado.');

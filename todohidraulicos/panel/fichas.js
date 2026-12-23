@@ -48,7 +48,7 @@ function pedirFicha(tipo,f=null,extra){
     return guardarFicha(f,{...fila,datos,...!f&&{tipo}});
   });
 }
-const escribe=t=>jefe()||rol==='recepcion'&&!['turno','curso','meta','anticipo','dotacion','accidente','jornada'].includes(t)||rol==='tecnico'&&t==='pieza';
+const escribe=t=>jefe()||rol==='recepcion'&&!['tarifa','turno','curso','meta','anticipo','dotacion','accidente','jornada'].includes(t)||rol==='tecnico'&&t==='pieza';
 const crea=t=>escribe(t)||t==='accidente';
 function filaFicha(f){
   const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]:f.persona_id===miId?c.propia?.(f)||[]:[]);

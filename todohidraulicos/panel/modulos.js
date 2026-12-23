@@ -97,7 +97,7 @@ function pintarRegistros(){
 // ---------- Descuentos ----------
 const vigente=d=>d.activo&&d.desde<=HOY()&&(!d.hasta||d.hasta>=HOY());
 const descuentoDe=p=>descuentos.filter(d=>vigente(d)&&(!d.clase||d.clase===p.tipo)).sort((a,b)=>b.porcentaje-a.porcentaje)[0];
-function precioHoy(p){const v=preciosDe(p.id).precio,d=descuentoDe(p);return v==null?null:Math.max(1,Math.round(v*(1-(d?.porcentaje||0)/100)))}
+function precioHoy(p,cliente){const v=preciosDe(p.id).precio,d=Math.max(descuentoDe(p)?.porcentaje||0,tarifaDe(cliente));return v==null?null:Math.max(1,Math.round(v*(1-d/100)))}
 const FD=$('#fdescuento');
 opciones(FD.clase,CLASES,el('option',{value:'',textContent:'Todos los productos'}));
 function pintarDescuentos(){
@@ -177,7 +177,7 @@ function nuevoPedido(c){
 }
 $('#nuevopedido').addEventListener('click',()=>nuevoPedido());$('#nuevopedido2').addEventListener('click',()=>nuevoPedido());$('#otroitem').addEventListener('click',()=>{if($('#itemsp').children.length<30)filaP().querySelector('input').focus()});
 FP.cliente.addEventListener('change',()=>{const c=!FP.telefono.value&&[...ordenes,...visitas].find(x=>x.nombre===FP.cliente.value.trim());if(c){FP.telefono.value=c.telefono;if(c.lugar&&!FP.direccion.value)FP.direccion.value=c.lugar}});
-for(const [s,sumar] of [['#itemsp',()=>totalP()],['#itemsv',()=>totalV()]])$(s).addEventListener('change',e=>{const p=e.target.matches('.d')&&elegido(e.target.value),v=p&&precioHoy(p);if(v!=null&&v!==false)e.target.closest('.renglon').querySelector('.v').value=v;sumar()});
+for(const [s,sumar,quien] of [['#itemsp',()=>totalP(),()=>FP.cliente.value],['#itemsv',()=>totalV(),()=>FVR.cliente.value]])$(s).addEventListener('change',e=>{const p=e.target.matches('.d')&&elegido(e.target.value),v=p&&precioHoy(p,quien());if(v!=null&&v!==false)e.target.closest('.renglon').querySelector('.v').value=v;sumar()});
 $('#itemsp').addEventListener('input',totalP);
 FP.addEventListener('submit',async e=>{
   e.preventDefault();

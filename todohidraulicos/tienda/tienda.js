@@ -4,6 +4,17 @@ const $=s=>document.querySelector(s),F=$('.buscador'),estante=$('#estante'),cuan
 const nodo=(t,texto,clase='',...h)=>{const e=document.createElement(t);if(texto!=null)e.textContent=texto;if(clase)e.className=clase;e.append(...h);return e};
 const plata=n=>'$ '+Math.round(n).toLocaleString('es-CO'),plano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const WA='https://wa.me/573158540467?text=',UNIDAD={unidad:'unidad',juego:'juego',metro:'metro',litro:'litro',cuarto:'cuarto',galon:'galón',balde:'balde',tambor:'tambor',kilo:'kilo'};
+// Cada foto se baja solo cuando está por verse, y se pinta en un lienzo: la página no carga imágenes de afuera
+const fotos=new Map();
+const mirafotos=new IntersectionObserver(l=>{for(const x of l)if(x.isIntersecting){mirafotos.unobserve(x.target);pintarFoto(x.target)}},{rootMargin:'300px'});
+async function pintarFoto(f){
+  const n=f.dataset.foto;if(!/^[0-9a-f-]{36}\.jpg$/.test(n))return;
+  try{
+    if(!fotos.has(n))fotos.set(n,fetch(BD+'/storage/v1/object/public/productos/'+n).then(r=>r.ok?r.blob():Promise.reject()));
+    const b=await createImageBitmap(await fotos.get(n)),k=Math.min(1,560/b.width),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+    c.setAttribute('role','img');c.setAttribute('aria-label','Foto de '+f.dataset.de);f.replaceChildren(c);
+  }catch{fotos.delete(n);f.remove()}
+}
 let productos=[],ver=VAN,pedido=new Map();
 const cual=p=>[p.nombre,p.marca,p.codigo].join('|'),dice=p=>[p.nombre,p.marca,p.codigo&&'ref. '+p.codigo].filter(Boolean).join(', ');
 const guarda=()=>{try{localStorage.setItem('th-pedido',JSON.stringify([...pedido]))}catch{/* el celular no deja guardar: el pedido vive mientras la página esté abierta */}};
@@ -16,7 +27,8 @@ function pintar(){
     const b=nodo('button',p.hay?'Agregar al pedido':'Preguntar cuándo llega','btn'+(p.hay?' primary':''));b.type='button';b.setAttribute('aria-label',`${b.textContent}: ${p.nombre}`);
     b.addEventListener('click',()=>{if(!p.hay){window.open(WA+encodeURIComponent(`Hola, TODOHIDRAULICOS. ¿Cuándo les llega ${dice(p)}?`),'_blank','noopener');return}poner(cual(p),(pedido.get(cual(p))||0)+1);cuantos.textContent=`${p.nombre}: agregado al pedido.`});
     const precio=nodo('p',p.precio?plata(p.precio):'Precio por WhatsApp','precio');if(p.antes>p.precio)precio.append(nodo('s','Antes '+plata(p.antes)));
-    return nodo('article',null,'',nodo('h2',p.nombre),nodo('p',[p.marca,p.codigo&&'Ref. '+p.codigo].filter(Boolean).join(' · ')),precio,nodo('p',`${p.hay?'Disponible':'Agotado'} · por ${UNIDAD[p.unidad]}`,p.hay?'':'agotado'),b);
+    const f=nodo('div',null,'fotop');if(p.foto){f.dataset.foto=p.foto;f.dataset.de=p.nombre;mirafotos.observe(f)}
+    return nodo('article',null,'',...p.foto?[f]:[],nodo('h2',p.nombre),nodo('p',[p.marca,p.codigo&&'Ref. '+p.codigo].filter(Boolean).join(' · ')),precio,nodo('p',`${p.hay?'Disponible':'Agotado'} · por ${UNIDAD[p.unidad]}`,p.hay?'':'agotado'),b);
   }),...!l.length?[preguntar('Preguntar por WhatsApp',`Hola, TODOHIDRAULICOS. Necesito este repuesto: ${F.q.value.trim()||'(escriba cuál)'}`)]:[]);
   $('#mas').hidden=l.length<=ver;
 }

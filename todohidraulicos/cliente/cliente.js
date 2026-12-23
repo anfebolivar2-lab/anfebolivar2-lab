@@ -37,13 +37,13 @@ function pintarGarantia(e){
   $('h1').focus();scrollTo(0,0);
 }
 function pintarCuenta(c){
-  cuenta=c;titulo('Hola, '+(c.nombre||'cliente'));
+  cuenta=c;titulo('Hola, '+(c.persona||c.nombre||'cliente'));
   const lista=(t,l,nada)=>[nodo('h2',t),nodo('div',null,'tarjetas',...l.length?l:[nodo('p',nada)])],debe=e=>(e.valor||0)-e.pagado,hoyd=clave(hoy);
   const plata2=e=>e.valor?[nodo('p',`Valor ${plata(e.valor)}. ${debe(e)>0?'Falta por pagar '+plata(debe(e)):'Pagado'}`)]:[];
   const enTaller=c.equipos.filter(e=>e.estado!=='entregado'),maquinas=new Map();
   for(const e of c.equipos){const k=plano(e.serie)||plano(nombreEq(e));maquinas.set(k,[...maquinas.get(k)||[],e])}
   const deben=c.equipos.filter(e=>debe(e)>0),fila=(t,...x)=>nodo('tr',null,'',...x.map((v,i)=>nodo(t,v,i===1||i===2?'cant':'')));
-  hoja.replaceChildren(
+  hoja.replaceChildren(...c.persona&&c.nombre?[nodo('p','Equipos de '+c.nombre)]:[],
     ...lista('En el taller',enTaller.map(e=>{
       const pasos=Object.keys(ESTADO),va=pasos.indexOf(e.estado),ruta=nodo('ol',null,'ruta',...pasos.map((k,i)=>{const n=nodo('li',ESTADO[k],i<va?'hecho':i===va?'aqui':'');if(i===va)n.setAttribute('aria-current','step');return n}));
       const a=nodo('article',null,'',nodo('h3',nombreEq(e)),nodo('p',`Orden ${num(e)}${e.serie?' · Serie '+e.serie:''}`),ruta,nodo('p',`Recibido el ${dia(local(e.recibida))}${e.prometida?`. Entrega estimada: ${dia(e.prometida)}`:''}`),...e.solucion?[nodo('p','Trabajo hecho: '+e.solucion)]:[],...plata2(e));

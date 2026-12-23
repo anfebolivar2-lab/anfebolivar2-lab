@@ -209,12 +209,23 @@ const enviarCotiza=(c,o)=>mandarEnlace(cz(c),o.nombre,o.telefono,enlaceCliente('
 async function portalDe(nombre,telefono){
   const t=telefono.replace(/\D/g,'').slice(-10);
   await intentar(async()=>{
-    let p=portales.find(x=>x.telefono===t);
+    let p=portales.find(x=>x.telefono===t&&!x.nombre);
     if(!p){[p]=await api('POST','/rest/v1/portales',{telefono:t});portales.push(p)}
     if(!p.activo){if(!confirm('Este enlace está apagado. ¿Encenderlo de nuevo?'))return;p=await cambiarFila('portales',p.id,{activo:true});portales=portales.map(x=>x.id===p.id?p:x)}
     mandarEnlace('Cuenta del cliente',nombre,telefono,enlaceCliente('cuenta='+p.id),'Aquí puede ver todos sus equipos, cómo van y lo que tiene pendiente:');
-    X.querySelector('.par').append(boton('Apagar enlace',()=>confirm('¿Apagar este enlace? El cliente ya no podrá abrirlo.')&&intentar(async()=>{const n=await cambiarFila('portales',p.id,{activo:false});portales=portales.map(x=>x.id===n.id?n:x);X.close()},'Enlace apagado.'),'peligro'));
+    X.querySelector('.par').append(boton('Apagar enlace',()=>confirm('¿Apagar este enlace? El cliente ya no podrá abrirlo.')&&intentar(async()=>{const n=await cambiarFila('portales',p.id,{activo:false});portales=portales.map(x=>x.id===n.id?n:x.telefono===t?{...x,activo:false}:x);X.close()},'Enlace apagado.'),'peligro'));
+    personasDe(nombre,telefono,t);
   },'');
+}
+// Otras personas de la misma empresa: cada una con su enlace, que se apaga sin tocar los demás
+function personasDe(empresa,telefono,t){
+  const l=portales.filter(x=>x.telefono===t&&x.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre)),poner=n=>{portales=portales.map(x=>x.id===n.id?n:x)};
+  const mandar=x=>detalle('Enlace de '+x.nombre,[['Empresa',empresa],['Ve los valores',x.ve_dinero?'Sí':'No'],['Enlace',enlaceCliente('cuenta='+x.id)]],[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(`Hola, ${x.nombre}. Le escribimos de TODOHIDRAULICOS. Aquí puede ver los equipos de ${empresa} y cómo van: ${enlaceCliente('cuenta='+x.id)}`)),boton('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(enlaceCliente('cuenta='+x.id));tostar('Enlace copiado.')}catch{tostar('No se pudo copiar.')}}),boton('Volver',()=>portalDe(empresa,telefono))],el('p',{className:'nota',textContent:'WhatsApp le deja escoger a quién enviarlo. Este enlace es solo para '+x.nombre+'.'}));
+  $('#dcuerpo').append(el('div',{className:'personas'},el('h3',{textContent:'Otras personas de esta empresa'}),el('div',{className:'lista'},...l.length?l.map(x=>fichita(x.nombre,x.activo?'':'Apagado',[x.ve_dinero?'Ve equipos y valores':'Ve los equipos, sin valores'],...x.activo?[boton('Enviar enlace',()=>mandar(x)),boton('Apagar',()=>confirm(`¿Apagar el enlace de ${x.nombre}?`)&&intentar(async()=>{poner(await cambiarFila('portales',x.id,{activo:false}));portalDe(empresa,telefono)},'Enlace apagado.'),'peligro')]:[boton('Encender',()=>intentar(async()=>{poner(await cambiarFila('portales',x.id,{activo:true}));portalDe(empresa,telefono)},'Enlace encendido.'))])):[vacio('Nadie más tiene enlace.')]),
+    boton('Agregar persona',()=>formulario('Agregar persona',[['nombre','Nombre o cargo','texto',{req:true,max:80,guia:'Operador, contadora…'}],['dinero','Puede ver valores, pagos y cotizaciones','si']],async d=>{
+      let n;try{[n]=await api('POST','/rest/v1/portales',{telefono:t,nombre:d.nombre,ve_dinero:d.dinero})}catch(e){throw e.codigo==='23505'?Object.assign(new Error('persona_repetida'),{estado:400}):e}
+      portales.push(n);mandar(n);
+    },{nota:'Va a tener su propio enlace para ver los equipos de '+empresa+'.'}))));
 }
 $('#oportal').addEventListener('click',()=>{const o=orden1();portalDe(o.nombre,o.telefono)});
 

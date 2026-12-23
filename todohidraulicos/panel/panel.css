@@ -205,3 +205,5 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 #lhoras{margin-top:12px}
 #detalle .lista+.par{margin-top:14px}
 .lienzo{display:block;width:100%;height:auto;border-radius:12px;touch-action:none}.elegirfoto{display:grid;grid-template-columns:1fr 1fr;gap:10px}.elegirfoto button{padding:4px}.elegirfoto canvas{display:block;width:100%;height:auto;border-radius:8px}#fmensaje{display:grid;gap:10px;margin-top:12px}
+
+#prfoto canvas{display:block;max-width:100%;max-height:260px;margin:0 0 10px;border-radius:12px}#fotoproducto{margin:16px 0}#entrar #conhuella{width:100%;min-height:52px;color:#1b2533;border-color:#5b6675;font-weight:700}#prfoto~button{margin:0 8px 8px 0}.personas{margin-top:22px}.personas h3{margin:0 0 10px}.personas .lista+button{margin-top:12px}

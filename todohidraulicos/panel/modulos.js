@@ -30,7 +30,7 @@ async function traerModulos(){
   // Las firmas pesan más: se piden solo al abrir cada orden o visita
   actas=[...a,...actas.filter(x=>x.tipo==='recibe'||x.tipo==='entrega')];
 }
-function limpiarModulos(){pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];pqr=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
+function limpiarModulos(){bodegas=[];enBodega=[];traslados=[];pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];pqr=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
 
 // ---------- PDF y Excel de cualquier lista ----------
 const SACA={

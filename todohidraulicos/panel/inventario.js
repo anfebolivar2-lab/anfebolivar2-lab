@@ -21,7 +21,7 @@ function usados(id){
 }
 async function traerInventario(){
   const suyo=rol!=='tecnico';
-  [productos,precios,movimientos]=await Promise.all([traer('/rest/v1/productos?select=*&order=nombre,id'),suyo?traer('/rest/v1/productos_precios?select=*&order=producto_id'):[],traer('/rest/v1/movimientos?select=*&order=creado_en.desc,id')]);
+  [productos,precios,movimientos]=await Promise.all([traer('/rest/v1/productos?select=*&order=nombre,id'),suyo?traer('/rest/v1/productos_precios?select=*&order=producto_id'):[],traer('/rest/v1/movimientos?select=*&order=creado_en.desc,id'),traerBodegas()]);
   porSubir.forEach(aplicarVenta);
 }
 
@@ -63,6 +63,7 @@ function fichaProducto(id=null){
   $('#enlatienda').hidden=!p?.activo;$('#enlatienda').textContent=p?.publicado?'Quitar de la tienda de la página':'Mostrar en la tienda de la página';$('#retirar').hidden=!p;$('#retirar').textContent=p?.activo?'Retirar del inventario':'Volver a activar';
   G.querySelectorAll('details').forEach(d=>{d.open=false});$('#ddatos').open=!p;
   if(p)$('#prhistoria').replaceChildren(...movimientos.filter(m=>m.producto_id===id).slice(0,30).map(m=>filaMovimiento(m)));
+  pintarBodegas(p);pintarFoto(p);
   if(!G.open)G.showModal();
 }
 const falloG=e=>({'23505':'Ya hay un producto con ese nombre o ese código.','23514':'Revise los datos del producto.'}[e.codigo]||mensaje(e));

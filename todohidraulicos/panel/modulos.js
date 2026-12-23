@@ -163,12 +163,12 @@ function pintarPedidos(){
   $('#lnombres').replaceChildren(...[...new Set([...ordenes,...visitas].map(x=>x.nombre).concat(pedidos.map(p=>p.cliente)))].map(n=>el('option',{value:n})));
 }
 const cifras=(id,l)=>$(id).replaceChildren(...l.map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
-function filaP(){
-  const r=el('div',{className:'renglon'},el('label',{},'Producto',el('input',{className:'d',required:true,autocomplete:'off',list:'lproductos',placeholder:'Escriba y elija'})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'99999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'1',max:'999999999',step:'1',required:true})),boton('×',()=>{if($('#itemsp').children.length>1)r.remove();totalP()}));
-  r.lastChild.setAttribute('aria-label','Quitar producto');$('#itemsp').append(r);return r;
+function filaP(caja=$('#itemsp'),sumar=totalP){
+  const r=el('div',{className:'renglon'},el('label',{},'Producto',el('input',{className:'d',required:true,autocomplete:'off',list:'lproductos',placeholder:'Escriba y elija'})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'99999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'1',max:'999999999',step:'1',required:true})),boton('×',()=>{if(caja.children.length>1)r.remove();sumar()}));
+  r.lastChild.setAttribute('aria-label','Quitar producto');caja.append(r);return r;
 }
 const elegido=t=>productos.find(x=>x.activo&&rotulo(x)===t.trim());
-const itemsP=()=>[...$('#itemsp').children].map(r=>({p:elegido(r.querySelector('.d').value)?.id,c:+r.querySelector('.c').value,v:+r.querySelector('.v').value}));
+const itemsP=(caja=$('#itemsp'))=>[...caja.children].map(r=>({p:elegido(r.querySelector('.d').value)?.id,c:+r.querySelector('.c').value,v:+r.querySelector('.v').value}));
 const totalP=()=>{$('#totalp').textContent='Total: '+pesos(total(itemsP(),i=>Math.round(i.c*i.v)))};
 function nuevoPedido(c){
   FP.reset();avisoP.textContent='';$('#itemsp').replaceChildren();filaP();FP.fecha.value=HOY();FP.fecha.min=HOY();opciones(FP.responsable,gente(),el('option',{value:'',textContent:'Sin asignar'}));
@@ -177,7 +177,7 @@ function nuevoPedido(c){
 }
 $('#nuevopedido').addEventListener('click',()=>nuevoPedido());$('#nuevopedido2').addEventListener('click',()=>nuevoPedido());$('#otroitem').addEventListener('click',()=>{if($('#itemsp').children.length<30)filaP().querySelector('input').focus()});
 FP.cliente.addEventListener('change',()=>{const c=!FP.telefono.value&&[...ordenes,...visitas].find(x=>x.nombre===FP.cliente.value.trim());if(c){FP.telefono.value=c.telefono;if(c.lugar&&!FP.direccion.value)FP.direccion.value=c.lugar}});
-$('#itemsp').addEventListener('change',e=>{const p=e.target.matches('.d')&&elegido(e.target.value),v=p&&precioHoy(p);if(v!=null&&v!==false)e.target.closest('.renglon').querySelector('.v').value=v;totalP()});
+for(const [s,sumar] of [['#itemsp',()=>totalP()],['#itemsv',()=>totalV()]])$(s).addEventListener('change',e=>{const p=e.target.matches('.d')&&elegido(e.target.value),v=p&&precioHoy(p);if(v!=null&&v!==false)e.target.closest('.renglon').querySelector('.v').value=v;sumar()});
 $('#itemsp').addEventListener('input',totalP);
 FP.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -339,7 +339,7 @@ const ACCION={
       if(!n)tostar(`Ya tiene la última versión (${MIA}).`);else if(confirm('Hay una versión nueva. ¿Actualizar ahora?'))location.reload();
     }catch{tostar('No se pudo buscar. Revise internet e intente de nuevo.')}
   },
-  async actualizar(){tostar('Actualizando…');try{await cargar();tostar('Datos actualizados.')}catch(e){if(sesion)tostar(mensaje(e))}}
+  async actualizar(){if(desconectado){volverAInternet(true);return}tostar('Actualizando…');try{await cargar();tostar('Datos actualizados.')}catch(e){if(sesion)tostar(mensaje(e))}}
 };
 document.querySelectorAll('[data-accion]').forEach(b=>b.addEventListener('click',()=>ACCION[b.dataset.accion]()));
 

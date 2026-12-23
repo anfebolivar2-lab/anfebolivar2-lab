@@ -22,6 +22,7 @@ function usados(id){
 async function traerInventario(){
   const suyo=rol!=='tecnico';
   [productos,precios,movimientos]=await Promise.all([traer('/rest/v1/productos?select=*&order=nombre,id'),suyo?traer('/rest/v1/productos_precios?select=*&order=producto_id'):[],traer('/rest/v1/movimientos?select=*&order=creado_en.desc,id')]);
+  porSubir.forEach(aplicarVenta);
 }
 
 const G=$('#producto'),FG=G.querySelector('#datosproducto'),FM=$('#mover2'),FW=$('#vender'),avisoG=G.querySelector('.error');
@@ -47,7 +48,7 @@ for(const s of ['#buscarinv','#claseinv','#estadoinv'])$(s).addEventListener('in
 function filaMovimiento(m,conProducto){
   const p=producto(m.producto_id),o=m.orden_id&&ordenes.find(x=>x.id===m.orden_id);
   const f=fichita(MUEVE[m.tipo]+(m.anulado_en?' (anulada)':''),m.tipo==='venta'?pesos(m.valor):cuanto(m.cantidad,p),[[conProducto&&p.nombre,m.tipo==='venta'&&cuanto(m.cantidad,p),`Quedaron ${numero(m.queda)}`].filter(Boolean).join(' · '),[momento(m.creado_en),nombreDe(m.creado_por)].filter(Boolean).join(' · '),o&&`${ot(o)} · ${o.nombre}`,[m.cliente,m.medio&&MEDIOS[m.medio]].filter(Boolean).join(' · '),m.nota],
-    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(m),avisoG)),...rol==='administrador'&&!m.pedido_id?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
+    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(ventas().filter(v=>v===m||m.grupo&&v.grupo===m.grupo)),avisoG)),...rol==='administrador'&&!m.pedido_id&&!m.porsubir?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
   if(m.anulado_en)f.classList.add('anulado');
   return f;
 }
@@ -85,7 +86,7 @@ $('#retirar').addEventListener('click',()=>{
 FM.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:FM.tipo.value,cantidad:+FM.cantidad.value,nota:FM.nota.value.trim()||null}),'Movimiento guardado.')});
 // El valor se calcula con el precio, y se puede cambiar si hay descuento
 FW.cantidad.addEventListener('input',()=>{const v=precioHoy(producto(productoAbierto));if(v!=null)FW.valor.value=Math.round(v*FW.cantidad.value)||''});
-FW.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:productoAbierto,tipo:'venta',cantidad:+FW.cantidad.value,valor:+FW.valor.value,medio:FW.medio.value,cliente:FW.cliente.value.trim()||null}).then(()=>{}),'Venta guardada. El comprobante está en el historial.').then(()=>{if(avisoG.textContent.startsWith('Venta'))$('#dhistoria').open=true})});
+FW.addEventListener('submit',e=>{e.preventDefault();enG(()=>registrarVenta([{p:productoAbierto,c:+FW.cantidad.value,v:+FW.valor.value}],FW.medio.value,FW.cliente.value.trim()||null).then(()=>{}),'Venta guardada. El comprobante está en el historial.').then(()=>{if(avisoG.textContent.startsWith('Venta'))$('#dhistoria').open=true})});
 const anularVenta=m=>enG(async()=>{await api('PATCH','/rest/v1/movimientos?id=eq.'+m.id,{anulado_en:new Date().toISOString()});await traerInventario()},'Venta anulada. La cantidad volvió al inventario.');
 $('#nuevoproducto').addEventListener('click',()=>fichaProducto());
 
@@ -120,10 +121,10 @@ $('#traerusados').addEventListener('click',()=>{
   FZ.querySelector('.error').textContent='';totalZ();
 });
 
-async function pdfVenta(m){
-  const p=producto(m.producto_id),{H,fin}=await documento('Comprobante de venta',fechaDia(enBogota(m.creado_en)),[['Cliente',m.cliente],['Fecha de venta',momento(m.creado_en)],['Medio de pago',MEDIOS[m.medio]]]);
+async function pdfVenta(l){
+  const m=l[0],{H,fin}=await documento('Comprobante de venta',fechaDia(enBogota(m.creado_en)),[['Cliente',m.cliente],['Fecha de venta',momento(m.creado_en)],['Medio de pago',MEDIOS[m.medio]]]);
   H.titulo('Producto');
-  H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],[[rotulo(p),cuanto(m.cantidad,p),pesos(m.valor)],{total:['Total','',pesos(m.valor)]}]);
+  H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],[...l.map(x=>[x,producto(x.producto_id)]).map(([x,p])=>[rotulo(p),cuanto(x.cantidad,p),pesos(x.valor)]),{total:['Total','',pesos(total(l))]}]);
   H.parrafo('Este comprobante no es una factura.',{t:8.5,c:GRIS});
   return fin(`Venta-${enBogota(m.creado_en)}-TODOHIDRAULICOS`);
 }

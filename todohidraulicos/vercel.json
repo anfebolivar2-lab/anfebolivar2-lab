@@ -75,6 +75,19 @@
       ]
     },
     {
+      "source": "/(todohidraulicos/)?panel/copia-sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/panel"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
       "source": "/(todohidraulicos/)?app/(.*)\\.apk",
       "headers": [
         {

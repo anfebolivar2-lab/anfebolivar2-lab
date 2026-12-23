@@ -34,6 +34,7 @@ async function pedir(metodo,ruta,datos){
 }
 let refrescando=null;
 async function api(metodo,ruta,datos){
+  if(desconectado)throw new Error('sin_red');
   try{return await pedir(metodo,ruta,datos)}
   catch(e){
     if(e.estado!==401||!sesion)throw e;
@@ -50,7 +51,7 @@ function cerrarSesion(texto=''){
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
-  miCorreo=miId=miNombre='';limpiarModulos();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
+  miCorreo=miId=miNombre='';limpiarModulos();limpiarSinRed();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
   const yoPuedo=await api('POST','/rest/v1/rpc/mi_acceso',{});cargo=yoPuedo?.cargo||'';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
@@ -60,7 +61,7 @@ async function abrir(){
   $('#rol').textContent=CARGOS[cargo];document.body.dataset.rol=rol;
   armarMenu();
   if(!puede.includes(vista))vista=puede.find(v=>!['asistente','hacerinforme'].includes(v));
-  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();return u},()=>null);
+  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar();
   $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirPedida();
@@ -74,17 +75,21 @@ async function traer(ruta){
 async function cargar(){
   const suyo=rol!=='tecnico',si=r=>suyo?r():[];
   const n=await Promise.all([traer('/rest/v1/visitas?select=*&order=fecha.desc,hora.asc,id'),si(()=>api('GET','/rest/v1/bloqueos?select=*&fecha=gte.'+clave(new Date(Date.now()-40*DIA)))),traer('/rest/v1/ordenes?select=*&order=numero.desc'),si(()=>traer('/rest/v1/pagos?select=*&order=creado_en.desc,id')),si(()=>traer('/rest/v1/cotizaciones?select=*&order=numero.desc')),si(()=>api('POST','/rest/v1/rpc/equipo_trabajo',{})),traerInventario(),traerModulos()]);
-  [visitas,bloqueos,ordenes,pagos,cotizas,equipo]=n;avisarNuevas();$('#fallo').textContent='';pintar();
+  [visitas,bloqueos,ordenes,pagos,cotizas,equipo]=n;avisarNuevas();$('#fallo').textContent='';pintar();trasCargar(true);
 }
 $('#entrar').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,b=f.querySelector('button'),err=f.querySelector('.error');
   b.disabled=true;err.textContent='';
+  const correo=f.correo.value,secreto=f.clave.value;
   try{
     guardar(null);
     guardar(await pedir('POST','/auth/v1/token?grant_type=password',{email:f.correo.value.trim(),password:f.clave.value}));
-    f.clave.value='';verContrasena(false);vista='resumen';await abrir();
-  }catch(x){err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.'}
+    f.clave.value='';verContrasena(false);vista='resumen';await prepararBoveda(correo,secreto).catch(()=>{});await abrir();
+  }catch(x){
+    if(!x.estado&&!sesion)try{const no=await entrarSinRed(correo,secreto);if(!no){f.clave.value='';verContrasena(false)}err.textContent=no;b.disabled=false;return}catch{/* este navegador no deja guardar */}
+    err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.';
+  }
   b.disabled=false;
 });
 function verContrasena(si){
@@ -113,9 +118,11 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'])$('#'+s).hidden=s!==v;
+  for(const s of ['resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','personal','opiniones','cambios'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#globo').hidden=true;pintarTablero();
+  // El menú deja abierto solo el grupo donde se está
+  MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.vista)));
 function tarjeta(v,conFecha=true){
@@ -255,14 +262,17 @@ function leer(f){
   for(const [k,v] of new FormData(f))if(k!=='autorizo')d[k]=v.trim()||null;
   return {...d,autorizo_datos_en:new Date().toISOString()};
 }
-async function crear(f,ruta,datos,luego){
+async function crear(f,ruta,datos,luego,sinInternet){
   const b=f.querySelector('.fuerte'),err=f.querySelector('.error');
   if(b.disabled)return;
   b.disabled=true;err.textContent='Guardando…';
   try{
     const [nuevo]=await api('POST',ruta,datos);
     f.reset();err.textContent='';luego(nuevo);
-  }catch(e){err.textContent=e.codigo==='23514'||e.codigo==='23502'?'Revise los datos: el teléfono debe tener al menos 7 números y el correo debe estar completo.':mensaje(e)}
+  }catch(e){
+    if(!e.estado&&sinInternet)try{await sinInternet();f.reset();err.textContent='';b.disabled=false;return}catch(x){err.textContent=x.message==='sin_llave'?SIN_LLAVE:'No se pudo guardar en este celular. Revise si tiene espacio libre.';b.disabled=false;return}
+    err.textContent=e.codigo==='23514'||e.codigo==='23502'?'Revise los datos: el teléfono debe tener al menos 7 números y el correo debe estar completo.':mensaje(e);
+  }
   b.disabled=false;
 }
 FV.addEventListener('submit',e=>{
@@ -283,12 +293,12 @@ $('#nuevaorden').addEventListener('click',()=>altaOrden());
 FA.addEventListener('submit',e=>{
   e.preventDefault();
   if(preparando){FA.querySelector('.error').textContent='Espere a que el video termine de prepararse.';return}
-  crear(FA,'/rest/v1/ordenes',{...leer(FA),visita_id:deVisita},o=>{
-    const f=[...tomadas(),...clips.map(video=>({video}))];
+  const f=[...tomadas(),...clips.map(video=>({video}))],fila={...leer(FA),visita_id:deVisita,id:crypto.randomUUID()};
+  crear(FA,'/rest/v1/ordenes',fila,o=>{
     ordenes.unshift(o);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar();
     fichaOrden(o.id,`Orden ${ot(o)} creada. Mándele el número al cliente por WhatsApp.`);
     if(f.length)subirFotos(o.id,f);
-  });
+  },async()=>{await recibirSinRed(fila,f);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar()});
 });
 const tarjetaOrden=o=>el('button',{type:'button',className:'tarjeta',onclick:()=>fichaOrden(o.id)},
     el('b',{textContent:o.nombre}),el('span',{className:'etiqueta '+o.estado,textContent:TALLER[o.estado]}),
@@ -363,12 +373,12 @@ C.querySelector('form').addEventListener('submit',async e=>{
   const f=e.currentTarget,err=f.querySelector('.error');
   if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
   if(await filtrada(f.nueva.value)){err.textContent='Esa contraseña ya apareció en robos de datos de otras páginas. Escriba una distinta.';return}
-  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});f.reset();err.textContent='Contraseña cambiada ✓'}
+  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});await llaveNueva(f.nueva.value).catch(()=>{});f.reset();err.textContent='Contraseña cambiada ✓'}
   catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });
 
 // Se actualiza sola cada minuto mientras se está viendo
-setInterval(()=>{if(sesion&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
+setInterval(()=>{if(sesion&&!desconectado&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
 // Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
 addEventListener('DOMContentLoaded',()=>{
   const vuelta=new URLSearchParams(location.hash.slice(1));
@@ -377,5 +387,9 @@ addEventListener('DOMContentLoaded',()=>{
   else if(vuelta.get('type')==='recovery'&&vuelta.has('access_token')){
     guardar({access_token:vuelta.get('access_token'),refresh_token:vuelta.get('refresh_token')});
     abrir().then(()=>{if(sesion)pedirClave('Cree su contraseña nueva')},()=>cerrarSesion('No se pudo abrir el enlace. Pida uno nuevo.'));
-  }else if(sesion)abrir().catch(()=>{if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.')});else cerrarSesion();
+  }else if(sesion)abrir().catch(async x=>{
+    if(!x.estado&&await entrarConCopia().catch(()=>'nada')==='')return;
+    if(sesion)cerrarSesion('No se pudo abrir el panel. Entre de nuevo.');
+  });
+  else seguirSinRed().catch(()=>false).then(si=>{if(!si)cerrarSesion()});
 });

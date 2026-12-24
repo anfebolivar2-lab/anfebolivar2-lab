@@ -241,3 +241,8 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 #volverlistas{margin-bottom:14px}#nombrelista:focus{outline:none}#pdflista{margin-bottom:14px}#hallado{display:grid;gap:10px;margin-bottom:22px}#hallado:empty{display:none}
 #listas:has(#unalista[hidden]) :is(#cualestado,#cuerpolista),#listas:has(#indicelistas[hidden]) :is(#hallado,#temaslistas){display:none}#listas:has(#unalista[hidden]) .filtros{grid-template-columns:1fr}
 #importante ul{margin:0 0 12px;padding-left:20px;line-height:1.7}#lmensajes details{margin-bottom:12px}#irplantillas{margin:4px 0 22px}#ltareas{margin-bottom:22px}
+.atajos{margin:0 0 16px}.atajos [aria-pressed=true]{background:var(--yellow);color:#11151b}.alta>.ancho.par{display:flex}.alta>[hidden]{display:none!important}
+.col-rojo{border-color:#e5484d;color:var(--white);background:#e5484d33}.col-naranja{border-color:#f08c2e;color:var(--white);background:#f08c2e33}.col-verde{border-color:#3fae6a;color:var(--white);background:#3fae6a33}.col-azul{border-color:#4a8fe0;color:var(--white);background:#4a8fe033}.col-morado{border-color:#9d78e0;color:var(--white);background:#9d78e033}
+.billetes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:12px 0}#omas,#oguias{display:grid;gap:12px}
+#detalle .lista{clear:both}
+.senal:last-child{margin-right:auto}

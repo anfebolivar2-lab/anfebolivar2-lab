@@ -1,6 +1,6 @@
 // Lo que se firma, se revisa o se mide en cada orden y visita. Todo queda con fecha, hora y autor
 let actas=[],calificaciones=[],portales=[];
-const ACTA={recibe:'Firma al recibir',entrega:'Firma al entregar',revision:'Lista de revisión',presion:'Prueba de presión',calidad:'Control de calidad',seguridad:'Lista de seguridad',tiempo:'Tiempo trabajado',externo:'Trabajo en otro taller',garantia:'Garantía',camino:'Aviso «voy en camino»',llegada:'Llegada al sitio',informe:'Informe de visita',mensaje:'Mensaje',pausa:'Trabajo en pausa'};
+const ACTA={recibe:'Firma al recibir',entrega:'Firma al entregar',revision:'Lista de revisión',presion:'Prueba de presión',calidad:'Control de calidad',seguridad:'Lista de seguridad',tiempo:'Tiempo trabajado',externo:'Trabajo en otro taller',garantia:'Garantía',camino:'Aviso «voy en camino»',llegada:'Llegada al sitio',informe:'Informe de visita',mensaje:'Mensaje',pausa:'Trabajo en pausa',desarme:'Permiso para desarmar',medidas:'Medidas del cilindro',paso:'Paso de la guía',fecha:'Cambió la fecha prometida'};
 const PAUSA={repuesto:'Falta un repuesto',cliente:'El cliente no ha respondido',taller:'Está en otro taller',herramienta:'Falta una herramienta',personal:'Falta personal',otro:'Otro motivo'};
 const MAQUINA=['Aceite de motor','Aceite hidráulico','Fugas visibles','Mangueras y acoples','Cilindros','Batería y luces','Frenos','Llantas u orugas','Cabina y mandos','Extintor'];
 const REVISION={'Montacargas':[...MAQUINA,'Cadenas y horquillas'],'Bomba o cilindro hidráulico':['Vástago','Camisa','Sellos y empaques','Puertos y roscas','Fugas visibles','Golpes o deformación'],'Equipo neumático':['Mangueras','Válvulas','Filtro y lubricador','Manómetro','Fugas de aire'],'Motor diésel':['Aceite','Refrigerante','Correas','Filtros','Inyección','Arranque','Humo','Ruidos extraños']};
@@ -69,8 +69,8 @@ const garantiaDe=o=>actas.find(a=>a.tipo==='garantia'&&a.orden_id===o.id&&!a.anu
 function resumenActa(a){
   const d=a.datos;
   if(d.r){const l=Object.entries(d.r),m=l.filter(x=>x[1]==='falla').map(x=>x[0]);return [`${l.filter(x=>x[1]==='bien').length} bien, ${m.length} con falla`,m.length&&'Con falla: '+m.join(', '),d.nota]}
-  return {recibe:()=>['Firmó '+d.nombre],entrega:()=>['Firmó '+d.nombre],presion:()=>[`${d.punto}: ${numero(d.medida)} ${d.unidad}${d.esperada!=null?` (esperada: ${numero(d.esperada)} ${d.unidad})`:''}`,d.nota],
-    tiempo:()=>[d.fin?`${duracion(horas(a))} · hasta ${momento(d.fin)}`:'En curso desde '+momento(d.inicio),d.nota],externo:()=>[`${d.taller}: ${d.trabajo}`,d.valor!=null&&'Costo '+pesos(d.valor),d.volvio?'Volvió el '+momento(d.volvio):d.regresa&&'Debe volver el '+fechaDia(d.regresa)],
+  return {desarme:()=>['Autorizó desarmar el equipo: '+d.nombre],medidas:()=>[...desgaste(d),d.nota],paso:()=>[d.paso],fecha:()=>[`De ${fechaDia(d.antes)} a ${d.ahora?fechaDia(d.ahora):'sin fecha'}`],recibe:()=>['Firmó '+d.nombre],entrega:()=>['Firmó '+d.nombre],presion:()=>[`${d.punto}: ${numero(d.medida)} ${d.unidad}${d.esperada!=null?` (esperada: ${numero(d.esperada)} ${d.unidad})`:''}`,d.nota],
+    tiempo:()=>[GUIA_TAREA[d.tarea],d.fin?`${duracion(horas(a))} · hasta ${momento(d.fin)}`:'En curso desde '+momento(d.inicio),d.nota],externo:()=>[`${d.taller}: ${d.trabajo}`,d.valor!=null&&'Costo '+pesos(d.valor),d.volvio?'Volvió el '+momento(d.volvio):d.regresa&&'Debe volver el '+fechaDia(d.regresa)],
     garantia:()=>[`${d.meses} ${d.meses===1?'mes':'meses'}, hasta el ${fechaDia(finGarantia(a))}${finGarantia(a)>=HOY()?' · vigente':' · vencida'}`,d.cubre],camino:()=>[`Llega en unos ${d.minutos} minutos`],llegada:()=>[d.latitud!=null?`Con ubicación (±${d.precision_m} m)`:'Sin ubicación GPS'],
     mensaje:()=>[d.texto],pausa:()=>[PAUSA[d.motivo],d.fin?`Paró ${duracion(horas(a))} · hasta ${momento(d.fin)}`:`Parado hace ${duracion(horas(a))}`,d.nota],
     informe:()=>['Encontró: '+d.hallazgos,'Hizo: '+d.trabajo,d.recomienda&&'Recomienda: '+d.recomienda]}[a.tipo]();
@@ -81,33 +81,35 @@ function filaActa(a,o,v){
       ...a.tipo==='tiempo'&&!a.datos.fin?[boton('Terminar',()=>intentar(()=>cambiarActa(a,{datos:{}}),'Tiempo guardado.'),'fuerte')]:[],...a.tipo==='pausa'&&!a.datos.fin?[boton('Seguir trabajando',()=>intentar(()=>cambiarActa(a,{datos:{}}),'El trabajo sigue.'),'fuerte')]:[],...a.tipo==='externo'&&!a.datos.volvio?[boton('Ya volvió',()=>intentar(()=>cambiarActa(a,{datos:{}}),'Guardado.'))]:[],
       ...a.tipo==='llegada'&&a.datos.latitud!=null?[boton('Ver en el mapa',()=>verMapa('Llegada',`${a.datos.latitud},${a.datos.longitud}`))]:[],
       ...a.tipo==='camino'&&v?[ir('Avisar por WhatsApp',`https://wa.me/${celular(v.telefono)}?text=`+encodeURIComponent(`Hola, ${v.nombre}. Le escribimos de TODOHIDRAULICOS: ya vamos en camino. Llegamos en unos ${a.datos.minutos} minutos.`))]:[],
-      ...rol!=='tecnico'||a.creado_por===miId?[boton('Anular',()=>confirm('¿Anular este registro? No se borra: queda guardado como anulado.')&&intentar(()=>cambiarActa(a,{anulado_en:new Date().toISOString()}),'Registro anulado.'),'peligro')]:[]]);
+      ...a.tipo!=='fecha'&&(rol!=='tecnico'||a.creado_por===miId)?[boton('Anular',()=>confirm('¿Anular este registro? No se borra: queda guardado como anulado.')&&intentar(()=>cambiarActa(a,{anulado_en:new Date().toISOString()}),'Registro anulado.'),'peligro')]:[]]);
   if(a.anulado_en)f.classList.add('anulado');return f;
 }
 const verFirma=a=>detalle(ACTA[a.tipo],[['Firmó',a.datos.nombre],['Fecha',momento(a.creado_en)]],[],svg('svg',{class:'firma',viewBox:'0 0 300 130',role:'img','aria-label':'Firma de '+a.datos.nombre},svg('path',{d:a.datos.trazo})));
 function pedirActa(tipo,o,v){
   const x=o||v,guardar=(limpia=d=>d)=>async d=>{await nuevaActa(tipo,o,v,limpia(d))},lista=l=>[[...l.map((t,i)=>['r'+i,t,'lista',{de:RESULTADO,vacio:'Sin revisar',req:true}]),['nota','Nota','largo',{max:500}]],guardar(d=>({r:Object.fromEntries(l.map((t,i)=>[t,d['r'+i]])),nota:d.nota}))];
-  const F1={recibe:()=>[[['nombre','Quién entrega el equipo','texto',{req:true,valor:x.nombre}],['trazo','Firme con el dedo dentro del recuadro','firma']],guardar()],entrega:()=>[[['nombre','Nombre de quien firma','texto',{req:true,valor:x.nombre}],['trazo','Firme con el dedo dentro del recuadro','firma']],guardar()],
+  const F1={desarme:()=>[[['nombre','Quién autoriza','texto',{req:true,valor:x.nombre}],['trazo','Autorizo desarmar el equipo para revisarlo. Firme con el dedo','firma']],guardar()],
+    medidas:()=>[[['camisan','Camisa, medida de fábrica (mm)','numero',{max:9999,paso:.001}],['camisa','Camisa, medida de hoy (mm)','numero',{max:9999,paso:.001}],['vastagon','Vástago, medida de fábrica (mm)','numero',{max:9999,paso:.001}],['vastago','Vástago, medida de hoy (mm)','numero',{max:9999,paso:.001}],['nota','Nota','texto',{max:200}]],async d=>{if(d.camisa==null&&d.vastago==null)throw noVale('Escriba la medida de hoy de la camisa o del vástago.');await nuevaActa('medidas',o,v,d)}],
+    recibe:()=>[[['nombre','Quién entrega el equipo','texto',{req:true,valor:x.nombre}],['trazo','Firme con el dedo dentro del recuadro','firma']],guardar()],entrega:()=>[[['nombre','Nombre de quien firma','texto',{req:true,valor:x.nombre}],['trazo','Firme con el dedo dentro del recuadro','firma']],guardar()],
     revision:()=>lista(REVISION[x.equipo]||MAQUINA),calidad:()=>lista(LISTAS.calidad),seguridad:()=>lista(LISTAS.seguridad),
     presion:()=>[[['punto','Dónde se midió','texto',{req:true,guia:'Bomba principal'}],['medida','Presión medida','numero',{req:true,max:99999,paso:.1}],['esperada','Presión esperada','numero',{max:99999,paso:.1}],['unidad','Unidad','lista',{de:{psi:'psi',bar:'bar'}}],['nota','Nota','texto',{max:200}]],guardar()],
-    tiempo:()=>[[['nota','En qué va a trabajar','texto',{max:200}]],guardar()],externo:()=>[[['taller','Taller o empresa','texto',{req:true}],['trabajo','Qué le van a hacer','texto',{req:true,max:200}],['valor','Costo','numero'],['regresa','Cuándo vuelve','fecha']],guardar()],
+    tiempo:()=>[[['tarea','Qué tarea empieza','lista',{de:GUIA_TAREA}],['nota','En qué va a trabajar','texto',{max:200}]],guardar()],externo:()=>[[['taller','Taller o empresa','texto',{req:true}],['trabajo','Qué le van a hacer','texto',{req:true,max:200}],['valor','Costo','numero'],['regresa','Cuándo vuelve','fecha']],guardar()],
     garantia:()=>[[['meses','Meses de garantía','numero',{req:true,min:1,max:60,valor:3}],['cubre','Qué cubre','largo',{max:400}]],guardar()],pausa:()=>[[['motivo','Por qué se para','lista',{de:PAUSA}],['nota','Nota','texto',{max:200}]],guardar()],camino:()=>[[['minutos','En cuántos minutos llega','numero',{req:true,min:1,max:600,valor:30}]],guardar()],
     informe:()=>[[['hallazgos','Qué encontró','largo',{req:true}],['trabajo','Qué hizo','largo',{req:true}],['recomienda','Qué recomienda','largo']],guardar()]}[tipo]();
-  formulario(ACTA[tipo],...F1,{boton:tipo==='tiempo'?'Empezar a contar':'Guardar',nota:tipo==='garantia'?'Se cuenta desde el día de la entrega.':tipo==='camino'?'Al guardar sale el botón para avisarle al cliente.':''});
+  formulario(ACTA[tipo],...F1,{boton:tipo==='tiempo'?'Empezar a contar':'Guardar',nota:tipo==='entrega'&&x.accesorios?'Entregue también: '+x.accesorios+'.':tipo==='garantia'?'Se cuenta desde el día de la entrega.':tipo==='camino'?'Al guardar sale el botón para avisarle al cliente.':''});
 }
-async function traerFirmas(filtro){const l=await api('GET',`/rest/v1/actas?select=*&tipo=in.(recibe,entrega)&${filtro}`);actas=[...l,...actas.filter(a=>!l.some(x=>x.id===a.id))]}
+async function traerFirmas(filtro){const l=await api('GET',`/rest/v1/actas?select=*&tipo=in.(recibe,entrega,desarme)&${filtro}`);actas=[...l,...actas.filter(a=>!l.some(x=>x.id===a.id))]}
 let firmasDe=null;
 function fichaActas(o){
   const l=suyas(o).filter(a=>a.tipo!=='mensaje').sort((a,b)=>a.creado_en<b.creado_en?1:-1),viva=l.filter(a=>!a.anulado_en),t=viva.filter(a=>a.tipo==='tiempo').reduce((s,a)=>s+horas(a),0),mia=viva.some(a=>a.tipo==='tiempo'&&!a.datos.fin&&a.creado_por===miId);
   if(firmasDe!==o.id){firmasDe=o.id;traerFirmas('orden_id=eq.'+o.id).then(()=>{if(ordenAbierta===o.id)fichaActas(o)},()=>{firmasDe=null})}
-  $('#botonesacta').replaceChildren(...['recibe','revision','seguridad',...mia?[]:['tiempo'],...pausaDe(o)||!enTaller(o)?[]:['pausa'],'presion','calidad','entrega',...rol==='tecnico'?[]:['externo','garantia']].map(k=>boton(k==='tiempo'?'Empezar a contar tiempo':k==='pausa'?'Poner en pausa':ACTA[k],()=>pedirActa(k,o))));
-  $('#lactas').replaceChildren(...l.length?[...graficaPresion(o),...t?[el('p',{textContent:'Tiempo total trabajado: '+duracion(t)})]:[],...l.map(a=>filaActa(a,o))]:[vacio('Todavía no hay registros en esta orden.')]);
+  $('#botonesacta').replaceChildren(...['recibe','desarme','revision','seguridad','medidas',...mia?[]:['tiempo'],...pausaDe(o)||!enTaller(o)?[]:['pausa'],'presion','calidad','entrega',...rol==='tecnico'?[]:['externo','garantia']].map(k=>boton(k==='tiempo'?'Empezar a contar tiempo':k==='pausa'?'Poner en pausa':ACTA[k],()=>pedirActa(k,o))));
+  $('#lactas').replaceChildren(...l.length?[...graficaPresion(o),...t?[el('p',{textContent:'Tiempo total trabajado: '+duracion(t)+Object.entries(GUIA_TAREA).map(([k,n])=>[n,tiempoDe(o,k)]).filter(y=>y[1]).map(([n,h])=>`. ${n}: ${duracion(h)}`).join('')})]:[],...l.map(a=>filaActa(a,o))]:[vacio('Todavía no hay registros en esta orden.')]);
   // Avisa si la misma máquina volvió con la garantía de otro trabajo todavía vigente
   const serie=plano(o.serie),otra=serie&&ordenes.find(y=>y.id!==o.id&&plano(y.serie)===serie&&garantiaDe(y)),g=garantiaDe(o);
   $('#ogarantia').textContent=otra?`Esta máquina tiene garantía vigente por la orden ${ot(otra)}, hasta el ${fechaDia(finGarantia(garantiaDe(otra)))}.`:g?`Garantía vigente hasta el ${fechaDia(finGarantia(g))}.`:'';
   if(o.recoge&&o.estado!=='entregado')$('#ogarantia').textContent+=` El cliente autorizó a ${o.recoge} para recoger el equipo. Pídale la cédula.`;
   const c=calificaciones.find(y=>y.orden_id===o.id);$('#ocalifica').textContent=c?`El cliente calificó con ${c.estrellas} de 5${c.comentario?': '+c.comentario:'.'}`:'';
-  pintarMensajes(o);pintarGanancia(o);verCarga();
+  pintarMensajes(o);pintarMas(o);pintarGanancia(o);verCarga();
 }
 // Ganancia real: lo que se cobró menos repuestos, gastos y trabajos en otros talleres
 function pintarGanancia(o){

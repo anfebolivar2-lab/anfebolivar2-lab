@@ -33,7 +33,7 @@ const FICHA={
     ver:f=>['',[f.datos.telefono,f.datos.equipo,f.datos.falla,f.fecha&&'La quiere para el '+fechaDia(f.fecha)]],mas:f=>[boton('Agendar',()=>{altaVisita();for(const [k,v] of Object.entries({nombre:f.titulo,telefono:f.datos.telefono,equipo:f.datos.equipo,falla:f.datos.falla}))if(FV[k])FV[k].value=v||''},'fuerte'),wa(f.datos.telefono,`Hola, ${f.titulo}. Le escribimos de TODOHIDRAULICOS: se abrió un espacio para su visita técnica. ¿Todavía la necesita?`)]},
   meta:{uno:'Meta',otros:'Metas del mes',nueva:'Poner metas del mes',campos:f=>[['mes','Mes (cualquier día)','fecha',{req:true,valor:f?.fecha||HOY()}],['dinero','Dinero por recibir','numero',{max:999999999999,valor:f?.datos.dinero}],['equipos','Equipos por entregar','numero',{max:9999,valor:f?.datos.equipos}],['visitas','Visitas por hacer','numero',{max:9999,valor:f?.datos.visitas}]],titulo:d=>'Metas de '+mesDicho(d.mes).toLowerCase(),arma:({mes,...d})=>({...d,fecha:mes.slice(0,8)+'01'}),
     ver:f=>['',[]],dibuja:f=>avanceMeta(f)},
-  caja:{fija:true,uno:'Cierre de caja',otros:'Cierres de caja',nueva:'Cerrar la caja de hoy',campos:()=>[['base','Con cuánto empezó','numero',{req:true,valor:deTipo('caja').sort((a,b)=>a.creado_en<b.creado_en?1:-1)[0]?.datos.contado||0}],['contado','Cuánto efectivo hay ahora','numero',{req:true}],['nota','Nota','texto',{max:300}]],titulo:()=>'Caja del '+fechaDia($('#fechacaja').value||HOY()),arma:d=>{const f=$('#fechacaja').value||HOY(),c=cajaDe(f);return {...d,fecha:f,entro:c.entro,salio:c.salio}},
+  caja:{fija:true,uno:'Cierre de caja',otros:'Cierres de caja',nueva:'Cerrar la caja de hoy',campos:()=>[['base','Con cuánto empezó','numero',{req:true,valor:ultimoCierre($('#sedecaja').value||miSede())?.datos.contado||0}],['contado','Cuánto efectivo hay ahora','numero',{req:true}],['nota','Nota','texto',{max:300}]],titulo:()=>`Caja de ${SEDE[$('#sedecaja').value||miSede()]} del ${fechaDia($('#fechacaja').value||HOY())}`,arma:d=>{const f=$('#fechacaja').value||HOY(),s=$('#sedecaja').value||miSede(),c=cajaDe(f,s);return {...d,sede:s,fecha:f,entro:c.entro,salio:c.salio}},
     ver:f=>{const x=f.datos.contado-(f.datos.base+f.datos.entro-f.datos.salio);return [x===0?'Cuadró':(x>0?'Sobran ':'Faltan ')+pesos(Math.abs(x)),[`Empezó con ${pesos(f.datos.base)}, entró ${pesos(f.datos.entro)}, salió ${pesos(f.datos.salio)}, se contó ${pesos(f.datos.contado)}`,nombreDe(f.creado_por),f.datos.nota]]}}
 };
 const COLUMNAS=['titulo','persona_id','fecha','hasta'];
@@ -78,14 +78,14 @@ async function pdfCompra(f){
 }
 
 // ---------- Caja diaria ----------
-function cajaDe(f){
-  const e=ingresos().filter(p=>enBogota(p.creado_en)===f),s=gastos.filter(g=>!g.anulado_en&&g.fecha===f),ef=l=>total(l.filter(x=>x.medio==='efectivo'));
+function cajaDe(f,sede=''){
+  const e=ingresos().filter(p=>enBogota(p.creado_en)===f&&(!sede||enSede(p)===sede)),s=gastos.filter(g=>!g.anulado_en&&g.fecha===f&&(!sede||enSede(g)===sede)),ef=l=>total(l.filter(x=>x.medio==='efectivo'));
   return {e,s,entro:ef(e),salio:ef(s)};
 }
 function pintarCaja(){
   if(rol==='tecnico')return;
   if(!$('#fechacaja').value)$('#fechacaja').value=HOY();
-  const f=$('#fechacaja').value,c=cajaDe(f);
+  const f=$('#fechacaja').value,c=cajaDe(f,$('#sedecaja').value);
   cifras('#cifrascaja',[[corto(c.entro),'Entró en efectivo'],[corto(c.salio),'Salió en efectivo'],[corto(total(c.e)-c.entro),'Entró por otros medios'],[(c.entro<c.salio?'−':'')+corto(Math.abs(c.entro-c.salio)),'Queda en efectivo']]);
   const l=[...c.e.map(p=>fichita('Entró · '+MEDIOS[p.medio],pesos(p.valor),p.orden_id?ot(ordenes.find(o=>o.id===p.orden_id)||{numero:0}):p.nota)),...c.s.map(g=>fichita('Salió · '+GASTO[g.categoria],pesos(g.valor),[MEDIOS[g.medio],g.nota]))];
   $('#lcaja').replaceChildren(...l.length?l:[vacio('No hubo movimientos ese día.')]);
@@ -109,7 +109,7 @@ function porVencer(){
 function pintarPendientes(){
   if(rol==='tecnico')return;
   const l=porVencer(),lim=suma(HOY(),-180),n=losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller));
-  $('#lvencer').replaceChildren(...l.length?l.slice(0,60).map(x=>fichita(x.t,cuando(x.f),x.d,...x.b)):[vacio('No hay nada por vencer.')]);
+  $('#lvencer').replaceChildren(...l.length?[...l.slice(0,200).map(x=>fichita(x.t,cuando(x.f),x.d,...x.b)),...l.length>200?[vacio(`Hay ${l.length-200} más. Resuelva estos primero.`)]:[]]:[vacio('No hay nada por vencer.')]);
   $('#lvolver').replaceChildren(...n.length?n.slice(0,30).map(c=>fichita(c.nombre,'',[c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo))],wa(c.telefono,`Hola, ${c.nombre}. Le escribimos de TODOHIDRAULICOS. Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`))):[vacio('Todos los clientes han vuelto en los últimos 6 meses.')]);
 }
 function losClientesTodos(){const b=$('#buscarcliente'),v=b.value;b.value='';const l=losClientes();b.value=v;return l}

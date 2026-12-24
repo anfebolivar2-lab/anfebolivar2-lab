@@ -47,7 +47,7 @@ function responder(texto){
   const sola=/parecid|similar|falla|arregl|solucion|repar[oa]/.test(q);
   if(!sola)for(const [r,f,equipoSolo] of SABE){const m=q.match(r);if(m&&!(equipoSolo&&rol==='tecnico'))return f(q,m)}
   const limpio=q.replace(/[^a-z0-9 ]/g,''),nom=limpio.replace(/^(busca|buscar|que tiene|que sabe de)?\s*((el |al )?cliente )?/,'').length>2?limpio.replace(/^(busca|buscar|que tiene|que sabe de)?\s*((el |al )?cliente )?/,''):limpio,tel=q.replace(/\D/g,'');
-  if(!sola&&nom.length>2){const l=ordenes.filter(o=>plano(o.nombre).includes(nom)||plano(o.serie)===nom||tel.length>6&&quien(o)===tel.slice(-10));if(l.length)return lista(l,'',`Encontré ${l.length} ${l.length===1?'orden':'órdenes'} de «${texto.trim()}»:`,verOrden)}
+  if(!sola&&nom.length>2){const l=ordenes.filter(o=>plano(o.nombre).includes(nom)||plano(o.serie)===nom||tel.length>6&&quien(o)===principal(tel.slice(-10)));if(l.length)return lista(l,'',`Encontré ${l.length} ${l.length===1?'orden':'órdenes'} de «${texto.trim()}»:`,verOrden)}
   const enLista=listaHablada(q);if(enLista)return enLista;
   const p=parecidas(q);
   if(p.length)return ['Trabajos anteriores parecidos. Revise si aplica a este caso:',...p.map(caso)];

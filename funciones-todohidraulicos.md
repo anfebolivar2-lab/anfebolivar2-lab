@@ -1,20 +1,20 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **156**
-- Pendientes: **333**
+- Hechas: **205**
+- Pendientes: **284**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
 
 ## Dos sedes
-- [ ] 1. Sede en cada orden: saber en cuál se recibió el equipo.
-- [ ] 2. Escoger dónde se recoge: el mensaje al cliente lleva la dirección correcta.
+- [x] 1. Sede en cada orden: saber en cuál se recibió el equipo.
+- [x] 2. Escoger dónde se recoge: el mensaje al cliente lleva la dirección correcta.
 - [x] 3. Traslado de equipos entre sedes: quién lo llevó y quién lo recibió.
-- [ ] 4. Caja por sede: cada una cuadra lo suyo.
-- [ ] 5. Comparar sedes: ingresos, equipos y gastos de cada una.
-- [ ] 6. Empleados por sede: cada quien ve primero lo de su sede.
-- [ ] 7. Agenda por sede: el cliente escoge a cuál llevar el equipo.
-- [ ] 8. Sede más cercana: la página se la muestra al cliente con su GPS.
+- [x] 4. Caja por sede: cada una cuadra lo suyo.
+- [x] 5. Comparar sedes: ingresos, equipos y gastos de cada una.
+- [x] 6. Empleados por sede: cada quien ve primero lo de su sede.
+- [x] 7. Agenda por sede: el cliente escoge a cuál llevar el equipo.
+- [x] 8. Sede más cercana: la página se la muestra al cliente con su GPS.
 - [ ] 9. Horario especial: cambiarlo desde el panel en diciembre o Semana Santa.
 - [x] 10. Aviso en la página: un letrero como «Hoy cerramos a las 12».
 
@@ -50,21 +50,21 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 37. Encuesta un mes después: para saber si el arreglo salió bueno.
 
 ## Recepción
-- [ ] 38. Turno de llegada: número para atender en orden.
-- [ ] 39. Recibo de entrada con QR: el cliente lo escanea y ve su orden.
-- [ ] 40. Fotos obligatorias: no deja terminar si falta alguna.
-- [ ] 41. Accesorios entregados: mangueras, pernos y tapas que llegaron.
-- [ ] 42. Peso y medidas: para saber cómo mover el equipo.
-- [ ] 43. Cobro del diagnóstico: se descuenta si el cliente acepta el arreglo.
-- [ ] 44. Cliente con alerta: aviso como «pide factura» o «llamar antes».
-- [ ] 45. Unir clientes repetidos: deja uno solo con todo su historial.
-- [ ] 46. Leer la placa del equipo por partes: marca, modelo y serie separadas.
+- [x] 38. Turno de llegada: número para atender en orden.
+- [x] 39. Recibo de entrada con QR: el cliente lo escanea y ve su orden.
+- [x] 40. Fotos obligatorias: no deja terminar si falta alguna.
+- [x] 41. Accesorios entregados: mangueras, pernos y tapas que llegaron.
+- [x] 42. Peso y medidas: para saber cómo mover el equipo.
+- [x] 43. Cobro del diagnóstico: se descuenta si el cliente acepta el arreglo.
+- [x] 44. Cliente con alerta: aviso como «pide factura» o «llamar antes».
+- [x] 45. Unir clientes repetidos: deja uno solo con todo su historial.
+- [x] 46. Leer la placa del equipo por partes: marca, modelo y serie separadas.
 
 ## Taller
-- [ ] 47. Cronómetro por tarea: desarmar, rectificar, armar y probar.
-- [ ] 48. Tiempo normal de cada trabajo: avisa cuando se está demorando.
-- [ ] 49. Pasos con foto: guía para armar cada tipo de cilindro.
-- [ ] 50. Medidas del cilindro: camisa, vástago y desgaste.
+- [x] 47. Cronómetro por tarea: desarmar, rectificar, armar y probar.
+- [x] 48. Tiempo normal de cada trabajo: avisa cuando se está demorando.
+- [x] 49. Pasos con foto: guía para armar cada tipo de cilindro.
+- [x] 50. Medidas del cilindro: camisa, vástago y desgaste.
 - [ ] 51. Tabla de torque: apriete según el tornillo.
 - [ ] 52. Medidas de sellos: encontrar cuál sirve por sus dimensiones.
 - [ ] 53. Tabla de roscas: NPT, JIC, BSP y métrica.
@@ -160,7 +160,7 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 129. Registro de temperatura: del aceite, antes y después.
 - [x] 130. Resultado del análisis de aceite: contaminación y estado.
 - [x] 131. Caudal de la bomba: compara lo medido con lo esperado.
-- [ ] 132. Nivel del daño: leve, medio o grave, con semáforo.
+- [x] 132. Nivel del daño: leve, medio o grave, con semáforo.
 - [x] 133. Causa principal de la falla: suciedad, desgaste o mal uso.
 - [x] 134. Recomendaciones al operador: para que no vuelva a dañarse.
 - [ ] 135. Segunda opinión: otro técnico revisa los casos difíciles.
@@ -214,7 +214,7 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 175. Varias cuentas de banco: saldo de cada una.
 - [ ] 176. Pasar dinero entre cuentas: de la caja al banco, con soporte.
 - [ ] 177. Caja menor: monto fijo, gastos y reembolso.
-- [ ] 178. Arqueo sorpresa: contar la caja en cualquier momento.
+- [x] 178. Arqueo sorpresa: contar la caja en cualquier momento.
 - [x] 179. Cheques: por cobrar, cobrados y devueltos.
 - [x] 180. Préstamos del negocio: cuotas, intereses y saldo.
 - [ ] 181. Simulador de precios: qué pasa si sube o baja un valor.
@@ -273,14 +273,14 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 ## Recepción y entrega
 - [ ] 225. Llegada anunciada: el cliente avisa que va en camino con el equipo.
 - [x] 226. Registro de visitantes: quién entra al taller y a qué hora.
-- [ ] 227. Equipo recibido fuera de horario: el celador toma foto y nombre.
-- [ ] 228. Equipos abandonados: cartas y fechas antes de tomar una decisión.
+- [ ] 227. Equipo recibido fuera de horario: el celador toma foto y nombre. (La lista ya está; falta la foto.)
+- [x] 228. Equipos abandonados: cartas y fechas antes de tomar una decisión.
 - [ ] 229. Cobro de bodegaje: por día, después del plazo que usted ponga.
 - [ ] 230. Video de entrega: muestra el equipo funcionando.
 - [ ] 231. Explicación de entrega: lista de lo que se le dijo al cliente.
-- [ ] 232. Piezas cambiadas: el cliente firma si las recibe o las deja.
+- [ ] 232. Piezas cambiadas: el cliente firma si las recibe o las deja. (La lista ya está; falta la firma.)
 - [ ] 233. Embalaje del equipo: foto de cómo salió empacado.
-- [ ] 234. Entrega parcial: cuando se llevan solo una parte.
+- [x] 234. Entrega parcial: cuando se llevan solo una parte.
 
 ## Taller y calidad
 - [x] 235. Calibración de instrumentos: fecha de manómetros y micrómetros.
@@ -409,38 +409,38 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 340. Cupos por día: límite de equipos por recibir.
 
 ## Recepción
-- [ ] 341. Recepción exprés: solo cuatro datos.
-- [ ] 342. Borrador de recepción: terminarla después.
-- [ ] 343. Repetir la última recepción: cambiando lo necesario.
-- [ ] 344. Elegir la falla de una lista.
-- [ ] 345. Sugerir la marca al escribir.
-- [ ] 346. Traducir placas en inglés.
-- [ ] 347. Quién trajo el equipo: conductor, placa y empresa.
-- [ ] 348. Nivel de suciedad: para cobrar el lavado.
-- [ ] 349. Presupuesto máximo del cliente.
-- [ ] 350. Autorización para desarmar: firmada.
-- [ ] 351. Foto con fecha impresa.
-- [ ] 352. Número propio de la empresa cliente.
+- [x] 341. Recepción exprés: solo cuatro datos.
+- [x] 342. Borrador de recepción: terminarla después.
+- [x] 343. Repetir la última recepción: cambiando lo necesario.
+- [x] 344. Elegir la falla de una lista.
+- [x] 345. Sugerir la marca al escribir.
+- [x] 346. Traducir placas en inglés.
+- [x] 347. Quién trajo el equipo: conductor, placa y empresa.
+- [x] 348. Nivel de suciedad: para cobrar el lavado.
+- [x] 349. Presupuesto máximo del cliente.
+- [x] 350. Autorización para desarmar: firmada.
+- [x] 351. Foto con fecha impresa.
+- [x] 352. Número propio de la empresa cliente.
 
 ## Taller
-- [ ] 353. Sonido al llegar una urgencia.
-- [ ] 354. Trabajos cortos de hoy: los que salen rápido.
-- [ ] 355. Orden dividida: un equipo con varios trabajos.
-- [ ] 356. Órdenes relacionadas: bomba y cilindro de la misma máquina.
-- [ ] 357. Etiquetas de color: marcar como prefiera.
-- [ ] 358. Orden fijada: siempre de primera.
-- [ ] 359. Fecha prometida con historial: cuántas veces se movió.
+- [x] 353. Sonido al llegar una urgencia.
+- [x] 354. Trabajos cortos de hoy: los que salen rápido.
+- [x] 355. Orden dividida: un equipo con varios trabajos.
+- [x] 356. Órdenes relacionadas: bomba y cilindro de la misma máquina.
+- [x] 357. Etiquetas de color: marcar como prefiera.
+- [x] 358. Orden fijada: siempre de primera.
+- [x] 359. Fecha prometida con historial: cuántas veces se movió.
 - [x] 360. Lavado de piezas: entrada, salida y responsable.
 - [x] 361. Tiempos de secado y curado: avisa cuando esté listo.
 - [x] 362. Pintura: color y código usado.
-- [ ] 363. Tolerancias de ajuste: tabla de ejes y agujeros.
-- [ ] 364. Peso de barras y láminas: calculado por medida.
-- [ ] 365. Velocidad de corte del torno.
-- [ ] 366. Costo de una pieza de torno.
-- [ ] 367. Plan de corte: aprovechar mejor las barras.
+- [x] 363. Tolerancias de ajuste: tabla de ejes y agujeros.
+- [x] 364. Peso de barras y láminas: calculado por medida.
+- [x] 365. Velocidad de corte del torno.
+- [x] 366. Costo de una pieza de torno.
+- [x] 367. Plan de corte: aprovechar mejor las barras.
 - [x] 368. Sobrantes de material: con medidas y lugar.
 - [x] 369. Planilla de izaje: peso, eslingas y grúa.
-- [ ] 370. Limpiar el tablero: esconder lo ya entregado.
+- [x] 370. Limpiar el tablero: esconder lo ya entregado.
 
 ## Visitas
 - [ ] 371. Guardar parqueo y entrada de la obra.

@@ -35,6 +35,7 @@ async function pedir(metodo,ruta,datos){
 let refrescando=null;
 async function api(metodo,ruta,datos){
   if(desconectado)throw new Error('sin_red');
+  datos=conSede(metodo,ruta,datos);
   try{return await pedir(metodo,ruta,datos)}
   catch(e){
     if(e.estado!==401||!sesion)throw e;
@@ -58,7 +59,7 @@ async function abrir(){
   const guardado=localStorage.getItem('th-acceso');let antes=null,adelanto=null;try{antes=JSON.parse(guardado)}catch{/* se piden después */}
   if(antes?.nivel){cargo=antes.cargo;rol=antes.nivel;permisos=antes.permisos;adelanto=pedirDatos().catch(()=>null)}
   let yoPuedo;try{yoPuedo=await api('POST','/rest/v1/rpc/mi_acceso',{})}catch(e){await adelanto;cargo=rol='';permisos=null;throw e}
-  cargo=yoPuedo?.cargo||'';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
+  cargo=yoPuedo?.cargo||'';sedeCuenta=yoPuedo?.sede||'neiva';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
   const ahora=JSON.stringify({cargo,nivel:rol,permisos});if(adelanto&&ahora!==guardado){await adelanto;adelanto=null}if(rol)localStorage.setItem('th-acceso',ahora);
   if(!rol&&await faltaCodigo())return;
   if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
@@ -215,7 +216,7 @@ function ficha(id,texto=''){
   $('#fnombre').textContent=v.nombre;$('#fcuando').textContent=`${largo(v.fecha)} · ${HORAS[v.hora]}`;
   const lugar=v.latitud!=null?`${v.latitud},${v.longitud}`:v.lugar+', Huila, Colombia';
   F.querySelector('.accesos').replaceChildren(ir('Llamar','tel:+'+celular(v.telefono)),ir('Escribir por WhatsApp',avisar(v)),boton('Ver en el mapa',()=>verMapa(v.nombre,lugar,[['Lugar',v.lugar]])));
-  F.querySelector('dl').replaceChildren(...[['Código',v.codigo],['Teléfono',v.telefono],['Correo',v.correo],['Dirección',v.lugar],['Ubicación GPS',v.latitud!=null&&(v.precision_m>500?`Aproximada (unos ${v.precision_m} m)`:`Exacta (unos ${v.precision_m??'?'} m)`)],['Equipo',v.equipo],['Falla',v.falla],['Pedida el',new Date(v.creada_en).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'})]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  F.querySelector('dl').replaceChildren(...[['Código',v.codigo],['Sede',SEDE[enSede(v)]],['Teléfono',v.telefono],['Correo',v.correo],['Dirección',v.lugar],['Ubicación GPS',v.latitud!=null&&(v.precision_m>500?`Aproximada (unos ${v.precision_m} m)`:`Exacta (unos ${v.precision_m??'?'} m)`)],['Equipo',v.equipo],['Falla',v.falla],['Pedida el',new Date(v.creada_en).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'})]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
   const m=$('#mover');m.hidden=!viva(v);m.fecha.min=HOY();m.fecha.value=v.fecha;
   m.hora.replaceChildren(...Object.entries(HORAS).map(([h,t])=>el('option',{value:h,textContent:t})));m.hora.value=v.hora;
   $('#nota').value=v.nota||'';
@@ -304,7 +305,8 @@ $('#nuevaorden').addEventListener('click',()=>altaOrden());
 FA.addEventListener('submit',e=>{
   e.preventDefault();
   if(preparando){FA.querySelector('.error').textContent='Espere a que el video termine de prepararse.';return}
-  const f=[...tomadas(),...clips.map(video=>({video}))],fila={...leer(FA),visita_id:deVisita,id:crypto.randomUUID()};
+  if(fotosFaltan()){FA.querySelector('.error').textContent='Faltan fotos: tome las 5 antes de guardar.';return}
+  const f=[...tomadas(),...clips.map(video=>({video}))],fila={...armarFila(leer(FA)),visita_id:deVisita,id:crypto.randomUUID()};
   crear(FA,'/rest/v1/ordenes',fila,o=>{
     ordenes.unshift(o);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar();
     fichaOrden(o.id,`Orden ${ot(o)} creada. Mándele el número al cliente por WhatsApp.`);
@@ -313,19 +315,19 @@ FA.addEventListener('submit',e=>{
 });
 const tarjetaOrden=o=>el('button',{type:'button',className:'tarjeta',onclick:()=>fichaOrden(o.id)},
     el('b',{textContent:o.nombre}),el('span',{className:'etiqueta '+o.estado,textContent:TALLER[o.estado]}),
-    el('small',{textContent:ot(o)+' · '+o.equipo+(o.marca?' '+o.marca:'')}),el('span'),
-    el('small',{textContent:['Llegó el '+momento(o.creada_en),nombreDe(o.tecnico_id)].filter(Boolean).join(' · ')}),el('span'),...senales(o));
+    el('small',{textContent:ot(o)+' · '+o.equipo+(o.marca?' '+o.marca:'')+(enSede(o)==='sur'?' · '+SEDE.sur:'')}),el('span'),
+    el('small',{textContent:['Llegó el '+momento(o.creada_en),nombreDe(o.tecnico_id)].filter(Boolean).join(' · ')}),el('span'),...o.datos?.fijada?[el('i',{className:'senal',textContent:'Fijada'})]:[],...etiquetaColor(o),...senales(o));
 function buscarOrden(){
   const q=plano($('#buscarorden').value.trim()),n=q.replace(/\D/g,''),e=$('#estadoorden').value;
-  const peso=o=>enTaller(o)?['emergencia','urgente'].indexOf(o.prioridad)>>>0:9;
-  const l=ordenes.filter(o=>(e==='todos'||(e==='atrasada'?atrasada(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>Math.min(peso(a),8)-Math.min(peso(b),8));
+  const s=$('#sedetaller').value,mia=o=>enSede(o)===miSede()?0:1,fija=o=>o.datos?.fijada&&enTaller(o)?0:1,peso=o=>enTaller(o)?['emergencia','urgente'].indexOf(o.prioridad)>>>0:9;
+  const l=ordenes.filter(o=>(!s||enSede(o)===s)&&(e==='todos'||(e==='atrasada'?atrasada(o):e==='cortos'?esCorto(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla,o.datos?.ref,o.datos?.etiqueta].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>fija(a)-fija(b)||Math.min(peso(a),8)-Math.min(peso(b),8)||mia(a)-mia(b));
   $('#ordenes').replaceChildren(...l.length?l.map(tarjetaOrden):[vacio(ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
 }
 const momento=t=>new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'});
 $('#buscarorden').addEventListener('input',buscarOrden);
 $('#estadoorden').addEventListener('change',buscarOrden);
 function avisarOrden(o){
-  const t={recibido:'recibimos su equipo en el taller.',diagnostico:'su equipo está en diagnóstico.',reparacion:'su equipo está en reparación.',listo:'su equipo está listo. Ya puede pasar a recogerlo.',entregado:'gracias por confiar en nosotros. ¿Cómo le ha funcionado el equipo?',anulado:'su orden fue anulada.'}[o.estado];
+  const t={recibido:'recibimos su equipo en el taller.',diagnostico:'su equipo está en diagnóstico.',reparacion:'su equipo está en reparación.',listo:`su equipo está listo. Lo puede recoger en ${dondeEs(seRecogeEn(o))}.`,entregado:'gracias por confiar en nosotros. ¿Cómo le ha funcionado el equipo?',anulado:'su orden fue anulada.'}[o.estado];
   return `https://wa.me/${celular(o.telefono)}?text=`+encodeURIComponent(`Hola, ${o.nombre}. Le escribimos de TODOHIDRAULICOS: ${t} Equipo: ${o.equipo}. Orden: ${ot(o)}.${enTaller(o)?` Consulte cómo va en ${location.origin}/#orden`:''}`);
 }
 function fichaOrden(id,texto=''){

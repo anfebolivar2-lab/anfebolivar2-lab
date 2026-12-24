@@ -154,9 +154,20 @@ function mapaGoogle(caja,lugar){
 }
 // El punto que marcó administración parado en la sede; si no hay, se usa la dirección escrita
 let puntos;
+// Compara la distancia en línea recta. Solo sale cuando las dos sedes tienen su punto marcado; la ubicación no se guarda ni se envía
+const cercana=document.querySelector('.cercana');
+cercana.querySelector('button').addEventListener('click',e=>{
+  const b=e.currentTarget,di=t=>{cercana.querySelector('span').textContent=t;b.disabled=false};b.disabled=true;cercana.querySelector('span').textContent='Buscando su ubicación…';
+  navigator.geolocation.getCurrentPosition(async({coords:c})=>{
+    const km=p=>{const g=Math.PI/180;return Math.hypot((p.longitud-c.longitude)*g*Math.cos((+p.latitud+c.latitude)/2*g),(p.latitud-c.latitude)*g)*6371};
+    const [p]=(await puntos).map(p=>({s:p.sede,km:km(p)})).sort((x,y)=>x.km-y.km),t=document.querySelector(`.gmapa[data-sede=${p.s}]`).closest('.place').querySelector('h3').textContent;
+    agenda.elements.sede.value=p.s;di(`${t}, a unos ${p.km<1?Math.round(p.km*100)*10+' metros':p.km.toLocaleString('es-CO',{maximumFractionDigits:1})+' km'} en línea recta.`);
+  },()=>di('No pudimos ver su ubicación. Actívela en el celular e intente de nuevo.'),{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
+});
 async function mostrarMapa(caja){
   if(caja.dataset.sede)try{
-    const p=(await(puntos??=bd('puntos_sedes',{}))).find(x=>x.sede===caja.dataset.sede);
+    const l=await(puntos??=bd('puntos_sedes',{})),p=l.find(x=>x.sede===caja.dataset.sede);
+    if(l.length>1&&'geolocation' in navigator)cercana.hidden=false;
     if(p){caja.dataset.lugar=`${p.latitud},${p.longitud}`;caja.closest('.place').querySelector('.ir').href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(caja.dataset.lugar)}
   }catch{/* sin conexión: queda la dirección escrita */}
   if(!caja.querySelector('iframe')||caja.dataset.sede)mapaGoogle(caja,caja.dataset.lugar);
@@ -217,10 +228,10 @@ agenda.addEventListener('submit',async e=>{
   if(pedir.disabled)return;
   const d=new FormData(agenda),v=n=>d.get(n)?.trim()||null;
   const dia=fecha(new Date(v('dia')),{weekday:'long',day:'numeric',month:'long',year:'numeric'}),hora=HORAS[v('hora')];
-  const enlace=codigo=>'https://wa.me/573158540467?text='+encodeURIComponent(['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',...(codigo?[`Solicitud: ${codigo}`]:[]),`Día: ${dia}`,`Hora: ${hora}`,`Nombre: ${v('nombre')}`,`Teléfono: ${v('telefono')}`,...(v('correo')?[`Correo: ${v('correo')}`]:[]),...(v('lugar')?[`Lugar: ${v('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${v('equipo')}`,'',`Falla: ${v('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n'));
+  const enlace=codigo=>'https://wa.me/573158540467?text='+encodeURIComponent(['Hola, TODOHIDRAULICOS. Quiero agendar una visita técnica.','',...(codigo?[`Solicitud: ${codigo}`]:[]),`Día: ${dia}`,`Hora: ${hora}`,`Nombre: ${v('nombre')}`,`Teléfono: ${v('telefono')}`,...(v('correo')?[`Correo: ${v('correo')}`]:[]),...(v('lugar')?[`Lugar: ${v('lugar')}`]:[]),...(mapa?[`Ubicación GPS: ${mapa}`]:[]),`Equipo: ${v('equipo')}`,`Sede: ${agenda.elements.sede.selectedOptions[0].textContent}`,'',`Falla: ${v('falla')}`,'','Quedo pendiente de la confirmación.'].join('\n'));
   pedir.disabled=true;pedir.textContent='Guardando…';aviso.textContent='';porWa.hidden=true;
   try{
-    const codigo=await bd('solicitar_visita',{p_fecha:v('dia'),p_hora:v('hora'),p_nombre:v('nombre'),p_telefono:v('telefono'),p_correo:v('correo'),p_lugar:v('lugar'),p_equipo:v('equipo'),p_falla:v('falla'),p_autorizo:d.has('autorizo'),...punto});
+    const codigo=await bd('solicitar_visita',{p_fecha:v('dia'),p_hora:v('hora'),p_nombre:v('nombre'),p_telefono:v('telefono'),p_correo:v('correo'),p_lugar:v('lugar'),p_equipo:v('equipo'),p_falla:v('falla'),p_autorizo:d.has('autorizo'),p_sede:v('sede'),...punto});
     listo.querySelector('.cuando').textContent=`${mayus(dia)}, ${hora}`;
     listo.querySelector('.codigo').textContent=codigo;cita={codigo,dia:v('dia'),hora:v('hora')};
     listo.querySelector('a').href=enlace(codigo);
@@ -259,6 +270,8 @@ califica.addEventListener('submit',async e=>{
   }catch{nota.textContent='No se pudo enviar. Revise internet e intente de nuevo.'}
   b.disabled=false;
 });
+// El código QR del recibo trae el número de orden
+{const n=new URLSearchParams(location.search).get('orden');if(/^\d{1,9}$/.test(n||''))consulta.elements.numero.value='OT-'+n.padStart(4,'0')}
 consulta.addEventListener('submit',async e=>{
   e.preventDefault();
   const b=consulta.querySelector('button'),nota=consulta.querySelector('.aviso'),numero=parseInt(consulta.elements.numero.value.replace(/\D/g,''),10);
@@ -274,7 +287,7 @@ consulta.addEventListener('submit',async e=>{
       nota.textContent='';
       estadoOrden.querySelector('.equipo').textContent=[o.equipo,o.marca].filter(Boolean).join(' ');
       estadoOrden.querySelector('ol').replaceChildren(...(va<0?[]:pasos).map(([,t],i)=>{const l=document.createElement('li');l.textContent=t;l.className=i<=va?'hecho':'';if(i===va)l.setAttribute('aria-current','step');return l}));
-      estadoOrden.querySelector('.nota').textContent=va<0?'Esta orden fue anulada. Llámenos si tiene dudas.':`Recibido el ${dia(o.recibida)}.`+(o.entregada?` Entregado el ${dia(o.entregada)}.`:o.prometida?` Entrega estimada: ${fecha(new Date(o.prometida),{day:'numeric',month:'long',year:'numeric'})}.`:'');
+      estadoOrden.querySelector('.nota').textContent=va<0?'Esta orden fue anulada. Llámenos si tiene dudas.':`Recibido el ${dia(o.recibida)}.`+(o.entregada?` Entregado el ${dia(o.entregada)}.`:o.prometida?` Entrega estimada: ${fecha(new Date(o.prometida),{day:'numeric',month:'long',year:'numeric'})}.`:'')+(o.sede&&!o.entregada&&va>=0?` ${o.estado==='listo'?'Recójalo':'Se recoge'} en ${document.querySelector(`#visita-form [value=${o.sede==='sur'?'sur':'neiva'}]`).textContent.replace(' · ',', ')}.`:'');
       califica.hidden=o.estado!=='entregado';califica.reset();califica.querySelector('.aviso').textContent='';califica.querySelector('button').hidden=false;deOrden={p_numero:numero,p_telefono:consulta.elements.telefono.value};
       estadoOrden.hidden=false;estadoOrden.focus();
     }

@@ -31,7 +31,7 @@ ANALISIS.perdidas=['Cotizaciones que no aceptaron','Por el motivo que se marcó 
 temasAnalisis();
 
 // ---------- Otro equipo del mismo cliente ----------
-function otroEquipo(o){T.close();altaOrden();for(const k of ['nombre','telefono','correo'])FA[k].value=o[k]||'';$('#viene').textContent=`Otro equipo de ${o.nombre}. Cada equipo queda con su propia orden.`;FA.equipo.focus()}
+function otroEquipo(o){T.close();altaOrden();for(const k of ['nombre','telefono','correo'])FA[k].value=o[k]||'';masFA={relacion:String(o.numero)};verMasFA();$('#viene').textContent=`Otro equipo de ${o.nombre}. Cada equipo queda con su propia orden.`;FA.equipo.focus()}
 
 // ---------- Dibujar sobre una foto. La foto original no cambia: el dibujo se guarda como otra foto ----------
 $('#dibujarfoto').addEventListener('click',()=>{

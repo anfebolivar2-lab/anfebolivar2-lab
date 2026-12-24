@@ -237,11 +237,13 @@ async function pdfCotizacion(c,o){
 }
 async function pdfRecibo(o){
   await traerFirmas('orden_id=eq.'+o.id);const suya=suyas(o).filter(a=>!a.anulado_en).reverse();
-  const {P,H,fin}=await documento('Recibo de recepción',ot(o),[...deOrden(o),['Recibido el',momento(o.creada_en)],['Entrega prometida',fechaDia(o.prometida)]]);
+  const {P,H,fin}=await documento('Recibo de recepción',ot(o),[...deOrden(o),['Recibido el',momento(o.creada_en)],['Entrega prometida',fechaDia(o.prometida)],['Se recoge en',dondeEs(seRecogeEn(o))],...verMas(o.datos||{}).filter(([t])=>!/^(Horas|Órdenes)/.test(t))]);
   H.titulo('Falla que reporta el cliente');H.parrafo(o.falla);H.titulo('Cómo llegó');H.parrafo(o.llegada);H.titulo('Dejó con el equipo');H.parrafo(o.accesorios||'Nada adicional.');
   seccionActas(H,suya.filter(a=>a.tipo==='revision'));
   H.parrafo(`Consulte el estado con su número de orden y su teléfono en ${location.origin}/#orden`,{t:9,c:GRIS});
+  const q=codigoQR(`${location.origin}/?orden=${o.numero}#orden`),t=2.4;H.cabe(100);const y=H.y;P.caja(M,y,q.length*t+16,q.length*t+16,'#ffffff');q.forEach((f,i)=>f.forEach((v,j)=>v&&P.caja(M+8+j*t,y+8+i*t,t+.05,t+.05,'#000000')));P.texto('Lea este código con la cámara del celular',M+108,y+40,{t:9.5});P.texto('para ver cómo va su equipo.',M+108,y+54,{t:9.5});H.y+=100;
   firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[firmaDe(suya,'recibe')]);
+  const des=firmaDe(suya,'desarme');if(des){H.y+=30;H.titulo('Autorización para desarmar',130);H.parrafo('El cliente autorizó desarmar el equipo para revisarlo.');firmas(P,H,['Firma del cliente'],[des])}
   return fin(`${ot(o)}-recibo-TODOHIDRAULICOS`);
 }
 // El saldo es el que quedó justo después de ese pago, para que el recibo diga lo mismo si se vuelve a sacar.

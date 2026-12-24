@@ -215,7 +215,7 @@ FA.addEventListener('reset',()=>{$('#frecuente').textContent=''});
 // ---------- Venta rápida de mostrador ----------
 const FVR=$('#fventa');opciones(FVR.medio,MEDIOS);
 async function registrarVenta(l,medio,cliente){
-  const grupo=crypto.randomUUID(),filas=l.map(i=>({id:crypto.randomUUID(),producto_id:i.p,tipo:'venta',cantidad:i.c,valor:i.v,medio,cliente,grupo}));
+  const grupo=crypto.randomUUID(),filas=l.map(i=>({id:crypto.randomUUID(),producto_id:i.p,sede:miSede(),tipo:'venta',cantidad:i.c,valor:i.v,medio,cliente,grupo}));
   try{
     const n=await api('POST','/rest/v1/movimientos',filas);
     for(const m of n){movimientos.unshift(m);productos=productos.map(p=>p.id===m.producto_id?{...p,existencia:m.queda}:p)}

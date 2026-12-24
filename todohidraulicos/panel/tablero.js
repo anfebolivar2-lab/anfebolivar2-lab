@@ -5,7 +5,7 @@ const tab={anio:null,mes:-1,tablas:false};
 const pesos=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const corto=n=>n>=1e6?'$'+(n/1e6).toLocaleString('es-CO',{maximumFractionDigits:1})+' M':n>=1e3?'$'+Math.round(n/1e3).toLocaleString('es-CO')+' mil':'$'+n;
 const enBogota=t=>clave(new Date(+new Date(t)-5*36e5));
-const quien=x=>x.telefono.replace(/\D/g,'').slice(-10);
+const quien=x=>principal(x.telefono.replace(/\D/g,'').slice(-10));
 function svg(tag,datos={},...hijos){
   const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
   for(const [k,v] of Object.entries(datos))e.setAttribute(k,v);

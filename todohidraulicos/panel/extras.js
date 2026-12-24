@@ -20,15 +20,15 @@ async function leerPlaca(archivo){
   for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=(p[i]-min)/Math.max(1,max-min)*255;
   x.putImageData(d,0,0);
   const w=await (lectorPlaca??=prepararLector().catch(e=>{lectorPlaca=null;throw e})),{data}=await w.recognize(c);
-  return [...new Set((data.text.toUpperCase().match(/[A-Z0-9][A-Z0-9\-/.]{2,}/g)||[]).map(t=>t.replace(/[-/.]+$/,'')).filter(t=>/\d/.test(t)&&t.length>2))].slice(0,12);
+  return {partes:partesPlaca(data.text),l:[...new Set((data.text.toUpperCase().match(/[A-Z0-9][A-Z0-9\-/.]{2,}/g)||[]).map(t=>t.replace(/[-/.]+$/,'')).filter(t=>/\d/.test(t)&&t.length>2))].slice(0,12)};
 }
 $('#leerplaca').addEventListener('click',()=>$('#fotoplaca').click());
 $('#fotoplaca').addEventListener('change',async e=>{
   const a=e.target.files[0],b=$('#leerplaca');e.target.value='';if(!a||b.disabled)return;
   b.disabled=true;b.textContent='Leyendo… puede tardar un poco';
   try{
-    const l=await leerPlaca(a),pon=(n,t)=>{$('#recibir').elements[n].value=t;tostar(n==='serie'?'Serie copiada.':'Modelo copiado.')};
-    detalle('Lo que se leyó en la placa',[],[],el('div',{className:'lista'},...l.length?l.map(t=>fichita(t,'',null,boton('Es la serie',()=>pon('serie',t)),boton('Es el modelo',()=>pon('modelo',t)))):[vacio('No se pudo leer. Tome la foto de cerca, de frente y con buena luz.')],el('p',{className:'nota',textContent:'Compare siempre con la placa: puede confundir letras y números parecidos, como O y 0.'})));
+    const {l,partes}=await leerPlaca(a),hay=Object.entries(partes).filter(x=>x[1]),pon=(n,t)=>{$('#recibir').elements[n].value=t;tostar(n==='serie'?'Serie copiada.':'Modelo copiado.')};
+    detalle('Lo que se leyó en la placa',hay.map(([k,v])=>[{marca:'Marca',modelo:'Modelo',serie:'Serie'}[k],v]),hay.length?[boton('Poner estos datos',()=>{for(const [k,v] of hay)FA[k].value=v;X.close();tostar('Datos puestos. Compárelos con la placa.')},'fuerte')]:[],el('div',{className:'lista'},...l.length?l.map(t=>fichita(t,'',null,boton('Es la serie',()=>pon('serie',t)),boton('Es el modelo',()=>pon('modelo',t)))):[vacio('No se pudo leer. Tome la foto de cerca, de frente y con buena luz.')],el('p',{className:'nota',textContent:'Compare siempre con la placa: puede confundir letras y números parecidos, como O y 0.'})));
   }catch{tostar('No se pudo leer la placa. Revise internet la primera vez, o escriba el número.')}
   b.disabled=false;b.textContent='Leer placa con la cámara';
 });

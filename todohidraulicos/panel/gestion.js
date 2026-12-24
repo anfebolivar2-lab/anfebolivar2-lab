@@ -148,7 +148,7 @@ let editando=null;
 function claveNueva(){const a='abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789',n=crypto.getRandomValues(new Uint32Array(12));return [...n].map(x=>a[x%a.length]).join('').replace(/(.{4})(?=.)/g,'$1-')}
 function pintarEmpleados(){
   if(cargo!=='administrador')return;
-  $('#listaempleados').replaceChildren(...equipo.map(e=>fichita(e.nombre||e.correo,CARGOS[e.rol],[e.correo,e.rol!=='administrador'&&(NIVEL[e.nivel||nivelDe(e.rol)]+': '+((e.permisos||modulosDe(e.nivel||nivelDe(e.rol))).map(m=>PERMITE[m][0].toLowerCase()).join(', ')||'solo sus ajustes')),!e.activo?'Acceso suspendido':!e.id&&'Falta crearle la contraseña'],boton('Cambiar',()=>fichaEmpleado(e)))));
+  $('#listaempleados').replaceChildren(...equipo.map(e=>fichita(e.nombre||e.correo,CARGOS[e.rol],[e.correo+' · '+SEDE[enSede(e)],e.rol!=='administrador'&&(NIVEL[e.nivel||nivelDe(e.rol)]+': '+((e.permisos||modulosDe(e.nivel||nivelDe(e.rol))).map(m=>PERMITE[m][0].toLowerCase()).join(', ')||'solo sus ajustes')),!e.activo?'Acceso suspendido':!e.id&&'Falta crearle la contraseña'],boton('Cambiar',()=>fichaEmpleado(e)))));
 }
 FQ.rol.replaceChildren(...Object.entries(LISTA).map(([g,[,l]])=>el('optgroup',{label:g},...Object.entries(l).map(([value,textContent])=>el('option',{value,textContent})))));
 FQ.nivel.replaceChildren(...Object.entries(NIVEL).map(([value,textContent])=>el('option',{value,textContent})));
@@ -178,7 +178,7 @@ $('#emsugerir').addEventListener('click',()=>{FQ.clave.value=claveNueva()});
 function fichaEmpleado(e=null){
   editando=e;FQ.reset();avisoQ.textContent='';$('#emdatos').hidden=true;$('#emdatos').replaceChildren();FQ.hidden=false;
   $('#emtitulo').textContent=e?e.nombre||e.correo:'Crear perfil de empleado';
-  FQ.correo.disabled=!!e;FQ.nombre.value=e?.nombre||'';FQ.correo.value=e?.correo||'';FQ.rol.value=e?.rol||'recepcion';if(e)ponerAcceso(e.nivel||nivelDe(e.rol),e.permisos);else porCargo();
+  FQ.correo.disabled=!!e;FQ.nombre.value=e?.nombre||'';FQ.correo.value=e?.correo||'';FQ.rol.value=e?.rol||'recepcion';FQ.sede.value=e?.sede||'neiva';if(e)ponerAcceso(e.nivel||nivelDe(e.rol),e.permisos);else porCargo();
   FQ.clave.disabled=!!e;$('#emclave').hidden=!!e;
   FQ.querySelector('.fuerte').textContent=e?'Guardar cambios':'Crear perfil';
   const yo=e?.correo===$('#micorreo').textContent;FQ.rol.disabled=yo;
@@ -191,7 +191,7 @@ async function ocupado(hacer){
   b.forEach(x=>{x.disabled=false});
 }
 const verEquipo=async()=>{equipo=await api('POST','/rest/v1/rpc/equipo_trabajo',{});pintar()};
-const enviarEmpleado=(e,p_nuevo=false)=>api('POST','/rest/v1/rpc/guardar_empleado',{p_correo:e.correo,p_nombre:e.nombre||e.correo.split('@')[0].padEnd(2,'-'),p_rol:e.rol,p_activo:e.activo,p_nivel:e.nivel??null,p_permisos:e.permisos??null,p_nuevo});
+const enviarEmpleado=(e,p_nuevo=false)=>api('POST','/rest/v1/rpc/guardar_empleado',{p_correo:e.correo,p_nombre:e.nombre||e.correo.split('@')[0].padEnd(2,'-'),p_rol:e.rol,p_activo:e.activo,p_nivel:e.nivel??null,p_permisos:e.permisos??null,p_nuevo}).then(async()=>{const s=e.sede||'neiva';if(s!==(equipo.find(x=>x.correo===e.correo)?.sede||'neiva'))await api('POST','/rest/v1/rpc/sede_empleado',{p_correo:e.correo,p_sede:s})});
 const guardarEmpleado=e=>ocupado(async()=>{
   await enviarEmpleado(e);
   await verEquipo();fichaEmpleado(equipo.find(x=>x.correo===e.correo));avisoQ.textContent='Guardado.';
@@ -212,7 +212,7 @@ const darClave=(d,nuevo)=>ocupado(async()=>{
 });
 FQ.addEventListener('submit',e=>{
   e.preventDefault();
-  const d={nombre:FQ.nombre.value.trim(),correo:FQ.correo.value.trim().toLowerCase(),rol:FQ.rol.value,...leerAcceso()};
+  const d={nombre:FQ.nombre.value.trim(),correo:FQ.correo.value.trim().toLowerCase(),rol:FQ.rol.value,sede:FQ.sede.value,...leerAcceso()};
   if(editando)guardarEmpleado({...editando,...d,correo:editando.correo});else darClave({...d,clave:FQ.clave.value},true);
 });
 Q.addEventListener('close',()=>{$('#emdatos').replaceChildren()});
@@ -260,14 +260,21 @@ document.querySelectorAll('[data-ir]').forEach(b=>b.addEventListener('click',()=
 document.querySelectorAll('[data-abre]').forEach(b=>b.addEventListener('click',()=>b.dataset.abre==='hacerinforme'?abrirInforme():abrirAsistente()));
 
 // Aviso de visita nueva mientras el panel esté abierto
-let vistas=null,sonido=null;
+let vistas=null,sonido=null,urgentes=null;
+function pitar(tono=880,veces=1){if(sonido)for(let i=0;i<veces;i++){const o=sonido.createOscillator(),g=sonido.createGain(),t=sonido.currentTime+i*.45;g.gain.value=.15;o.frequency.value=tono;o.connect(g).connect(sonido.destination);o.start(t);o.stop(t+.35)}}
+// Una emergencia que recibió otra persona suena tres veces
+function avisarUrgentes(){
+  const l=ordenes.filter(o=>o.prioridad==='emergencia'&&enTaller(o)),n=urgentes?l.filter(o=>!urgentes.has(o.id)&&o.creada_por!==miId):[];urgentes=new Set(l.map(o=>o.id));
+  if(n.length){tostar(`Emergencia: ${ot(n[0])}, ${n[0].equipo} de ${n[0].nombre}.`);pitar(1200,3)}
+}
 function avisarNuevas(){
+  avisarUrgentes();
   const pend=visitas.filter(v=>v.estado==='solicitada'),nuevas=vistas?pend.filter(v=>!v.creada_por&&!vistas.has(v.id)):[];
   vistas=new Set(visitas.map(v=>v.id));
   document.title=(pend.length?`(${pend.length}) `:'')+'Panel · TODOHIDRAULICOS';
   if(!nuevas.length)return;
   const t=nuevas.length===1?`Visita nueva: ${nuevas[0].nombre}, ${largo(nuevas[0].fecha).toLowerCase()} a las ${HORAS[nuevas[0].hora]}`:`Llegaron ${nuevas.length} visitas nuevas`;
   $('#llego').textContent=t;
-  if(sonido){const o=sonido.createOscillator(),g=sonido.createGain();g.gain.value=.15;o.frequency.value=880;o.connect(g).connect(sonido.destination);o.start();o.stop(sonido.currentTime+.35)}
+  pitar();
   try{if(!conPush&&window.Notification?.permission==='granted')new Notification('TODOHIDRAULICOS',{body:'Llegó una visita nueva'})}catch{/* en algunos celulares solo suena */}
 }

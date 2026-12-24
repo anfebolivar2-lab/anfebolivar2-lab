@@ -42,7 +42,7 @@ async function recibirFotos(archivos){
   let mal=0;
   $('#paso').textContent='Preparando…';
   for(const a of archivos){
-    try{fotos[paso]=await reducir(a);const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
+    try{fotos[paso]=await sellarFoto(a);const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
   }
   await pintarFotos();
   if(mal)$('#paso').textContent='No se pudo leer una foto. Use JPG o PNG.';
@@ -89,7 +89,7 @@ $('#masfotos').addEventListener('click',()=>$('#otras').click());
 $('#otras').addEventListener('change',async e=>{
   const id=ordenAbierta,a=[...e.target.files].slice(0,10);e.target.value='';
   if(!a.length)return;
-  const l=(await Promise.all(a.map(x=>reducir(x).catch(()=>null)))).filter(Boolean).map(foto=>({foto,lado:9}));
+  const l=(await Promise.all(a.map(x=>sellarFoto(x).catch(()=>null)))).filter(Boolean).map(foto=>({foto,lado:9}));
   if(l.length)subirFotos(id,[...(faltan.get(id)||[]),...l]);else T.querySelector('.error').textContent='No se pudieron leer esas fotos. Use JPG o PNG.';
 });
 $('#reintentar').addEventListener('click',()=>subirFotos(ordenAbierta,faltan.get(ordenAbierta)||[]));

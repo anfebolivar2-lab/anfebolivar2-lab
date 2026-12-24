@@ -151,7 +151,7 @@ function pintarTablero(){
   const tipos=frecuentes([...v,...r.filter(o=>!o.visita_id)]),estados=['terminada','cancelada','confirmada','solicitada'],hs=Object.keys(HORAS);
   const debe=deudas(),mayores=porCliente(debe).slice(0,6);
   const vendido=new Map();
-  for(const m of ventas()){const d=enBogota(m.creado_en);if(esAnio(d)&&(tab.mes<0||mesDe(d)===tab.mes)){const x=vendido.get(m.producto_id)||{p:producto(m.producto_id),valor:0,cantidad:0};x.valor+=m.valor;x.cantidad+=m.cantidad;vendido.set(m.producto_id,x)}}
+  for(const m of vendidas()){const d=enBogota(m.creado_en);if(esAnio(d)&&(tab.mes<0||mesDe(d)===tab.mes)){const x=vendido.get(m.producto_id)||{p:producto(m.producto_id),valor:0,cantidad:0};x.valor+=m.valor;x.cantidad+=m.cantidad;vendido.set(m.producto_id,x)}}
   const masVendidos=[...vendido.values()].sort((a,b)=>b.valor-a.valor);
   const graficas=[
     ['Visitas por mes','columnas',{etiquetas:MESES,series:[{color:'amarillo',valores:porMes(V)}],apagado}],

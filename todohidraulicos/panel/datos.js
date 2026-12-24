@@ -9,7 +9,7 @@ const CSV={
   Pagos:()=>[['Fecha','Orden','Cliente','Medio','Valor','Anulado'],...pagos.map(p=>{const o=ordenes.find(x=>x.id===p.orden_id);return [enBogota(p.creado_en),o&&ot(o),o?.nombre,MEDIOS[p.medio],p.valor,p.anulado_en?'Sí':'No']})],
   Pedidos:()=>[['Pedido','Fecha','Cliente','Teléfono','Dirección','Estado','Total'],...pedidos.map(p=>[pd(p),p.fecha,p.cliente,p.telefono,p.direccion,PEDIDO[p.estado],p.total])],
   Inventario:()=>[['Producto','Marca','Código','Clase','Cantidad','Mínimo','Costo','Precio'],...productos.filter(p=>p.activo).map(p=>[p.nombre,p.marca,p.codigo,CLASES[p.tipo],p.existencia,p.minimo,preciosDe(p.id).costo,preciosDe(p.id).precio])],
-  Gastos:()=>[['Fecha','Tipo','Quién','Medio','Nota','Valor','Anulado'],...gastos.map(g=>[g.fecha,GASTO[g.categoria],nombreDe(g.creado_por),MEDIOS[g.medio],g.nota,g.valor,g.anulado_en?'Sí':'No'])]
+  Gastos:()=>[['Fecha','Tipo','Quién','Medio','Nota','Valor','Anulado'],...gastos.map(g=>[g.fecha,nombreGasto(g),nombreDe(g.creado_por),MEDIOS[g.medio],g.nota,g.valor,g.anulado_en?'Sí':'No'])]
 };
 // Un texto que empieza como fórmula se deja como texto, para que Excel no lo ejecute
 const celdaCsv=v=>typeof v==='number'?String(v).replace('.',','):`"${String(v??'').replace(/^(?=[=+\-@\t\r])/,"'").replace(/"/g,'""')}"`;

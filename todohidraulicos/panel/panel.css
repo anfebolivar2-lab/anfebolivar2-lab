@@ -246,3 +246,8 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .billetes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:12px 0}#omas,#oguias{display:grid;gap:12px}
 #detalle .lista{clear:both}
 .senal:last-child{margin-right:auto}
+.ve-mas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.ve-mas[hidden]{display:none}.ve-mas button{min-height:44px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.ve-redondeo{flex-wrap:wrap;margin:10px 0 14px}.ve-redondeo button{font-size:14px;min-height:44px}.ve-botones{flex-wrap:wrap;margin-top:12px}#masdinero{display:grid;gap:10px;margin-top:12px}
+#czmas{margin:12px 0}#czmas>*{margin-top:12px}.ve-foto{display:block;width:100%;max-width:260px;height:auto;border-radius:10px;margin-bottom:10px}#lfotoscz label{display:block;margin-bottom:10px}#lfotoscz:empty{display:none}
+.ve-firma{max-width:300px}#mixto[hidden]{display:none}#mixto{flex-wrap:wrap}#buscarventa{margin-top:12px}
+#caja .lista+.titulo,#caja .lista+h2,#cartera .lista+h2,#lventas~#buscarventa+div{margin-top:28px}

@@ -1,7 +1,7 @@
 // Inventario: repuestos, aceites y filtros. La cantidad solo cambia con movimientos que guarda la base
 const CLASES={repuesto:'Repuesto',aceite:'Aceite',filtro:'Filtro',otro:'Otro'};
 const UNIDADES={unidad:['unidad','unidades'],juego:['juego','juegos'],metro:['metro','metros'],litro:['litro','litros'],cuarto:['cuarto','cuartos'],galon:['galón','galones'],balde:['balde','baldes'],tambor:['tambor','tambores'],kilo:['kilo','kilos']};
-const MUEVE={entrada:'Entrada',salida:'Salida',devolucion:'Devolución',conteo:'Conteo',venta:'Venta'};
+const MUEVE={entrada:'Entrada',salida:'Salida',devolucion:'Devolución',conteo:'Conteo',venta:'Venta',retorno:'Devolución de una venta'};
 const numero=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2});
 const cuanto=(n,p)=>`${numero(n)} ${UNIDADES[p.unidad][n===1?0:1]}`;
 const rotulo=p=>[p.nombre,p.marca,p.codigo].filter(Boolean).join(' · ');
@@ -12,7 +12,10 @@ const pedido=()=>productos.filter(porPedir).sort((a,b)=>a.existencia-b.existenci
 const ventas=()=>movimientos.filter(m=>m.tipo==='venta'&&!m.anulado_en);
 const detalleVenta=m=>{const p=producto(m.producto_id);return p?`${p.nombre}, ${cuanto(m.cantidad,p)}`:''};
 // Todo el dinero que entra: pagos de órdenes y ventas de mostrador
-const ingresos=()=>[...pagos.filter(p=>!p.anulado_en),...ventas().map(m=>({...m,orden_id:null,nota:detalleVenta(m)}))].sort((a,b)=>a.creado_en<b.creado_en?1:-1);
+// Lo pagado con saldo a favor no se cuenta otra vez: ese dinero ya había entrado. Las devoluciones en dinero restan el día en que se hacen
+const partesDe=m=>m.medio==='mixto'?Object.entries(m.reparto).map(([medio,valor],i)=>({...m,medio,valor,cantidad:i?0:m.cantidad})):[m];
+const retornos=()=>movimientos.filter(m=>m.tipo==='retorno');
+const ingresos=()=>[...pagos.filter(p=>!p.anulado_en&&p.medio!=='saldo'),...ventas().filter(m=>m.medio!=='saldo').flatMap(partesDe).map(m=>({...m,orden_id:null,nota:detalleVenta(m)})),...retornos().filter(m=>m.medio!=='saldo').map(m=>({...m,orden_id:null,valor:-m.valor,cantidad:-m.cantidad,nota:'Devolución: '+detalleVenta(m)}))].sort((a,b)=>a.creado_en<b.creado_en?1:-1);
 // Lo que lleva una orden: salidas menos devoluciones
 function usados(id){
   const m=new Map();
@@ -32,7 +35,7 @@ for(const [s,o] of [[FG.tipo,CLASES],[$('#claseinv'),CLASES],[FG.unidad,UNIDADES
 function pintarInventario(){
   $('#lproductos').replaceChildren(...productos.filter(p=>p.activo).map(p=>el('option',{value:rotulo(p)})));
   const suyo=rol!=='tecnico',act=productos.filter(p=>p.activo),mesHoy=HOY().slice(0,7);
-  const valor=act.reduce((a,p)=>a+p.existencia*(preciosDe(p.id).costo||0),0),vendido=ventas().filter(m=>enBogota(m.creado_en).slice(0,7)===mesHoy).reduce((a,m)=>a+m.valor,0);
+  const valor=act.reduce((a,p)=>a+p.existencia*(preciosDe(p.id).costo||0),0),vendido=vendidas().filter(m=>enBogota(m.creado_en).slice(0,7)===mesHoy).reduce((a,m)=>a+m.valor,0);
   $('#cifrasinv').replaceChildren(...[[act.length,'Productos'],[pedido().length,'Por pedir'],...suyo?[[corto(valor),'Valor a costo'],[corto(vendido),'Vendido este mes']]:[]].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   const q=plano($('#buscarinv').value.trim()),c=$('#claseinv').value,e=$('#estadoinv').value;
   const l=productos.filter(p=>(e==='retirado'?!p.activo:p.activo&&(!e||(e==='pedir'?porPedir(p):e==='web'?p.publicado:e==='noweb'?!p.publicado:p.existencia===0)))&&(!c||p.tipo===c)&&q.split(/\s+/).every(w=>plano([p.nombre,p.codigo,p.marca,p.ubicacion,CLASES[p.tipo]].join(' ')).includes(w)));
@@ -48,8 +51,8 @@ for(const s of ['#buscarinv','#claseinv','#estadoinv'])$(s).addEventListener('in
 
 function filaMovimiento(m,conProducto){
   const p=producto(m.producto_id),o=m.orden_id&&ordenes.find(x=>x.id===m.orden_id);
-  const f=fichita(MUEVE[m.tipo]+(m.anulado_en?' (anulada)':''),m.tipo==='venta'?pesos(m.valor):cuanto(m.cantidad,p),[[conProducto&&p.nombre,m.tipo==='venta'&&cuanto(m.cantidad,p),`Quedaron ${numero(m.queda)}`].filter(Boolean).join(' · '),[momento(m.creado_en),nombreDe(m.creado_por)].filter(Boolean).join(' · '),o&&`${ot(o)} · ${o.nombre}`,[m.cliente,m.medio&&MEDIOS[m.medio]].filter(Boolean).join(' · '),m.nota],
-    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(ventas().filter(v=>v===m||m.grupo&&v.grupo===m.grupo)),avisoG)),...rol==='administrador'&&!m.pedido_id&&!m.porsubir?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
+  const f=fichita(MUEVE[m.tipo]+(m.anulado_en?' (anulada)':''),m.valor!=null?pesos(m.valor):cuanto(m.cantidad,p),[[conProducto&&p.nombre,m.valor!=null&&cuanto(m.cantidad,p),`Quedaron ${numero(m.queda)}`].filter(Boolean).join(' · '),[momento(m.creado_en),nombreDe(m.creado_por)].filter(Boolean).join(' · '),o&&`${ot(o)} · ${o.nombre}`,[m.cliente,m.medio&&MEDIOS[m.medio]].filter(Boolean).join(' · '),m.nota],
+    ...m.tipo==='venta'&&!m.anulado_en?[boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(ventas().filter(v=>v===m||m.grupo&&v.grupo===m.grupo)),avisoG)),...porDevolver(m)>0&&!m.porsubir?[boton('Devolver o cambiar',()=>devolverVenta([m]))]:[],...rol==='administrador'&&!m.pedido_id&&!m.porsubir?[boton('Anular venta',()=>confirm('¿Anular esta venta? La cantidad vuelve al inventario y la venta queda guardada como anulada.')&&anularVenta(m),'peligro')]:[]]:[]);
   if(m.anulado_en)f.classList.add('anulado');
   return f;
 }
@@ -89,7 +92,7 @@ FM.addEventListener('submit',e=>{e.preventDefault();enG(()=>mover({producto_id:p
 // El valor se calcula con el precio, y se puede cambiar si hay descuento
 FW.cantidad.addEventListener('input',()=>{const v=precioHoy(producto(productoAbierto));if(v!=null)FW.valor.value=Math.round(v*FW.cantidad.value)||''});
 FW.addEventListener('submit',e=>{e.preventDefault();enG(()=>registrarVenta([{p:productoAbierto,c:+FW.cantidad.value,v:+FW.valor.value}],FW.medio.value,FW.cliente.value.trim()||null).then(()=>{}),'Venta guardada. El comprobante está en el historial.').then(()=>{if(avisoG.textContent.startsWith('Venta'))$('#dhistoria').open=true})});
-const anularVenta=m=>enG(async()=>{await api('PATCH','/rest/v1/movimientos?id=eq.'+m.id,{anulado_en:new Date().toISOString()});await traerInventario()},'Venta anulada. La cantidad volvió al inventario.');
+const anularVenta=m=>enG(async()=>{await api('PATCH','/rest/v1/movimientos?id=eq.'+m.id,{anulado_en:new Date().toISOString()});await Promise.all([traerInventario(),traerSaldos()])},'Venta anulada. La cantidad volvió al inventario.');
 $('#nuevoproducto').addEventListener('click',()=>fichaProducto());
 
 // Productos usados en una orden
@@ -124,10 +127,13 @@ $('#traerusados').addEventListener('click',()=>{
 });
 
 async function pdfVenta(l){
-  const m=l[0],{H,fin}=await documento('Comprobante de venta',fechaDia(enBogota(m.creado_en)),[['Cliente',m.cliente],['Fecha de venta',momento(m.creado_en)],['Medio de pago',MEDIOS[m.medio]]]);
+  const m=l[0],{P,H,fin}=await documento('Comprobante de venta',fechaDia(enBogota(m.creado_en)),[['Cliente',m.cliente],['Fecha de venta',momento(m.creado_en)],['Medio de pago',medioDicho(l)],['N.º del comprobante',m.referencia]]);
   H.titulo('Producto');
   H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],[...l.map(x=>[x,producto(x.producto_id)]).map(([x,p])=>[rotulo(p),cuanto(x.cantidad,p),pesos(x.valor)]),{total:['Total','',pesos(total(l))]}]);
+  const dv=retornos().filter(r=>l.some(x=>x.id===r.venta_id));
+  if(dv.length){H.titulo('Devoluciones');H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],dv.map(r=>[`${rotulo(producto(r.producto_id))}. ${r.nota}`,cuanto(r.cantidad,producto(r.producto_id)),conSigno(-r.valor)]))}
   H.parrafo('Este comprobante no es una factura.',{t:8.5,c:GRIS});
+  firmaPropia(P,H,m.creado_por,'Vendido por');
   return fin(`Venta-${enBogota(m.creado_en)}-TODOHIDRAULICOS`);
 }
 const columnasPedido=[{t:'Producto',w:205},{t:'Marca',w:80},{t:'Código',w:80},{t:'Hay',w:80,a:'d',n:true},{t:'Mínimo',w:70,a:'d'}];

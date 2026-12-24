@@ -29,7 +29,9 @@ const menuDe=()=>PERMISOS[rol].filter(v=>(!desconectado||SIN_RED.includes(v))&&(
 const PERMISOS={administrador:['resumen','automatico','listas','panelhoy','tablero','registros','recepcion','taller','agenda','todas','venta','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','metas','analisis','personal','opiniones','buzon','cambios'],recepcion:['recepcion','panelhoy','automatico','listas','taller','agenda','todas','venta','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','personal','opiniones','buzon'],tecnico:['taller','listas','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal','interno','apartados','jornada']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
-const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada'};
+// Estos dos solo se muestran: no salen en las listas para escoger, porque no son dinero que entra por un solo lado
+Object.defineProperties(MEDIOS,{mixto:{value:'Varios medios'},saldo:{value:'Saldo a favor'}});
+const COTIZA={enviada:'Enviada',aceptada:'Aceptada',rechazada:'Rechazada',reemplazada:'Ya no vale'};
 const fechaDia=f=>f?f.split('-').reverse().join('/'):'';
 const atrasada=o=>enTaller(o)&&!!o.prometida&&o.prometida<HOY();
 const nombreDe=id=>{const e=id&&equipo.find(x=>x.id===id);return e?e.nombre||e.correo:''};
@@ -66,17 +68,17 @@ function pintarCartera(){
   if(rol!=='administrador')return;
   const l=deudas(),c=porCliente(l),mes=HOY().slice(0,7),suma=x=>x.reduce((a,y)=>a+(y.saldo??y.valor),0);
   $('#cifrascartera').replaceChildren(...[[corto(suma(l)),'Por cobrar'],[corto(suma(l.filter(x=>x.atraso))),'Vencido'],[c.length,'Clientes que deben'],[corto(suma(ingresos().filter(p=>enBogota(p.creado_en).slice(0,7)===mes))),'Recibido este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
-  $('#deudores').replaceChildren(...c.length?c.map(x=>fichita(x.nombre,pesos(x.saldo),plazo(x),...x.lista.map(y=>boton(ot(y.o),()=>fichaOrden(y.o.id))),ir('Cobrar por WhatsApp',cobrar(x)),boton('Estado de cuenta',()=>crearArchivo(()=>pdfCuenta(x))))):[vacio('Nadie debe nada.')]);
+  $('#deudores').replaceChildren(...c.length?c.map(x=>fichita(x.nombre,pesos(x.saldo),plazo(x),...x.lista.map(y=>boton(ot(y.o),()=>fichaOrden(y.o.id))),ir('Cobrar por WhatsApp',cobrar(x)),boton('Estado de cuenta',()=>crearArchivo(()=>pdfCuenta(x))),boton('Recibir un pago',()=>pagarVarias(x.telefono)))):[vacio('Nadie debe nada.')]);
   $('#ultimospagos').replaceChildren(...pagos.length?pagos.slice(0,8).map(pagoFila):[vacio('Todavía no hay pagos.')]);
 }
 function pagoFila(p){
-  const o=ordenes.find(x=>x.id===p.orden_id),f=fichita(MEDIOS[p.medio]+(p.anulado_en?' (anulado)':''),pesos(p.valor),[(o?`${ot(o)} · ${o.nombre} · `:'')+momento(p.creado_en),p.nota],...o&&!p.anulado_en?[boton('Recibo PDF',()=>crearArchivo(()=>pdfPago(p)))]:[],...rol==='administrador'&&!p.anulado_en?[boton('Anular pago',()=>confirm('¿Anular este pago? No se borra: queda guardado como anulado.')&&anularPago(p.id),'peligro')]:[]);
+  const o=ordenes.find(x=>x.id===p.orden_id),f=fichita(MEDIOS[p.medio]+(p.anulado_en?' (anulado)':''),pesos(p.valor),[(o?`${ot(o)} · ${o.nombre} · `:'')+momento(p.creado_en),p.referencia&&'Comprobante '+p.referencia,p.nota],...o&&!p.anulado_en?[boton('Recibo PDF',()=>crearArchivo(()=>pdfPago(p)))]:[],...rol==='administrador'&&!p.anulado_en?[boton('Anular pago',()=>confirm('¿Anular este pago? No se borra: queda guardado como anulado.')&&anularPago(p.id),'peligro')]:[]);
   if(p.anulado_en)f.classList.add('anulado');
   return f;
 }
 const dice=t=>{(T.open?T.querySelector('.error'):$('#fallo')).textContent=t};
 async function anularPago(id){
-  try{const [p]=await api('PATCH','/rest/v1/pagos?id=eq.'+id,{anulado_en:new Date().toISOString()});pagos=pagos.map(x=>x.id===id?p:x);pintar();if(T.open)pintarDinero();dice('Pago anulado.')}catch(e){dice(mensaje(e))}
+  try{const [p]=await api('PATCH','/rest/v1/pagos?id=eq.'+id,{anulado_en:new Date().toISOString()});if(p.medio==='saldo')await traerSaldos();pagos=pagos.map(x=>x.id===id?p:x);pintar();if(T.open)pintarDinero();dice('Pago anulado.')}catch(e){dice(mensaje(e))}
 }
 
 // Lo que se agrega a la ficha de cada orden
@@ -101,15 +103,16 @@ function pintarDinero(){
   const p=abonado(o.id);
   $('#odinero').replaceChildren(el('p',{textContent:o.valor==null?`Sin valor todavía. Abonado: ${pesos(p)}.`:`Valor ${pesos(o.valor)} · Abonado ${pesos(p)} · Falta ${pesos(o.valor-p)}`}));
   $('#pagar').hidden=o.estado==='anulado'||o.valor!=null&&p>=o.valor;
+  trasDinero(o,p);
   $('#opagos').replaceChildren(...pagos.filter(x=>x.orden_id===o.id).map(pagoFila));
-  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(cz(c),pesos(c.total),[`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,c.motivo&&'Motivo: '+PERDIDA[c.motivo],c.respondida_por&&`Respondió ${c.respondida_por} desde el enlace, ${momento(c.respondida_en)}`],boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('Enviar enlace',()=>enviarCotiza(c,o),'fuerte'),boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>perderCotiza(c))]:[])));
+  $('#ocotizas').replaceChildren(...cotizas.filter(c=>c.orden_id===o.id).map(c=>fichita(nombreCz(c),pesos(c.total),[`${COTIZA[c.estado]} · ${momento(c.creada_en)}`,vistaCz(c),c.motivo&&'Motivo: '+PERDIDA[c.motivo],c.respondida_por&&`Respondió ${c.respondida_por} desde el enlace, ${momento(c.respondida_en)}`],boton('Ver PDF',()=>crearArchivo(()=>pdfCotizacion(c,o))),...c.estado==='enviada'?[boton('Enviar enlace',()=>enviarCotiza(c,o),'fuerte'),boton('El cliente aceptó',()=>ponerCotiza(c.id,'aceptada')),boton('No aceptó',()=>perderCotiza(c))]:[],...botonesCz(c,o))));
 }
 const cz=c=>'COT-'+String(c.numero).padStart(4,'0');
 async function ponerCotiza(id,estado,motivo){
   try{
     const [c]=await api('PATCH','/rest/v1/cotizaciones?id=eq.'+id,motivo?{estado,motivo}:{estado});
     cotizas=cotizas.map(x=>x.id===id?c:x.orden_id===c.orden_id&&estado==='aceptada'&&x.estado==='aceptada'?{...x,estado:'rechazada'}:x);
-    if(estado==='aceptada'){ordenes=ordenes.map(o=>o.id===c.orden_id?{...o,valor:c.total}:o);$('#ovalor').value=c.total}
+    if(estado==='aceptada'){cotizas=cotizas.map(x=>c.grupo&&x.grupo===c.grupo&&x.id!==c.id&&x.estado==='enviada'?{...x,estado:'reemplazada'}:x);ordenes=ordenes.map(o=>o.id===c.orden_id?{...o,valor:c.total}:o);$('#ovalor').value=c.total}
     pintar();pintarDinero();dice(estado==='aceptada'?'Aceptada. El total quedó como valor del trabajo.':'Guardado.');
   }catch(e){dice(mensaje(e))}
 }
@@ -117,8 +120,9 @@ $('#pagar').addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.currentTarget,b=f.querySelector('button'),id=ordenAbierta;b.disabled=true;
   try{
-    const [p]=await api('POST','/rest/v1/pagos',{orden_id:id,valor:+f.valor.value,medio:f.medio.value,nota:f.nota.value.trim()||null});
-    pagos.unshift(p);f.reset();pintar();if(ordenAbierta===id)pintarDinero();dice('Pago registrado. Abajo puede sacar el recibo en PDF.');
+    if(!sinRepetir(f.referencia.value))throw noVale('No se guardó el pago.');
+    const [p]=await api('POST','/rest/v1/pagos',{orden_id:id,valor:+f.valor.value,medio:f.medio.value,nota:f.nota.value.trim()||null,...otrosDelPago(f)});
+    pagos.unshift(p);if(p.medio==='saldo')await traerSaldos();f.reset();pintar();if(ordenAbierta===id)pintarDinero();dice('Pago registrado. Abajo puede sacar el recibo en PDF.');
   }catch(x){dice(mensaje(x))}
   b.disabled=false;
 });
@@ -134,12 +138,12 @@ const cuentaZ=(items,iva)=>{const sub=items.reduce((a,i)=>a+Math.round(i.c*i.v),
 function totalZ(){$('#cztotal').textContent='Total: '+pesos(cuentaZ(itemsZ(),+FZ.iva.value).total)}
 FZ.addEventListener('input',totalZ);
 $('#otrorenglon').addEventListener('click',()=>{if($('#renglones').children.length<30)renglon().querySelector('input').focus()});
-$('#cotizar').addEventListener('click',()=>{const o=orden1();FZ.reset();FZ.querySelector('.error').textContent='';$('#renglones').replaceChildren();renglon();$('#czpara').textContent=`${o.nombre} · ${ot(o)} · ${o.equipo}`;totalZ();Z.showModal()});
+$('#cotizar').addEventListener('click',()=>abrirCotiza());
 FZ.addEventListener('submit',e=>{
   e.preventDefault();
   const o=orden1(),items=itemsZ();
   if(!cuentaZ(items,0).total||items.some(i=>!i.d)){FZ.querySelector('.error').textContent='Escriba la descripción y el valor de cada renglón.';return}
-  crear(FZ,'/rest/v1/cotizaciones',{orden_id:o.id,items,iva:+FZ.iva.value,dias:+FZ.dias.value,nota:FZ.nota.value.trim()||null},c=>{cotizas.unshift(c);Z.close();pintarDinero();crearArchivo(()=>pdfCotizacion(c,o))});
+  guardarCotiza(o,items);
 });
 
 // Empleados: solo administración. La cuenta la crea una función del servidor que vuelve a revisar el permiso

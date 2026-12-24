@@ -11,7 +11,7 @@ const enAnio=(l,dia,a)=>Array.from({length:12},(_,m)=>l.filter(x=>dia(x)?.slice(
 // Lo que salió de cada producto en los últimos 90 días, por ventas o por trabajos
 function consumo(){
   const m=new Map(),lim=suma(HOY(),-90);
-  for(const x of movimientos)if(!x.anulado_en&&enBogota(x.creado_en)>=lim&&['venta','salida','devolucion'].includes(x.tipo))m.set(x.producto_id,(m.get(x.producto_id)||0)+(x.tipo==='devolucion'?-x.cantidad:x.cantidad));
+  for(const x of movimientos)if(!x.anulado_en&&enBogota(x.creado_en)>=lim&&['venta','salida','devolucion','retorno'].includes(x.tipo))m.set(x.producto_id,(m.get(x.producto_id)||0)+(x.tipo==='devolucion'||x.tipo==='retorno'?-x.cantidad:x.cantidad));
   return m;
 }
 const ANALISIS={

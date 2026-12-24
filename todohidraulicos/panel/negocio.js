@@ -25,7 +25,7 @@ const gastoFijo=g=>['arriendo','servicios','nomina'].includes(g.categoria);
 Object.assign(ANALISIS,{
   utilidad:['Ganancia del mes','Todo lo que entró menos los gastos anotados y el costo de lo que se vendió. Si falta anotar un gasto, la ganancia se ve más alta de lo que es.',t=>{
     const e=ingresosDe(t),v=e.filter(x=>x.producto_id),g=gastosDe(t),cv=costoVendido(v),entra=total(e),sale=total(g)+cv,q=entra-sale,sin=v.filter(m=>preciosDe(m.producto_id).costo==null).length;
-    const l=[['Pagos de trabajos',total(e)-total(v),1],['Ventas de mostrador',total(v),1],['Costo de lo vendido',cv,-1],...[...agrupar(g,x=>GASTO[x.categoria],x=>x.valor)].sort(mayorA).map(([k,n])=>[k,n,-1])].filter(x=>x[1]);
+    const l=[['Pagos de trabajos',total(e)-total(v),1],['Ventas de mostrador',total(v),1],['Costo de lo vendido',cv,-1],...[...agrupar(g,nombreGasto,x=>x.valor)].sort(mayorA).map(([k,n])=>[k,n,-1])].filter(x=>x[1]);
     return {cifras:[[corto(entra),'Entró'],[corto(sale),'Salió'],[cortoSigno(q),q<0?'Pérdida':'Ganancia'],[cienDe(q,entra)+' %','Le queda']],...enBarras(l.map(([k,n,s])=>[k,n,(s<0?'− ':'')+pesos(n),[s>0?'Entró':'Salió']]),'No hay dinero anotado en este periodo.'),
       botones:sin?[el('small',{textContent:`${sin} ${sin===1?'venta no tiene':'ventas no tienen'} costo guardado: la ganancia real es menor.`})]:[],tabla:[['Concepto','Valor'],[...l.map(([k,n,s])=>[k,(s<0?'− ':'')+pesos(n)]),...l.length?[['Queda',conSigno(q)]]:[]]]};
   }],
@@ -90,7 +90,7 @@ Object.assign(ANALISIS,{
     return {cifras:[[d[0]?D[d[0][0]]:'Sin datos','Mejor día'],[mejor?H(mejor[0]):'Sin datos','Mejor hora']],...enBarras(l,'No ha entrado dinero en este periodo.'),tabla:[['Cuándo','Recibido'],paresDe(l)]};
   }],
   vendedores:['Ventas por persona','Ventas de mostrador que registró cada quien.',t=>{
-    const m=new Map();for(const v of ventas().filter(x=>enTramo(diaDe(x),t))){const k=nombreDe(v.creado_por)||'Sin nombre',c=m.get(k)||{v:0,n:new Set()};c.v+=v.valor;c.n.add(v.grupo||v.id);m.set(k,c)}
+    const m=new Map();for(const v of vendidas().filter(x=>enTramo(diaDe(x),t))){const k=nombreDe(v.creado_por)||'Sin nombre',c=m.get(k)||{v:0,n:new Set()};c.v+=v.valor;c.n.add(v.grupo||v.id);m.set(k,c)}
     const l=[...m].map(([k,c])=>[k,c.v,pesos(c.v),[`${c.n.size} ${c.n.size===1?'venta':'ventas'} · Promedio ${pesos(Math.round(c.v/c.n.size))}`]]).sort(mayorA);
     return {cifras:[[l.length,'Personas'],[corto(l.reduce((a,x)=>a+x[1],0)),'Vendido']],...enBarras(l,'No hay ventas de mostrador en este periodo.'),tabla:[['Persona','Vendido'],paresDe(l)]};
   }],
@@ -125,7 +125,7 @@ Object.assign(ANALISIS,{
     return {cifras:[[corto(l[0][1]),'Esperado este mes'],[corto(total(ingresosDe(tramo('mes',h)))),'Lleva este mes']],...enBarras([...M.map((m,i)=>[mesDicho(m[0]),v[i],pesos(v[i]),['Real']]),...l.map(([n,x,p])=>[n,x,pesos(x),['Pronóstico',p?'El año pasado: '+pesos(p):'']])],''),tabla:[['Mes','Tipo','Valor'],[...M.map((m,i)=>[mesDicho(m[0]),'Real',pesos(v[i])]),...l.map(([n,x])=>[n,'Pronóstico',pesos(x)])]],fijo:true};
   }],
   abc:['Productos A, B y C','Los A son pocos y traen el 80 % de las ventas: nunca deben faltar. Los C casi no mueven dinero.',t=>{
-    const m=[...agrupar(ventas().filter(x=>enTramo(diaDe(x),t)),x=>x.producto_id,x=>x.valor)].sort(mayorA),s=m.reduce((a,x)=>a+x[1],0);let ac=0;
+    const m=[...agrupar(vendidas().filter(x=>enTramo(diaDe(x),t)),x=>x.producto_id,x=>x.valor)].sort(mayorA),s=m.reduce((a,x)=>a+x[1],0);let ac=0;
     const l=m.map(([k,v])=>{const c=ac<s*.8?'A':ac<s*.95?'B':'C';ac+=v;const p=producto(k);return [p?.nombre||'Producto',v,pesos(v),[`Clase ${c}`,p&&'Hay '+cuanto(p.existencia,p)],c]});
     return {cifras:['A','B','C'].map(c=>[l.filter(x=>x[4]===c).length,'Clase '+c]),...enBarras(l.map(x=>x.slice(0,4)),'No hay ventas de productos en este periodo.'),tabla:[['Producto','Clase','Vendido'],l.map(x=>[x[0],x[4],x[2]])]};
   }],

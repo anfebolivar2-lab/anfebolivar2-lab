@@ -11,12 +11,26 @@ async function bd(funcion,datos){
 }
 const titulo=t=>{$('h1').textContent=t};
 let enlace='';
+const OPCION={basica:'Básica',recomendada:'Recomendada',completa:'Completa'};
+// Las fotos llegan pequeñas dentro de la respuesta y se dibujan aquí: no quedan en una dirección pública
+function foto(f,items){
+  const c=nodo('canvas',null,'foto'),de=items[f.r],t=[f.t,de&&`${de.d}: ${plata(de.c*de.v)}`].filter(Boolean).join('. ')||'Foto del daño';c.setAttribute('role','img');c.setAttribute('aria-label',t);
+  createImageBitmap(new Blob([Uint8Array.from(atob(f.i),x=>x.charCodeAt(0))],{type:'image/jpeg'})).then(b=>{c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0)}).catch(()=>{c.remove()});
+  return nodo('figure',null,'dano',c,nodo('figcaption',t));
+}
+function condiciones(c){
+  const d=c.condiciones||{},l=[['Tiempo de entrega',d.plazo],['Garantía',d.garantia],['Forma de pago',d.pago],['Descuento por pagar pronto',d.dto&&`${d.dto.toLocaleString('es-CO')} % si paga todo en los ${d.dtodias} días siguientes a la entrega`],['Preparada por',d.autores]].filter(x=>x[1]);
+  return l.length?[nodo('h2','Condiciones'),...l.map(([t,v])=>nodo('p',null,'',nodo('b',t+': '),v))]:[];
+}
 function pintarCotizacion(c){
   titulo('Cotización COT-'+String(c.numero).padStart(4,'0'));
   const fila=(t,...x)=>nodo('tr',null,'',...x.map((v,i)=>nodo(t,v,i===1||i===2?'cant':''))),sub=c.items.reduce((a,i)=>a+Math.round(i.c*i.v),0),pie=(t,v)=>nodo('tr',null,'',nodo('td',t),nodo('td','','cant'),nodo('td','','cant'),nodo('td',v));
   const tabla=nodo('table',null,'cuentas',nodo('thead',null,'',fila('th','Trabajo o repuesto','Cant.','Valor c/u','Total')),nodo('tbody',null,'',...c.items.map(i=>fila('td',i.d,i.c.toLocaleString('es-CO'),plata(i.v),plata(i.c*i.v)))),nodo('tfoot',null,'',pie('Subtotal',plata(sub)),...c.iva?[pie(`IVA ${c.iva} %`,plata(c.total-sub))]:[],pie('Total',plata(c.total))));
-  hoja.replaceChildren(nodo('p',`Para ${c.nombre}. Equipo: ${c.equipo}. Orden OT-${String(c.orden).padStart(4,'0')}.`),nodo('p',`Hecha el ${dia(local(c.creada))}. Válida hasta el ${dia(c.hasta)}.`),tabla,...c.nota?[nodo('p',c.nota)]:[],
-    ...c.abierta?[]:[nodo('p',{aceptada:'Usted aceptó esta cotización. Ya le avisamos al taller.',rechazada:'Esta cotización no fue aceptada.'}[c.estado]||'Esta cotización ya no está disponible. Escríbanos y le hacemos una nueva.','estadito')]);
+  const nombre=[OPCION[c.nivel]&&'Opción '+OPCION[c.nivel].toLowerCase(),c.version>1&&'versión '+c.version].filter(Boolean).join(', ');
+  const otras=(c.opciones||[]).length>1?[nodo('h2','Escoja la opción que prefiera'),nodo('div',null,'opciones',...c.opciones.map(o=>{const b=nodo('button',null,'btn'+(o.enlace===enlace?' primary':''),nodo('b',OPCION[o.nivel]),nodo('span',plata(o.total)));b.type='button';b.setAttribute('aria-pressed',String(o.enlace===enlace));b.addEventListener('click',()=>{if(o.enlace!==enlace)location.hash='cotizacion='+o.enlace});return b}))]:[];
+  const nueva=c.nueva?[(()=>{const a=nodo('a','Ver la cotización nueva','btn primary');a.href='#cotizacion='+c.nueva;return nodo('p',null,'',a)})()]:[];
+  hoja.replaceChildren(...otras,...nombre?[nodo('p',nombre[0].toUpperCase()+nombre.slice(1)+'.','estadito')]:[],nodo('p',`Para ${c.nombre}. Equipo: ${c.equipo}. Orden OT-${String(c.orden).padStart(4,'0')}.`),nodo('p',`Hecha el ${dia(local(c.creada))}. Válida hasta el ${dia(c.hasta)}.`),tabla,...(c.fotos||[]).length?[nodo('h2','Fotos del daño'),nodo('div',null,'danos',...c.fotos.map(f=>foto(f,c.items)))]:[],...condiciones(c),...c.nota?[nodo('p',c.nota)]:[],
+    ...c.abierta?[]:[nodo('p',{aceptada:'Usted aceptó esta cotización. Ya le avisamos al taller.',rechazada:'Esta cotización no fue aceptada.',reemplazada:c.nueva?'Hay una cotización más nueva para este trabajo.':'Esta opción ya no está disponible.'}[c.estado]||'Esta cotización ya no está disponible. Escríbanos y le hacemos una nueva.','estadito'),...nueva]);
   forma.hidden=!c.abierta;$('#imprimir').hidden=false;
 }
 const num=e=>'OT-'+String(e.orden).padStart(4,'0'),nombreEq=e=>[e.equipo,e.marca,e.modelo].filter(Boolean).join(' '),plano=t=>String(t||'').toLowerCase().replace(/[^a-z0-9ñáéíóú]/g,'');
@@ -85,7 +99,7 @@ async function abrir(){
   try{
     const c=await bd(m[1]==='cuenta'?'mi_cuenta':'ver_cotizacion',{p_enlace:enlace});
     if(!c){titulo('Enlace no disponible');hoja.append(nodo('p','Este enlace ya no funciona. Escríbanos y le mandamos uno nuevo.'));return}
-    (m[1]==='cuenta'?pintarCuenta:pintarCotizacion)(c);if(m[1]==='cuenta'?c.equipos.some(e=>e.valor>e.pagado):c.estado==='aceptada')verPagos();$('h1').focus();scrollTo(0,0);
+    (m[1]==='cuenta'?pintarCuenta:pintarCotizacion)(c);if(m[1]!=='cuenta')bd('cotizacion_vista',{p_enlace:enlace}).catch(()=>{});if(m[1]==='cuenta'?c.equipos.some(e=>e.valor>e.pagado):c.estado==='aceptada')verPagos();$('h1').focus();scrollTo(0,0);
   }catch{titulo('No pudimos cargar la página');const b=nodo('button','Intentar de nuevo','btn');b.addEventListener('click',abrir);hoja.append(nodo('p','Revise su conexión a internet.'),b)}
 }
 forma.addEventListener('submit',async e=>{

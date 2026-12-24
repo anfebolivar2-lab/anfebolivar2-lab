@@ -213,33 +213,37 @@ for(const k of ['telefono','nombre'])FA[k].addEventListener('change',()=>{
 FA.addEventListener('reset',()=>{$('#frecuente').textContent=''});
 
 // ---------- Venta rápida de mostrador ----------
-const FVR=$('#fventa');opciones(FVR.medio,MEDIOS);
-async function registrarVenta(l,medio,cliente){
-  const grupo=crypto.randomUUID(),filas=l.map(i=>({id:crypto.randomUUID(),producto_id:i.p,sede:miSede(),tipo:'venta',cantidad:i.c,valor:i.v,medio,cliente,grupo}));
+const FVR=$('#fventa');opciones(FVR.medio,{...MEDIOS,mixto:MEDIOS.mixto,saldo:MEDIOS.saldo});
+async function registrarVenta(l,medio,cliente,mas={}){
+  const grupo=crypto.randomUUID(),partes=repartir(l.map(i=>i.v),mas.reparto),filas=l.map((i,k)=>({id:crypto.randomUUID(),producto_id:i.p,sede:miSede(),tipo:'venta',cantidad:i.c,valor:i.v,medio,cliente,grupo,...mas,...partes&&{reparto:partes[k]}}));
   try{
     const n=await api('POST','/rest/v1/movimientos',filas);
     for(const m of n){movimientos.unshift(m);productos=productos.map(p=>p.id===m.producto_id?{...p,existencia:m.queda}:p)}
     guardarCopia().catch(()=>{});return {filas:n,subida:true};
   }catch(e){
     if(e.estado)throw e;
+    if(medio==='saldo')throw noVale('Sin internet no se puede usar el saldo a favor.');
     for(const p of new Set(l.map(i=>i.p)))if(total(l.filter(i=>i.p===p),i=>i.c)>producto(p).existencia)throw Object.assign(new Error('sin_existencia'),{estado:400});
     const x=await encolar('venta',filas);return {filas:movimientos.filter(m=>m.grupo===x.id),subida:false};
   }
 }
 const itemsV=()=>itemsP($('#itemsv')),valorV=()=>total(itemsV(),i=>Math.round(i.c*i.v));
-function totalV(){const t=valorV(),p=+FVR.paga.value;$('#totalv').textContent='Total: '+pesos(t);$('#cambio').textContent=!p||!t?'':p>=t?'Cambio: '+pesos(p-t):'Faltan '+pesos(t-p)}
+function totalV(){const t=valorV(),p=+FVR.paga.value;faltaMixto(t);$('#totalv').textContent='Total: '+pesos(t);$('#cambio').textContent=!p||!t?'':p>=t?'Cambio: '+pesos(p-t):'Faltan '+pesos(t-p)}
 const otraV=()=>filaP($('#itemsv'),totalV);
 $('#otrov').addEventListener('click',()=>{if($('#itemsv').children.length<30)otraV().querySelector('input').focus()});
 FVR.addEventListener('input',totalV);
-FVR.medio.addEventListener('change',()=>{const e=FVR.medio.value==='efectivo';FVR.paga.closest('label').hidden=!e;if(!e)FVR.paga.value='';totalV()});
-FVR.addEventListener('reset',()=>setTimeout(()=>{$('#itemsv').replaceChildren();otraV();FVR.paga.closest('label').hidden=false;FVR.querySelector('.error').textContent='';totalV()}));
+FVR.medio.addEventListener('change',()=>{const e=FVR.medio.value==='efectivo';FVR.paga.closest('label').hidden=!e;if(!e)FVR.paga.value='';verMedio()});
+FVR.addEventListener('reset',()=>setTimeout(()=>{$('#itemsv').replaceChildren();otraV();FVR.paga.closest('label').hidden=false;verMedio();FVR.querySelector('.error').textContent='';totalV()}));
 FVR.addEventListener('submit',async e=>{
   e.preventDefault();
   const l=itemsV(),b=FVR.querySelector('.fuerte'),a=FVR.querySelector('.error');if(b.disabled)return;
   if(l.some(i=>!i.p)){a.textContent='Elija cada producto de la lista.';return}
+  let mas;try{mas=pagoVenta(valorV())}catch(x){a.textContent=mensaje(x);return}
+  if(!mas)return;
   b.disabled=true;a.textContent='Guardando…';
   try{
-    const r=await registrarVenta(l.map(i=>({p:i.p,c:i.c,v:Math.round(i.c*i.v)})),FVR.medio.value,FVR.cliente.value.trim()||null);
+    const r=await registrarVenta(l.map(i=>({p:i.p,c:i.c,v:Math.round(i.c*i.v)})),FVR.medio.value,FVR.cliente.value.trim()||null,mas);
+    if(mas.telefono)await traerSaldos();
     FVR.reset();a.textContent='';pintar();tostar(r.subida?'Venta guardada.':'Venta guardada en este celular. Se sube sola cuando vuelva el internet.');
   }catch(x){a.textContent=x.message==='sin_llave'?SIN_LLAVE:mensaje(x)}
   b.disabled=false;
@@ -249,7 +253,7 @@ function pintarVentas(){
   if(rol==='tecnico')return;
   const m=new Map();for(const x of ventas())if(!x.pedido_id&&enBogota(x.creado_en)===HOY()){const k=x.grupo||x.id;m.set(k,[...m.get(k)||[],x])}
   const l=[...m.values()];$('#totalhoy').textContent=l.length?`${l.length} ${l.length===1?'venta':'ventas'} · ${pesos(total(l.flat()))}`:'';
-  $('#lventas').replaceChildren(...l.length?l.map(v=>fichita(v[0].cliente||'Venta de mostrador',pesos(total(v)),[v.map(detalleVenta).filter(Boolean).join(' · '),`${momento(v[0].creado_en)} · ${MEDIOS[v[0].medio]}`,v[0].porsubir&&'Por subir: está guardada en este celular'],boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(v),$('#fallo'))))):[vacio('Hoy no hay ventas de mostrador.')]);
+  $('#lventas').replaceChildren(...l.length?l.map(v=>fichita(v[0].cliente||'Venta de mostrador',pesos(total(v)),[v.map(detalleVenta).filter(Boolean).join(' · '),`${momento(v[0].creado_en)} · ${medioDicho(v)}`,devueltoDe(v)&&'Devuelto: '+pesos(devueltoDe(v)),v[0].porsubir&&'Por subir: está guardada en este celular'],boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(v),$('#fallo'))),...v[0].porsubir||!v.some(x=>porDevolver(x)>0)?[]:[boton('Devolver o cambiar',()=>devolverVenta(v))])):[vacio('Hoy no hay ventas de mostrador.')]);
 }
 MODULOS.push([pintarVentas,[]]);otraV();totalV();
 

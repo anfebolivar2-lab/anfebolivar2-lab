@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **205**
-- Pendientes: **284**
+- Hechas: **238**
+- Pendientes: **251**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -90,13 +90,13 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 71. Material reciclable: chatarra vendida y dinero recibido.
 
 ## Ventas y dinero
-- [ ] 72. Cotización con tres opciones: básica, recomendada y completa.
-- [ ] 73. Cotización con fotos: muestra el daño junto al precio.
+- [x] 72. Cotización con tres opciones: básica, recomendada y completa.
+- [x] 73. Cotización con fotos: muestra el daño junto al precio.
 - [x] 74. Vencimiento de la cotización: avisa antes de que se pase.
 - [ ] 75. Contrato de mantenimiento: cobro mensual y visitas incluidas.
 - [x] 76. Alquiler de equipos: entrega, devolución y depósito.
-- [ ] 77. Devoluciones de clientes: vuelven al inventario con su motivo.
-- [ ] 78. Saldo a favor: se usa en la próxima compra.
+- [x] 77. Devoluciones de clientes: vuelven al inventario con su motivo.
+- [x] 78. Saldo a favor: se usa en la próxima compra.
 - [x] 79. Punto de equilibrio: cuánto debe vender para cubrir gastos.
 - [x] 80. Gastos fijos: arriendo, luz e internet se registran cada mes.
 - [ ] 81. Presupuesto por área: avisa cuando se está pasando.
@@ -211,9 +211,9 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 174. Frases para objeciones: ayuda al vendedor a responder.
 
 ## Dinero
-- [ ] 175. Varias cuentas de banco: saldo de cada una.
-- [ ] 176. Pasar dinero entre cuentas: de la caja al banco, con soporte.
-- [ ] 177. Caja menor: monto fijo, gastos y reembolso.
+- [x] 175. Varias cuentas de banco: saldo de cada una.
+- [x] 176. Pasar dinero entre cuentas: de la caja al banco, con soporte.
+- [x] 177. Caja menor: monto fijo, gastos y reembolso.
 - [x] 178. Arqueo sorpresa: contar la caja en cualquier momento.
 - [x] 179. Cheques: por cobrar, cobrados y devueltos.
 - [x] 180. Préstamos del negocio: cuotas, intereses y saldo.
@@ -484,41 +484,41 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 405. Compras por obra o cliente.
 
 ## Ventas
-- [ ] 406. Venta en espera: atender a otro y volver.
-- [ ] 407. Pago mixto: una parte en efectivo y otra por transferencia.
-- [ ] 408. Calcular las vueltas.
-- [ ] 409. Cliente ocasional: vender sin pedir datos.
-- [ ] 410. Repetir la última venta.
-- [ ] 411. Botones de los más vendidos.
-- [ ] 412. Descuento por cantidad.
-- [ ] 413. Cambio de producto: cobra o devuelve la diferencia.
+- [x] 406. Venta en espera: atender a otro y volver.
+- [x] 407. Pago mixto: una parte en efectivo y otra por transferencia.
+- [x] 408. Calcular las vueltas.
+- [x] 409. Cliente ocasional: vender sin pedir datos.
+- [x] 410. Repetir la última venta.
+- [x] 411. Botones de los más vendidos.
+- [x] 412. Descuento por cantidad.
+- [x] 413. Cambio de producto: cobra o devuelve la diferencia.
 - [x] 414. Vale de compra.
-- [ ] 415. Cotización con varios autores.
-- [ ] 416. Versiones de una cotización.
-- [ ] 417. Convertir cotización en pedido.
-- [ ] 418. Duplicar una cotización.
-- [ ] 419. Ver si el cliente abrió la cotización.
-- [ ] 420. Condiciones editables: plazo, validez y garantía.
-- [ ] 421. Pedido con entregas por fechas.
+- [x] 415. Cotización con varios autores.
+- [x] 416. Versiones de una cotización.
+- [x] 417. Convertir cotización en pedido.
+- [x] 418. Duplicar una cotización.
+- [x] 419. Ver si el cliente abrió la cotización.
+- [x] 420. Condiciones editables: plazo, validez y garantía.
+- [x] 421. Pedido con entregas por fechas.
 - [x] 422. Venta por horas: a qué hora vende más.
 - [x] 423. Venta perdida por falta de producto.
-- [ ] 424. Firma del vendedor en documentos.
+- [x] 424. Firma del vendedor en documentos.
 
 ## Dinero
-- [ ] 425. Pago aplicado a varias órdenes.
-- [ ] 426. Comprobante duplicado: avisa si ya se usó.
+- [x] 425. Pago aplicado a varias órdenes.
+- [x] 426. Comprobante duplicado: avisa si ya se usó.
 - [x] 427. Transferencias por confirmar.
-- [ ] 428. Billetes y monedas al cerrar caja.
-- [ ] 429. Categorías de gasto propias.
+- [x] 428. Billetes y monedas al cerrar caja.
+- [x] 429. Categorías de gasto propias.
 - [x] 430. Gastos repetidos: avisa si se anotaron dos veces.
-- [ ] 431. Gasto sin soporte.
-- [ ] 432. Gastos por vehículo.
+- [x] 431. Gasto sin soporte.
+- [x] 432. Gastos por vehículo.
 - [x] 433. Reintegro a empleados.
-- [ ] 434. Redondear valores.
-- [ ] 435. Descuento por pago temprano al cliente.
-- [ ] 436. Intereses acordados: solo si el cliente firmó.
+- [x] 434. Redondear valores.
+- [x] 435. Descuento por pago temprano al cliente.
+- [x] 436. Intereses acordados: solo si el cliente firmó.
 - [x] 437. Deudas difíciles de cobrar.
-- [ ] 438. Acta de acuerdo de pago.
+- [x] 438. Acta de acuerdo de pago.
 - [x] 439. Donaciones y patrocinios.
 - [x] 440. Resumen diario por WhatsApp: listo para enviar.
 

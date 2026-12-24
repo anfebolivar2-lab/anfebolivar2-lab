@@ -26,7 +26,7 @@ const porValor=d=>d.entregados.filter(o=>o.valor).sort((a,b)=>b.valor-a.valor).s
 // ---------- PDF ----------
 // Anchos de la letra Helvetica, que todos los lectores de PDF ya traen
 const ANCHOS=["278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584 750 556 750 222 556 333 1000 556 556 333 1000 667 333 1000 750 611 750 750 222 222 333 333 350 556 1000 333 1000 500 333 944 750 500 667 278 333 556 556 556 556 260 556 333 737 370 556 584 0 737 552 400 549 333 333 333 576 537 333 333 333 365 556 834 834 834 611 667 667 667 667 667 667 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 500 556 556 556 556 278 278 278 278 556 556 556 556 556 556 556 549 611 556 556 556 556 500 556 500", "278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584 750 556 750 278 556 500 1000 556 556 333 1000 667 333 1000 750 611 750 750 278 278 500 500 350 556 1000 333 1000 556 333 944 750 500 667 278 333 556 556 556 556 280 556 333 737 370 556 584 0 737 552 400 549 333 333 333 576 556 333 333 333 365 556 834 834 834 611 722 722 722 722 722 722 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 556 556 556 556 556 278 278 278 278 611 611 611 611 611 611 611 549 611 611 611 611 611 556 611 556"].map(t=>t.split(' ').map(Number));
-const RAROS={'€':128,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153};
+const RAROS={'−':150,'€':128,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153};
 const letras=s=>[...String(s).replace(/\s+/g,' ')].map(l=>RAROS[l]||(l.charCodeAt(0)<256&&!(l.charCodeAt(0)>126&&l.charCodeAt(0)<160)&&l.length===1?l.charCodeAt(0):63));
 const anchoDe=(s,t,n)=>letras(s).reduce((a,c)=>a+ANCHOS[n?1:0][c-32],0)*t/1000;
 const mezcla=(h,a)=>'#'+[1,3,5].map(i=>Math.round(255-(255-parseInt(h.slice(i,i+2),16))*a).toString(16).padStart(2,'0')).join('');
@@ -221,18 +221,20 @@ async function documento(tipo,numero,datos){
   return {P,H,fin};
 }
 const deOrden=o=>[['Cliente',o.nombre],['Teléfono',o.telefono],['Equipo',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Horómetro',o.horometro!=null&&o.horometro+' horas'],['Orden',ot(o)]];
-const firmas=(P,H,l,f=[])=>{H.cabe(90);const y=H.y+58;l.forEach((t,i)=>{const x=M+i*275;P.linea(x,y,x+225,y,'#4f5a67');P.texto(t,x,y+14,{t:9,c:GRIS});if(f[i]){P.forma(f[i].datos.trazo,{borde:'#11151b',g:4,k:.42,x:x+50,y:y-56});P.texto(`${f[i].datos.nombre} · ${momento(f[i].creado_en)}`,x,y+25,{t:8,max:225})}});H.y+=100};
+const firmas=(P,H,l,f=[])=>{H.cabe(90);const y=H.y+58;l.forEach((t,i)=>{const x=M+i*275;P.linea(x,y,x+225,y,'#4f5a67');P.texto(t,x,y+14,{t:9,c:GRIS});if(f[i]){P.forma(f[i].datos.trazo,{borde:'#11151b',g:4,k:.42,x:x+50,y:y-56});P.texto([f[i].datos.nombre,f[i].creado_en&&momento(f[i].creado_en)].filter(Boolean).join(' · '),x,y+25,{t:8,max:225})}});H.y+=100};
 async function pdfCotizacion(c,o){
   const hasta=clave(new Date(+new Date(enBogota(c.creada_en))+c.dias*DIA)),{sub,imp}=cuentaZ(c.items,c.iva);
-  const {P,H,fin}=await documento('Cotización',cz(c),[...deOrden(o),['Fecha de cotización',fechaDia(enBogota(c.creada_en))],['Válida hasta',fechaDia(hasta)]]);
+  const {P,H,fin}=await documento('Cotización',nombreCz(c),[...deOrden(o),['Fecha de cotización',fechaDia(enBogota(c.creada_en))],['Válida hasta',fechaDia(hasta)]]);
   H.titulo('Trabajos y repuestos');
   H.tabla([{t:'Descripción',w:275},{t:'Cantidad',w:60,a:'d'},{t:'Valor unitario',w:90,a:'d'},{t:'Total',w:90,a:'d',n:true}],[...c.items.map(i=>[i.d,i.c.toLocaleString('es-CO'),pesos(i.v),pesos(Math.round(i.c*i.v))]),{total:['Subtotal','','',pesos(sub)]},...c.iva?[{total:[`IVA ${c.iva} %`,'','',pesos(imp)]}]:[],{total:['Total','','',pesos(c.total)]}]);
   // Las descripciones largas no caben en la tabla: van completas debajo
   const largas=c.items.filter(i=>anchoDe(i.d,8)>265);
   if(largas.length){H.titulo('Descripción completa');largas.forEach(i=>H.parrafo('• '+i.d))}
-  if(c.nota){H.titulo('Condiciones');H.parrafo(c.nota)}
+  const co=condicionesDe(c);if(co.length||c.nota){H.titulo('Condiciones');if(co.length)H.pares(co);if(c.nota)H.parrafo(c.nota)}
+  await fotosEnPdf(P,H,c);
   pdfCuentas(H);
   H.parrafo('Esta cotización no es una factura. Para aceptarla, respóndanos por WhatsApp.',{t:8.5,c:GRIS});
+  firmaPropia(P,H,c.creada_por,'Preparada por');
   return fin(`${cz(c)}-TODOHIDRAULICOS`);
 }
 async function pdfRecibo(o){
@@ -249,13 +251,13 @@ async function pdfRecibo(o){
 // El saldo es el que quedó justo después de ese pago, para que el recibo diga lo mismo si se vuelve a sacar.
 async function pdfPago(p){
   const o=ordenes.find(x=>x.id===p.orden_id),l=pagos.filter(x=>x.orden_id===p.orden_id).reverse(),n=l.findIndex(x=>x.id===p.id)+1,abonado=l.slice(0,n).filter(x=>!x.anulado_en).reduce((a,x)=>a+x.valor,0),saldo=o.valor==null?null:Math.max(0,o.valor-abonado);
-  const {P,H,fin}=await documento('Recibo de pago',`${ot(o)} · Pago ${n}`,[...deOrden(o),['Fecha del pago',momento(p.creado_en)],['Medio de pago',MEDIOS[p.medio]],['Recibió',nombreDe(p.creado_por)]]);
+  const {P,H,fin}=await documento('Recibo de pago',`${ot(o)} · Pago ${n}`,[...deOrden(o),['Fecha del pago',momento(p.creado_en)],['Medio de pago',MEDIOS[p.medio]],['N.º del comprobante',p.referencia],['Recibió',nombreDe(p.creado_por)]]);
   H.titulo('Pago recibido');
   H.tabla([{t:'Concepto',w:365},{t:'Valor',w:150,a:'d',n:true}],[...o.valor==null?[]:[['Valor del trabajo',pesos(o.valor)]],...abonado>p.valor?[['Pagos anteriores',pesos(abonado-p.valor)]]:[],['Este pago',pesos(p.valor)],{total:saldo==null?['Total abonado',pesos(abonado)]:['Saldo pendiente',pesos(saldo)]}]);
   if(saldo===0)H.parrafo('Trabajo pagado por completo. Gracias por su confianza.');
   if(p.nota){H.titulo('Nota');H.parrafo(p.nota)}
   H.parrafo('Este recibo no es una factura.'+(o.factura?` Factura electrónica: ${o.factura}.`:''),{t:8.5,c:GRIS});
-  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS']);
+  firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[null,suFirma(p.creado_por)]);
   return fin(`${ot(o)}-pago-${n}-TODOHIDRAULICOS`);
 }
 async function pdfTecnico(o){

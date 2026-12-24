@@ -80,14 +80,16 @@ async function pdfCompra(f){
 // ---------- Caja diaria ----------
 function cajaDe(f,sede=''){
   const e=ingresos().filter(p=>enBogota(p.creado_en)===f&&(!sede||enSede(p)===sede)),s=gastos.filter(g=>!g.anulado_en&&g.fecha===f&&(!sede||enSede(g)===sede)),ef=l=>total(l.filter(x=>x.medio==='efectivo'));
-  return {e,s,entro:ef(e),salio:ef(s)};
+  // Lo que se pasa al banco o a la caja menor también sale de esta caja. Lo que se paga desde otra cuenta no
+  const t=deTipo('trasladodinero').filter(x=>x.fecha===f&&(!sede||enSede(x.datos)===sede)),pasa=k=>total(t.filter(x=>x.datos[k]==='caja'),x=>x.datos.valor);
+  return {e,s,t,entro:ef(e)+pasa('a'),salio:ef(s.filter(g=>!g.cuenta_id))+pasa('de'),otros:total(e)-ef(e)};
 }
 function pintarCaja(){
   if(rol==='tecnico')return;
   if(!$('#fechacaja').value)$('#fechacaja').value=HOY();
   const f=$('#fechacaja').value,c=cajaDe(f,$('#sedecaja').value);
-  cifras('#cifrascaja',[[corto(c.entro),'Entró en efectivo'],[corto(c.salio),'Salió en efectivo'],[corto(total(c.e)-c.entro),'Entró por otros medios'],[(c.entro<c.salio?'−':'')+corto(Math.abs(c.entro-c.salio)),'Queda en efectivo']]);
-  const l=[...c.e.map(p=>fichita('Entró · '+MEDIOS[p.medio],pesos(p.valor),p.orden_id?ot(ordenes.find(o=>o.id===p.orden_id)||{numero:0}):p.nota)),...c.s.map(g=>fichita('Salió · '+GASTO[g.categoria],pesos(g.valor),[MEDIOS[g.medio],g.nota]))];
+  cifras('#cifrascaja',[[corto(c.entro),'Entró en efectivo'],[corto(c.salio),'Salió en efectivo'],[corto(c.otros),'Entró por otros medios'],[(c.entro<c.salio?'−':'')+corto(Math.abs(c.entro-c.salio)),'Queda en efectivo']]);
+  const l=[...c.e.map(p=>fichita((p.valor<0?'Devolución · ':'Entró · ')+MEDIOS[p.medio],conSigno(p.valor),p.orden_id?ot(ordenes.find(o=>o.id===p.orden_id)||{numero:0}):p.nota)),...c.s.map(g=>fichita('Salió · '+nombreGasto(g),pesos(g.valor),[g.cuenta_id?'De la cuenta '+nombreCuenta(g.cuenta_id):MEDIOS[g.medio],g.nota])),...c.t.map(f=>fichita('Se pasó dinero',pesos(f.datos.valor),`De ${nombreCuenta(f.datos.de)} a ${nombreCuenta(f.datos.a)}`))];
   $('#lcaja').replaceChildren(...l.length?l:[vacio('No hubo movimientos ese día.')]);
   $('#notacaja').textContent=jefe()?'':'En los gastos solo se cuentan los que usted registró.';
 }

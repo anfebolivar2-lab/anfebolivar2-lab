@@ -26,11 +26,11 @@ async function intentar(hacer,texto,donde=null){
 }
 async function traerModulos(){
   const T1=(n,o,si=true)=>si?traer(`/rest/v1/${n}?select=*&order=${o}`):[],suyo=rol!=='tecnico';
-  let a;[pedidos,descuentos,gastos,recorridos,cuentasPago,a,fichas,calificaciones,portales,cambios,pqr]=await Promise.all([T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo),traer('/rest/v1/actas?select=*&tipo=not.in.(recibe,entrega,desarme)&order=creado_en.desc,id'),T1('fichas','creado_en.desc,id'),T1('calificaciones','creado_en.desc,id',suyo),T1('portales','id',suyo),jefe()?api('GET','/rest/v1/cambios?select=*&order=id.desc&limit=500'):[],T1('pqr','numero.desc',suyo)]);
+  let a;[saldos,pedidos,descuentos,gastos,recorridos,cuentasPago,a,fichas,calificaciones,portales,cambios,pqr]=await Promise.all([T1('saldos','creado_en.desc,id',suyo),T1('pedidos','numero.desc',suyo),T1('descuentos','desde.desc,id',suyo),T1('gastos','fecha.desc,creado_en.desc,id'),T1('recorridos','inicio.desc,id'),T1('cuentas_pago','banco,id',suyo),traer('/rest/v1/actas?select=*&tipo=not.in.(recibe,entrega,desarme,acuerdo)&order=creado_en.desc,id'),T1('fichas','creado_en.desc,id'),T1('calificaciones','creado_en.desc,id',suyo),T1('portales','id',suyo),jefe()?api('GET','/rest/v1/cambios?select=*&order=id.desc&limit=500'):[],T1('pqr','numero.desc',suyo)]);
   // Las firmas pesan más: se piden solo al abrir cada orden o visita
-  actas=[...a,...actas.filter(x=>x.tipo==='recibe'||x.tipo==='entrega'||x.tipo==='desarme')];
+  actas=[...a,...actas.filter(x=>['recibe','entrega','desarme','acuerdo'].includes(x.tipo))];
 }
-function limpiarModulos(){bodegas=[];enBodega=[];traslados=[];pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];pqr=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
+function limpiarModulos(){saldos=[];bodegas=[];enBodega=[];traslados=[];pedidos=[];descuentos=[];gastos=[];recorridos=[];cuentasPago=[];actas=[];fichas=[];calificaciones=[];portales=[];cambios=[];pqr=[];antesDespues=null;factor=null;$('#formulario').close();pararGps();$('#detalle').close();document.querySelectorAll('.propio').forEach(f=>f.reset());donde=null}
 
 // ---------- PDF y Excel de cualquier lista ----------
 const SACA={
@@ -38,7 +38,7 @@ const SACA={
   pedidos:()=>({titulo:'Pedidos',cols:[['Pedido',60],['Fecha',62],['Cliente',140],['Teléfono',83],['Estado',75],['Total',95,'$']],filas:losPedidos().map(p=>[pd(p),fechaDia(p.fecha),p.cliente,p.telefono,PEDIDO[p.estado],p.total])}),
   clientes:()=>({titulo:'Clientes',cols:[['Cliente',170],['Teléfono',90],['Equipos',55,'n'],['Visitas',55,'n'],['Pedidos',55,'n'],['Debe',90,'$']],filas:losClientes().map(c=>[c.nombre,c.telefono,c.ordenes.length,c.visitas.length,c.pedidos.length,c.debe])}),
   productos:()=>({titulo:'Productos y precios',cols:[['Producto',185],['Clase',60],['Código',75],['Costo',65,'$'],['Precio',65,'$'],['Con descuento',65,'$']],filas:losProductos().map(p=>[p.nombre+(p.marca?' · '+p.marca:''),CLASES[p.tipo],p.codigo,preciosDe(p.id).costo??'',preciosDe(p.id).precio??'',precioHoy(p)??''])}),
-  gastos:()=>({titulo:'Gastos',cols:[['Fecha',62],['Tipo',105],['Quién',100],['Medio',75],['Nota',93],['Valor',80,'$']],filas:losGastos().map(g=>[fechaDia(g.fecha),GASTO[g.categoria],nombreDe(g.creado_por)||$('#yo').textContent,MEDIOS[g.medio],g.nota,g.valor])})
+  gastos:()=>({titulo:'Gastos',cols:[['Fecha',62],['Tipo',105],['Quién',100],['Medio',75],['Nota',93],['Valor',80,'$']],filas:losGastos().map(g=>[fechaDia(g.fecha),nombreGasto(g),nombreDe(g.creado_por)||$('#yo').textContent,MEDIOS[g.medio],g.nota,g.valor])})
 };
 async function sacarPdf({titulo,cols,filas}){
   const {H,fin}=await documento(titulo,fechaDia(HOY()),[['Registros',String(filas.length)]]),ver=(v,t)=>v===''||v==null?'':t==='$'?pesos(v):t==='n'?numero(v):v,ult=cols.length-1;
@@ -83,7 +83,7 @@ function losRegistros(){
   for(const c of cotizas){const o=de.get(c.orden_id);pon(c.creada_en,'Cotización',`${cz(c)} por ${pesos(c.total)} para ${o?.nombre||''}`,c.creada_por,o&&(()=>fichaOrden(o.id)))}
   for(const p of pedidos)pon(p.creado_en,'Pedido',`${pd(p)} de ${p.cliente} por ${pesos(p.total)}, ${PEDIDO[p.estado].toLowerCase()}`,p.creado_por);
   for(const m of movimientos){const p=producto(m.producto_id);if(p)pon(m.creado_en,'Inventario',`${MUEVE[m.tipo]}: ${p.nombre}, ${cuanto(m.cantidad,p)}${m.anulado_en?' (anulada)':''}`,m.creado_por,()=>fichaProducto(p.id))}
-  for(const g of gastos)pon(g.creado_en,'Gasto',`${GASTO[g.categoria]}: ${pesos(g.valor)}${g.anulado_en?', anulado':''}`,g.creado_por);
+  for(const g of gastos)pon(g.creado_en,'Gasto',`${nombreGasto(g)}: ${pesos(g.valor)}${g.anulado_en?', anulado':''}`,g.creado_por);
   const t=$('#tiporegistro').value,f=$('#fecharegistro').value,q=plano($('#buscarregistro').value.trim());
   return r.filter(x=>(!t||x.tipo===t)&&(!f||enBogota(x.en)===f)&&(!q||plano(x.texto+' '+x.quien).includes(q))).sort((a,b)=>a.en<b.en?1:-1);
 }
@@ -129,7 +129,7 @@ function losClientes(){
 }
 function verCliente(c){
   const abre=(t,d,l,f)=>fichita(t,d,l,boton('Abrir',()=>{X.close();f()}));
-  detalle(c.nombre,[['Teléfono',c.telefono],['Correo',[...c.ordenes,...c.visitas].find(x=>x.correo)?.correo],['Debe',c.debe?pesos(c.debe):'']],[ir('Llamar','tel:+'+celular(c.telefono)),ir('Escribir por WhatsApp','https://wa.me/'+celular(c.telefono)),boton('Hacer pedido',()=>{X.close();nuevoPedido(c)}),boton('Cuenta en línea',()=>portalDe(c.nombre,c.telefono)),boton('Unir con otro',()=>unirCliente(c))],
+  detalle(c.nombre,[['Teléfono',c.telefono],['Correo',[...c.ordenes,...c.visitas].find(x=>x.correo)?.correo],['Debe',c.debe?pesos(c.debe):''],['Saldo a favor',saldoDe(c.telefono)?pesos(saldoDe(c.telefono)):'']],[ir('Llamar','tel:+'+celular(c.telefono)),ir('Escribir por WhatsApp','https://wa.me/'+celular(c.telefono)),boton('Hacer pedido',()=>{X.close();nuevoPedido(c)}),boton('Cuenta en línea',()=>portalDe(c.nombre,c.telefono)),...debePor(c.telefono).length?[boton('Recibir un pago',()=>pagarVarias(c.telefono))]:[],boton('Unir con otro',()=>unirCliente(c))],
     el('div',{className:'lista'},...c.ordenes.map(o=>abre(`${ot(o)} · ${o.equipo}`,TALLER[o.estado],momento(o.creada_en),()=>fichaOrden(o.id))),...c.visitas.map(v=>abre('Visita · '+v.equipo,NOMBRES[v.estado],`${fechaDia(v.fecha)} · ${HORAS[v.hora]}`,()=>ficha(v.id))),...c.pedidos.map(p=>fichita(pd(p),pesos(p.total),`${PEDIDO[p.estado]} · ${fechaDia(p.fecha)}`))));
 }
 function pintarClientes(){
@@ -185,15 +185,16 @@ FP.addEventListener('submit',async e=>{
   if(items.some(i=>!i.p)){avisoP.textContent='Elija cada producto de la lista.';return}
   if(b.disabled)return;b.disabled=true;
   const dato=k=>FP[k].value.trim()||null;
-  if(await intentar(async()=>{const [n]=await api('POST','/rest/v1/pedidos',{cliente:dato('cliente'),telefono:dato('telefono'),direccion:dato('direccion'),fecha:fe,responsable_id:dato('responsable'),nota:dato('nota'),items});pedidos.unshift(n)},'',avisoP)){PZ.close();tostar('Pedido guardado.')}
+  if(await intentar(async()=>{const n=await api('POST','/rest/v1/pedidos',enEntregas({cliente:dato('cliente'),telefono:dato('telefono'),direccion:dato('direccion'),fecha:fe,responsable_id:dato('responsable'),nota:dato('nota'),items},+FP.entregas.value||1,+FP.cadacuanto.value||7));pedidos.unshift(...n.sort((x,y)=>y.numero-x.numero))},'',avisoP)){PZ.close();tostar('Pedido guardado.')}
   b.disabled=false;
 });
 async function pdfPedido(p){
-  const {H,fin}=await documento('Pedido',pd(p),[['Cliente',p.cliente],['Teléfono',p.telefono],['Dirección',p.direccion],['Fecha de entrega',fechaDia(p.fecha)],['Estado',PEDIDO[p.estado]],['Medio de pago',p.medio&&MEDIOS[p.medio]]]);
+  const {P,H,fin}=await documento('Pedido',pd(p),[['Cliente',p.cliente],['Teléfono',p.telefono],['Dirección',p.direccion],['Fecha de entrega',fechaDia(p.fecha)],['Estado',PEDIDO[p.estado]],['Medio de pago',p.medio&&MEDIOS[p.medio]]]);
   H.titulo('Productos');H.tabla([{t:'Producto',w:265},{t:'Cantidad',w:80,a:'d'},{t:'Valor unitario',w:85,a:'d'},{t:'Total',w:85,a:'d',n:true}],[...itemsDe(p).map(([x,c,v])=>[rotulo(x),cuanto(c,x),pesos(v),pesos(Math.round(c*v))]),{total:['Total','','',pesos(p.total)]}]);
   if(p.nota){H.titulo('Nota');H.parrafo(p.nota)}
   if(p.estado==='pendiente')pdfCuentas(H);
   H.parrafo('Este documento no es una factura.',{t:8.5,c:GRIS});
+  firmaPropia(P,H,p.creado_por,'Vendedor');
   return fin(`${pd(p)}-TODOHIDRAULICOS`);
 }
 
@@ -225,13 +226,14 @@ function pintarGastos(){
   cifras('#cifrasgasto',[[en('dia'),'Hoy'],[en('semana'),'Esta semana'],[en('mes'),'Este mes'],[en('año'),'Este año']]);
   if(jefe())opciones($('#quiengasto'),gente(),el('option',{value:'',textContent:'Todos'}));
   const l=losGastos(),yo=g=>nombreDe(g.creado_por)||$('#yo').textContent||'Yo';
-  $('#gastopersona').replaceChildren(...barras(l,yo));$('#gastotipo').replaceChildren(...barras(l,g=>GASTO[g.categoria]));
+  $('#gastopersona').replaceChildren(...barras(l,yo));$('#gastotipo').replaceChildren(...barras(l,nombreGasto));
   if(jefe()){const [i,z]=tramo($('#periodogasto').value,$('#fechagasto').value||h),r=total(ingresos().filter(x=>enBogota(x.creado_en)>=i&&enBogota(x.creado_en)<=z)),g=total(l);$('#balance').textContent=$('#quiengasto').value?'':`En este periodo entraron ${pesos(r)} y se gastaron ${pesos(g)}. ${r>=g?'Quedan':'Faltan'} ${pesos(Math.abs(r-g))}.`}
-  $('#lgastos').replaceChildren(...l.length?l.slice(0,60).map(g=>{const o=g.orden_id&&ordenes.find(x=>x.id===g.orden_id);return fichita(GASTO[g.categoria],pesos(g.valor),[`${fechaDia(g.fecha)} · ${yo(g)} · ${MEDIOS[g.medio]}`,o&&`${ot(o)} · ${o.nombre}`,g.nota],...g.latitud!=null?[boton('Ver dónde fue',()=>verMapa(GASTO[g.categoria],`${g.latitud},${g.longitud}`,[['Fecha',fechaDia(g.fecha)],['Precisión',`${g.precision_m} m`]]))]:[],...jefe()?[boton('Anular',()=>confirm('¿Anular este gasto? Queda guardado como anulado.')&&intentar(async()=>{const [n]=await api('PATCH','/rest/v1/gastos?id=eq.'+g.id,{anulado_en:new Date().toISOString()});gastos=gastos.map(x=>x.id===g.id?n:x)},'Gasto anulado.'),'peligro')]:[])}):[vacio('Sin gastos en este periodo.')]);
+  $('#lgastos').replaceChildren(...l.length?l.slice(0,60).map(g=>{const o=g.orden_id&&ordenes.find(x=>x.id===g.orden_id);return fichita(nombreGasto(g),pesos(g.valor),[`${fechaDia(g.fecha)} · ${yo(g)} · ${MEDIOS[g.medio]}`,o&&`${ot(o)} · ${o.nombre}`,masDelGasto(g),g.nota],...g.latitud!=null?[boton('Ver dónde fue',()=>verMapa(nombreGasto(g),`${g.latitud},${g.longitud}`,[['Fecha',fechaDia(g.fecha)],['Precisión',`${g.precision_m} m`]]))]:[],...jefe()?[boton('Anular',()=>confirm('¿Anular este gasto? Queda guardado como anulado.')&&intentar(async()=>{const [n]=await api('PATCH','/rest/v1/gastos?id=eq.'+g.id,{anulado_en:new Date().toISOString()});gastos=gastos.map(x=>x.id===g.id?n:x)},'Gasto anulado.'),'peligro')]:[])}):[vacio('Sin gastos en este periodo.')]);
   opciones(FG2.orden,Object.fromEntries(ordenes.filter(enTaller).map(o=>[o.id,`${ot(o)} · ${o.nombre}`])),el('option',{value:'',textContent:'Ninguno'}));
+  trasGastos();
 }
 $('#gpsgasto').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Buscando ubicación…';try{donde=await leerGps();b.textContent=`Ubicación agregada (±${donde.precision_m} m) ✓`}catch{donde=null;b.textContent='Agregar ubicación GPS';FG2.querySelector('.error').textContent=SINGPS}b.disabled=false});
-FG2.addEventListener('submit',e=>{e.preventDefault();crear(FG2,'/rest/v1/gastos',{fecha:FG2.fecha.value,categoria:FG2.categoria.value,valor:+FG2.valor.value,medio:FG2.medio.value,nota:FG2.nota.value.trim()||null,orden_id:FG2.orden.value||null,...donde},n=>{gastos.unshift(n);donde=null;$('#gpsgasto').textContent='Agregar ubicación GPS';FG2.fecha.value=HOY();pintar();tostar('Gasto guardado.')})});
+FG2.addEventListener('submit',e=>{e.preventDefault();if(!sinRepetir(FG2.referencia.value))return;crear(FG2,'/rest/v1/gastos',{fecha:FG2.fecha.value,...delGasto(FG2),valor:+FG2.valor.value,medio:FG2.medio.value,nota:FG2.nota.value.trim()||null,orden_id:FG2.orden.value||null,...donde},n=>{gastos.unshift(n);donde=null;$('#gpsgasto').textContent='Agregar ubicación GPS';FG2.fecha.value=HOY();pintar();tostar('Gasto guardado.')})});
 
 // ---------- GPS y recorridos: solo mientras el empleado lo tenga activo ----------
 let vigia=null,ultimo=0,pantalla=null;

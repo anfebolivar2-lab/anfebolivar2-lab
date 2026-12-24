@@ -42,10 +42,13 @@ async function buscarIA(texto){
 const FALLA=/parecid|similar|falla|arregl|solucion|repar[oa]|bota|fuga|gotea|calient|recalien|ruido|suena|prend|arranc|fren|presion|fuerza|vara|apaga|dur[oa]|vibra|humo|aceite|pierde/;
 function responder(texto){
   const q=plano(texto).trim();
+  const orden2=ordenHablada(texto);if(orden2)return orden2;
+  const cuenta=!/parecid|falla/.test(q)&&cuentaHablada(q);if(cuenta)return cuenta;
   const sola=/parecid|similar|falla|arregl|solucion|repar[oa]/.test(q);
   if(!sola)for(const [r,f,equipoSolo] of SABE){const m=q.match(r);if(m&&!(equipoSolo&&rol==='tecnico'))return f(q,m)}
   const limpio=q.replace(/[^a-z0-9 ]/g,''),nom=limpio.replace(/^(busca|buscar|que tiene|que sabe de)?\s*((el |al )?cliente )?/,'').length>2?limpio.replace(/^(busca|buscar|que tiene|que sabe de)?\s*((el |al )?cliente )?/,''):limpio,tel=q.replace(/\D/g,'');
   if(!sola&&nom.length>2){const l=ordenes.filter(o=>plano(o.nombre).includes(nom)||plano(o.serie)===nom||tel.length>6&&quien(o)===tel.slice(-10));if(l.length)return lista(l,'',`Encontré ${l.length} ${l.length===1?'orden':'órdenes'} de «${texto.trim()}»:`,verOrden)}
+  const enLista=listaHablada(q);if(enLista)return enLista;
   const p=parecidas(q);
   if(p.length)return ['Trabajos anteriores parecidos. Revise si aplica a este caso:',...p.map(caso)];
   return [sola?'No encontré trabajos parecidos con diagnóstico o solución guardados. Mientras más se llenen esos datos, más puede ayudar.':'No entendí esa pregunta. Pruebe con una de las de abajo, el nombre de un cliente, un número de orden o describa una falla.'];
@@ -62,7 +65,7 @@ function preguntar(t){
   }).catch(()=>{aviso.textContent='La búsqueda con IA no está disponible en este momento.'}).finally(()=>n.scrollIntoView({block:'nearest'}));
 }
 function abrirAsistente(){
-  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?']:['¿Cómo vamos?','¿Quién debe más?','¿Qué está atrasado?','¿Qué hay por pedir?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?'];
+  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?','Códigos de falla']:['¿Cómo vamos?','¿Quién debe más?','¿Qué está atrasado?','¿Qué hay por pedir?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?',...jefe()?['Salud del negocio','¿Qué debo reparar primero?']:[]];
   $('#sugeridas').replaceChildren(...l.map(t=>boton(t,()=>preguntar(t))));A.showModal();FAs.q.focus();
 }
 FAs.addEventListener('submit',e=>{e.preventDefault();const t=FAs.q.value.trim();if(t){FAs.q.value='';preguntar(t)}});

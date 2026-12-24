@@ -497,3 +497,8 @@ button.btn:not(.primary){background:none;color:var(--white)}.noimprime{display:f
 .places.dos{gap:20px;margin-top:28px;align-content:start}.places.dos .place{grid-column:auto;padding:20px}
 .places.dos img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin-bottom:18px}.places.dos .place p{min-height:3.2em}
 @media(max-width:760px){.places.dos{grid-template-columns:1fr}.places.dos .place{padding:14px}.places.dos .place p{min-height:0}}
+
+/* Avisos puestos desde el panel: flotan para no mover la página al aparecer */
+.novedades{position:fixed;z-index:15;left:16px;bottom:16px;width:min(380px,calc(100vw - 100px));padding:14px 48px 14px 16px;border:1px solid #f5b301;border-radius:14px;background:#0b0f17;color:#f4f5f7;box-shadow:0 12px 40px #0009;font-size:15px;line-height:1.45}
+.novedades[hidden]{display:none}.novedades p{margin:0;overflow-wrap:anywhere}.novedades p+p{margin-top:10px;padding-top:10px;border-top:1px solid #303945}.novedades b{color:#f5b301}
+.novedades button{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:inherit;font-size:24px;cursor:pointer}

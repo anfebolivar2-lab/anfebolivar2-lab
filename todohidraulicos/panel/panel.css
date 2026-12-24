@@ -234,3 +234,10 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .neg-tapado .monto,.neg-tapado .cifras b,.neg-tapado .cifras small,.neg-tapado .fichita small,.neg-tapado #detalle dd,.neg-tapado #indicadores,.neg-tapado #graficas,.neg-tapado .tarjeta span{filter:blur(9px);user-select:none}
 .cifras b.palabra{font-size:20px;line-height:1.3;overflow-wrap:anywhere}
 #proteccion{border-left:8px solid #e0a800}.pro-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 0}.pro-fila p{flex:1 1 260px;margin:0}
+
+/* Controles y listas, y piloto automático */
+.li-botones{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:8px}.li-botones button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;text-align:left}
+.li-cuenta{flex:none;min-width:26px;padding:2px 8px;border-radius:99px;background:var(--elige);text-align:center;font-weight:700;font-size:14px}
+#volverlistas{margin-bottom:14px}#nombrelista:focus{outline:none}#pdflista{margin-bottom:14px}#hallado{display:grid;gap:10px;margin-bottom:22px}#hallado:empty{display:none}
+#listas:has(#unalista[hidden]) :is(#cualestado,#cuerpolista),#listas:has(#indicelistas[hidden]) :is(#hallado,#temaslistas){display:none}#listas:has(#unalista[hidden]) .filtros{grid-template-columns:1fr}
+#importante ul{margin:0 0 12px;padding-left:20px;line-height:1.7}#lmensajes details{margin-bottom:12px}#irplantillas{margin:4px 0 22px}#ltareas{margin-bottom:22px}

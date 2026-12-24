@@ -376,3 +376,16 @@ varada.addEventListener('click',()=>{
     a.target='_blank';a.rel='noopener noreferrer';a.className='subraya';a.textContent='Abrir WhatsApp y enviarla';varadaNota.replaceChildren('Ubicación lista. ',a);a.focus();
   },e=>{varada.disabled=false;varadaNota.textContent=e.code===1?'No hay permiso para ver la ubicación. Actívelo en el navegador o llámenos.':'No pudimos encontrar la ubicación. Encienda el GPS e intente de nuevo, o llámenos.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
 });
+
+// Avisos y promociones que la empresa pone desde el panel. Se piden cuando la página ya cargó
+const novedades=document.querySelector('.novedades');
+const verNovedades=async()=>{
+  try{
+    const l=await bd('novedades_pagina',{});if(!l.length)return;
+    novedades.replaceChildren(...l.slice(0,3).map(n=>{const p=document.createElement('p'),b=document.createElement('b'),s=document.createElement('span');b.textContent=n.titulo;s.textContent=n.texto;p.append(b,' ',s);return p}));
+    const c=document.createElement('button');c.type='button';c.textContent='×';c.setAttribute('aria-label','Cerrar avisos');c.addEventListener('click',()=>{novedades.hidden=true;sessionStorage.setItem('th-novedades',JSON.stringify(l))});
+    if(sessionStorage.getItem('th-novedades')===JSON.stringify(l))return;
+    novedades.append(c);novedades.hidden=false;
+  }catch{/* sin conexión: la página sigue igual */}
+};
+if(document.readyState==='complete')verNovedades();else addEventListener('load',()=>setTimeout(verNovedades,300));

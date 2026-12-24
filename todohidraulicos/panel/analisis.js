@@ -61,7 +61,7 @@ function pintarAnalisis(){
   if(!jefe()||vista!=='analisis')return;
   const f=$('#fechaanalisis').value||HOY(),t=tramo($('#periodoanalisis').value,f),[titulo,nota,hacer]=ANALISIS[analisisDe],r=hacer(t,f);
   $('#cualanalisis').value=analisisDe;$('#notaanalisis').textContent=nota;
-  $('#elegiranalisis').hidden=!!r.fijo;cifras('#cifrasanalisis',r.cifras);
+  $('#elegiranalisis').hidden=!!r.fijo;cifras('#cifrasanalisis',r.cifras);document.querySelectorAll('#cifrasanalisis b').forEach(b=>b.classList.toggle('palabra',/[a-záéíóú]{5}/i.test(b.textContent)));
   $('#lanalisis').replaceChildren(...r.lista.length?r.lista.slice(0,80):[vacio(r.nada)]);
   $('#botonesanalisis').replaceChildren(...r.botones||[],...r.tabla[1].length?[boton('PDF',()=>crearArchivo(()=>pdfAnalisis(),$('#fallo')))]:[]);
   ultimoAnalisis={titulo,nota,r,cuando:r.fijo?fechaDia(HOY()):analisisDe==='anio'?f.slice(0,4):`${fechaDia(t[0])} al ${fechaDia(t[1])}`};

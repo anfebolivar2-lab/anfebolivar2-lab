@@ -10,7 +10,7 @@ ANALISIS.semana=['Resumen de la semana pasada','De lunes a domingo. Se compara c
   return {fijo:true,cifras:[[corto(s.entro),'Recibido'],[corto(s.gasto),'Gastos'],[s.salieron,'Entregados'],[s.visitas,'Visitas']],lista:filas.map(([t,x,y])=>fichita(t,x,y?['Semana anterior: '+y]:[])),tabla:[['Dato','Esta semana','Semana anterior'],filas],nada:'',
     botones:[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent([`TODOHIDRAULICOS · ${titulo}`,'',...filas.map(([t,x])=>`${t}: ${x}`)].join('\n')))]};
 }];
-opciones($('#cualanalisis'),Object.fromEntries(Object.entries(ANALISIS).map(([k,x])=>[k,x[0]])));
+temasAnalisis();
 
 // ---------- Ruta: la parada más cercana primero ----------
 function paradasDe(){

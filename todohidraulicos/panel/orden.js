@@ -28,7 +28,7 @@ ANALISIS.perdidas=['Cotizaciones que no aceptaron','Por el motivo que se marcó 
   const l=cotizas.filter(c=>enBogota(c.creada_en)>=i&&enBogota(c.creada_en)<=z),no=l.filter(c=>c.estado==='rechazada'),si=l.filter(c=>c.estado==='aceptada').length,g=[...Object.entries(PERDIDA),[null,'Sin motivo escrito']].map(([k,t])=>({t,l:no.filter(c=>(c.motivo||null)===k)})).filter(x=>x.l.length).map(x=>({...x,v:total(x.l,c=>c.total)})).sort((a,b)=>b.v-a.v);
   return {cifras:[[l.length,'Enviadas'],[si,'Aceptadas'],[no.length,'No aceptadas'],[corto(total(no,c=>c.total)),'No se vendió']],lista:g.map(x=>{const f=fichita(x.t,pesos(x.v),[`${x.l.length} ${x.l.length===1?'cotización':'cotizaciones'}: ${x.l.slice(0,6).map(cz).join(', ')}`]);f.append(barraDe(x.v/g[0].v));return f}),tabla:[['Motivo','Cotizaciones','Valor'],g.map(x=>[x.t,String(x.l.length),pesos(x.v)])],nada:'No hay cotizaciones rechazadas en este periodo.'};
 }];
-opciones($('#cualanalisis'),Object.fromEntries(Object.entries(ANALISIS).map(([k,x])=>[k,x[0]])));
+temasAnalisis();
 
 // ---------- Otro equipo del mismo cliente ----------
 function otroEquipo(o){T.close();altaOrden();for(const k of ['nombre','telefono','correo'])FA[k].value=o[k]||'';$('#viene').textContent=`Otro equipo de ${o.nombre}. Cada equipo queda con su propia orden.`;FA.equipo.focus()}

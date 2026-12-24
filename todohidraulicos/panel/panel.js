@@ -51,7 +51,7 @@ function cerrarSesion(texto=''){
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   document.querySelectorAll('.lista,.cifras,#indicadores,#graficas,.limpia').forEach(x=>x.replaceChildren());
-  miCorreo=miId=miNombre='';limpiarModulos();limpiarSinRed();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
+  miCorreo=miId=miNombre=claveDebil='';usuarioActual=null;limpiarModulos();limpiarSinRed();if(MN.matches(':popover-open'))MN.hidePopover();$('#panel').hidden=true;$('#entrada').hidden=false;$('#codigo').hidden=true;verOlvido(false);$('#entrar .error').textContent=texto;
 }
 async function abrir(){
   const yoPuedo=await api('POST','/rest/v1/rpc/mi_acceso',{});cargo=yoPuedo?.cargo||'';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
@@ -61,7 +61,7 @@ async function abrir(){
   $('#rol').textContent=CARGOS[cargo];document.body.dataset.rol=rol;
   armarMenu();
   if(!puede.includes(vista))vista=puede.find(v=>!['asistente','hacerinforme'].includes(v));
-  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();mirarIngresos();return u},()=>null);
+  const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();mirarIngresos();protegerCuenta(u);return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar();
   $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirPedida();
@@ -85,7 +85,10 @@ $('#entrar').addEventListener('submit',async e=>{
   try{
     guardar(null);
     guardar(await pedir('POST','/auth/v1/token?grant_type=password',{email:f.correo.value.trim(),password:f.clave.value}));
-    f.clave.value='';verContrasena(false);vista='resumen';await prepararBoveda(correo,secreto).catch(()=>{});await abrir();
+    f.clave.value='';verContrasena(false);vista='resumen';
+    // La llave de la copia sin internet tarda en abrirse: se prepara mientras cargan los datos
+    const llave=prepararBoveda(correo,secreto).catch(()=>{});revisarClave(secreto);
+    await abrir();llave.then(()=>sesion?trasCargar():limpiarSinRed());
   }catch(x){
     if(!x.estado&&!sesion)try{const no=await entrarSinRed(correo,secreto);if(!no){f.clave.value='';verContrasena(false)}err.textContent=no;b.disabled=false;return}catch{/* este navegador no deja guardar */}
     err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.';
@@ -374,7 +377,7 @@ C.querySelector('form').addEventListener('submit',async e=>{
   const f=e.currentTarget,err=f.querySelector('.error');
   if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
   if(await filtrada(f.nueva.value)){err.textContent='Esa contraseña ya apareció en robos de datos de otras páginas. Escriba una distinta.';return}
-  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});await llaveNueva(f.nueva.value).catch(()=>{});f.reset();err.textContent='Contraseña cambiada ✓'}
+  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});await llaveNueva(f.nueva.value).catch(()=>{});f.reset();claveDebil='';const fuera=await cerrarOtras();protegerCuenta();err.textContent='Contraseña cambiada ✓'+(fuera?' Se cerraron las demás sesiones.':'')}
   catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });
 

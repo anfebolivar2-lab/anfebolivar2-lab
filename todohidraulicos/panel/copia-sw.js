@@ -1,6 +1,6 @@
 // Guarda las pantallas del panel para que abran sin internet. Con internet siempre se usa la versión publicada.
 // Aquí no se guardan datos de clientes ni ventas: solo las páginas, los programas y las fotos del panel
-const PRE='th-panel-',conCopia=new Set();
+const PRE='th-panel-',conCopia=new Map();
 async function copiar(v){
   const n=PRE+v;
   if(await (await caches.open(n)).match('/listo'))return;
@@ -15,18 +15,22 @@ async function copiar(v){
   await c.put('/listo',new Response(''));
   for(const k of await caches.keys())if(k.startsWith(PRE)&&k!==n)await caches.delete(k);
 }
-async function guardado(ruta){
+async function guardado(ruta,v){
+  if(v){const c=await caches.has(PRE+v)&&await caches.open(PRE+v);return c&&await c.match('/listo')?c.match(ruta):undefined}
   for(const k of await caches.keys())if(k.startsWith(PRE)){const c=await caches.open(k);if(await c.match('/listo'))return c.match(ruta)}
 }
 async function navegar(e){
-  try{const r=await fetch(e.request,{signal:AbortSignal.timeout(6000)});if(r.status<500)return r}catch{/* sin internet */}
+  try{const r=await fetch(e.request,{signal:AbortSignal.timeout(6000)});if(r.status<500){
+    // Si la versión publicada es la misma que ya está guardada, los archivos salen del celular y no se vuelven a pedir
+    if(r.ok&&!r.redirected){const v=(await r.clone().text()).match(/name="version" content="([\d.]+)"/)?.[1];if(v&&await guardado('/panel',v))conCopia.set(e.resultingClientId,v)}
+    return r}}catch{/* sin internet */}
   const c=await guardado('/panel');
-  if(c)conCopia.add(e.resultingClientId);
+  if(c)conCopia.set(e.resultingClientId,'');
   return c||Response.error();
 }
 async function archivo(e,ruta){
   // Si la página salió de la copia, sus archivos también: no se mezclan versiones
-  if(conCopia.has(e.clientId)){const c=await guardado(ruta);if(c)return c}
+  if(conCopia.has(e.clientId)){const c=await guardado(ruta,conCopia.get(e.clientId));if(c)return c}
   try{return await fetch(e.request,{signal:AbortSignal.timeout(20000)})}catch{return await guardado(ruta)||Response.error()}
 }
 addEventListener('install',()=>skipWaiting());

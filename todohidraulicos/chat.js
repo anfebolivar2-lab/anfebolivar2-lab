@@ -44,7 +44,7 @@ const CHAT=(()=>{
     ['empleo','empleo! trabajo! trabajar! vacante! vacantes! hoja vida! curriculum!','Puede enviarnos sus datos en «Quiero trabajar con ustedes».',[ir('Enviar mis datos','/escribanos')]],
     ['empresa','empresa quienes historia! anos experiencia! certificado! certificados! certificacion! iso! nit rut portafolio!','Somos TODOHIDRAULICOS S.A.S., de Neiva, Huila. Trabajamos en mantenimiento de maquinaria pesada y estacionaria desde enero del 2000.',[ir('Conocer la empresa','/empresa'),ir('Ver el portafolio','#portafolio')]],
     ['cursos','curso! cursos! capacitacion! capacitaciones! aprender ensenan','Las próximas capacitaciones están en la página de solicitudes.',[ir('Ver capacitaciones','/solicitudes')]],
-    ['datos','datos! privacidad! robot! ia! inteligencia! chatgpt! real','Soy un programa, no una persona. Uso inteligencia artificial y puedo equivocarme. A la IA le llega su pregunta sin teléfonos ni correos. No escriba claves ni datos de tarjetas.',[],['Hablar con una persona']],
+    ['datos','datos! privacidad! robot! ia! inteligencia! chatgpt! real',()=>`Soy un programa, no una persona.${ia?' Uso inteligencia artificial y puedo equivocarme. A la IA le llega su pregunta sin teléfonos ni correos.':' Respondo con la información de la empresa.'} No escriba claves ni datos de tarjetas.`,[],['Hablar con una persona']],
   ];
   const INICIO=['Mi máquina falla','Cómo va mi orden','Cotizar','Horario','Sedes','Buscar un repuesto','Hablar con una persona'];
   const VACIAS=new Set('de la el los las un una unos unas y o a en que con por para es son se me mi su del al lo le les no si como cual tiene tienen hay puedo quiero necesito ustedes hacen hace esta este muy favor'.split(' '));
@@ -118,7 +118,7 @@ const CHAT=(()=>{
     const limpio=()=>todo.replace(/\n?\s*#{1,2}[^\n]*$/,'').replace(/\*\*/g,'').trim();
     try{
       const r=await fetch('/api/asistente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({charla:[...charla.slice(-6).filter(m=>m.texto!==t||m.de!=='yo'),{de:'yo',texto:t}].map(({de,texto})=>({de,texto:texto.slice(0,300)}))}),signal:c.signal});
-      if(!r.ok||!r.body){if(r.status===503){ia=false;titulo.textContent='Asistente';subtitulo.textContent='Respuestas automáticas, a toda hora'}return false}
+      if(!r.ok||!r.body){if(r.status===503){ia=false;titulo.textContent='Asistente';subtitulo.textContent='Respuestas automáticas'}return false}
       const l=r.body.getReader(),d=new TextDecoder();
       for(;;){const {done,value}=await l.read();if(done)break;clearTimeout(reloj);reloj=setTimeout(()=>c.abort(),9000);todo+=d.decode(value,{stream:true});if(!limpio())continue;
         if(!b){lista.querySelector('.pensando')?.remove();lista.setAttribute('aria-busy','true');b=burbuja('el');b.classList.add('escribiendo')}ponTexto(b,limpio());abajo(b)}
@@ -151,7 +151,9 @@ const CHAT=(()=>{
     // Los botones, la orden y las emergencias no esperan a la IA
     const fijo=INICIO.includes(t)||FALLAS.some(x=>x[0]===t)||/^(emergencia|orden)$/.test(mejor?.[1][0])&&mejor[0]>=2;
     if(!fijo&&await conIA(t))return;
-    if(f[0]&&f[0]>=(mejor?.[0]||0)&&!/^(horario|sedes)$/.test(mejor?.[1][0]))return verFalla(f[1]);
+    // Nombrar la máquina o el sistema no le gana a la falla: «mi volqueta no levanta» pregunta por la falla
+    const rival=temas.find(x=>!/^(maquinas|motores|hidraulico|neumatico|saludo)$/.test(x[1][0]));
+    if(f[0]&&f[0]>=(rival?.[0]||0)&&!/^(horario|sedes)$/.test(mejor?.[1][0]))return verFalla(f[1]);
     // Una sola palabra floja en una pregunta larga no alcanza para responder
     if(!mejor||mejor[0]<2&&q.length>2){
       if(t.trim().length>2){try{tienda??=await bd('tienda');if(q.length&&tienda.some(x=>{const d=plano([x.nombre,x.marca,x.codigo].join(' '));return q.every(w=>w.length>2&&d.includes(w))}))return repuesto(t)}catch{/* sin conexión: sigue con la respuesta de siempre */}}
@@ -198,7 +200,7 @@ const CHAT=(()=>{
     }
     if(mio===turno)normal();
   }
-  function normal(){campo.placeholder='Escriba su pregunta';lista.querySelector('.fila-chat')?.remove();titulo.textContent=ia?'Asistente con IA':'Asistente';subtitulo.textContent=ia?'Responde con inteligencia artificial':'Respuestas automáticas, a toda hora';pistas(INICIO.slice(0,4))}
+  function normal(){campo.placeholder='Escriba su pregunta';lista.querySelector('.fila-chat')?.remove();titulo.textContent=ia?'Asistente con IA':'Asistente';subtitulo.textContent=ia?'Responde con inteligencia artificial':'Respuestas automáticas';pistas(INICIO.slice(0,4))}
   async function termina(){const l=viva?.llave;turno++;viva=null;guardar();if(l)await bd('chat_terminar',{p_llave:l}).catch(()=>{});lista.querySelector('.fila-chat')?.remove();estrellas(l)}
   // ---------- Estrellas al terminar ----------
   function estrellas(llave,cierra){
@@ -231,7 +233,7 @@ const CHAT=(()=>{
     boton=b;let antes={};try{antes=JSON.parse(sessionStorage.getItem('th-chat'))||{}}catch{/* empieza de cero */}
     caja=nodo('section',null,'chat');caja.id='chat';caja.hidden=true;caja.tabIndex=-1;caja.setAttribute('role','dialog');caja.setAttribute('aria-labelledby','chattitulo');
     const logo=nodo('span',null,'chatlogo'),im=document.createElement('img');im.src=RAIZ+'/img/mini.webp';im.alt='';im.width=192;im.height=144;logo.append(im);
-    const t=nodo('h2','Asistente');t.id='chattitulo';titulo=t;const x=boto('×',alCerrar,'chatcerrar');x.setAttribute('aria-label','Cerrar el asistente');subtitulo=nodo('small','Respuestas automáticas, a toda hora');
+    const t=nodo('h2','Asistente');t.id='chattitulo';titulo=t;const x=boto('×',alCerrar,'chatcerrar');x.setAttribute('aria-label','Cerrar el asistente');subtitulo=nodo('small','Respuestas automáticas');
     const cab=nodo('div',null,'chatcab',logo,nodo('div',null,'',t,subtitulo),x);
     lista=nodo('div',null,'charla');lista.setAttribute('role','log');lista.setAttribute('aria-label','Conversación');lista.tabIndex=0;pista=nodo('div',null,'pistas');
     const f=nodo('form',null,'escribe'),l=nodo('label','Escriba su pregunta','oculto');campo=document.createElement('input');campo.id='chatcampo';campo.maxLength=300;campo.autocomplete='off';campo.enterKeyHint='send';campo.placeholder='Escriba su pregunta';l.htmlFor='chatcampo';

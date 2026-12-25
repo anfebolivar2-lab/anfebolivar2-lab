@@ -246,7 +246,8 @@ const traerRobot=()=>bajaRobot??=new Promise((si,no)=>{
   const s=el('script',{src:'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',async:true}),mal=()=>{s.remove();bajaRobot=null;no(new Error('sin_robot'))};
   s.onload=()=>window.turnstile?si(window.turnstile):mal();s.onerror=mal;document.head.append(s);
 });
-const ponerRobot=(t,caja,al,mal)=>t.render(caja,{sitekey:CLAVE_ROBOT,language:'es',theme:$('#entrar').offsetParent||document.documentElement.classList.contains('claro')?'light':'dark',size:'flexible',callback:al,'error-callback':()=>{mal?.();return true},'expired-callback':()=>al('')});
+// La casilla normal mide 300 de ancho; en pantallas angostas va la pequeña
+const ponerRobot=(t,caja,al,mal)=>t.render(caja,{sitekey:CLAVE_ROBOT,language:'es',theme:$('#entrar').offsetParent||document.documentElement.classList.contains('claro')?'light':'dark',size:caja.clientWidth<300?'compact':'flexible',callback:al,'error-callback':()=>{mal?.();return true},'expired-callback':()=>al('')});
 // En la entrada la casilla queda a la vista, lista antes de tocar «Entrar»
 let casilla=null,permisoRobot='',esperaRobot=null;
 function verRobot(){

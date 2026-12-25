@@ -58,8 +58,8 @@ const TH=(()=>{
   // ---------- Ahorro de datos: las fotos que faltan no se bajan hasta tocarlas ----------
   const ahorra=()=>memoria.lee('th-ahorro')==='1';
   function guardarFotos(){for(const i of document.querySelectorAll('main img[loading=lazy]')){if(i.complete&&i.naturalWidth)continue;
-    const src=i.getAttribute('src'),ss=i.getAttribute('srcset');i.removeAttribute('srcset');i.removeAttribute('src');const b=nodo('button','Ver foto'+(i.alt?': '+i.alt:''),'verfoto');b.type='button';if(i.closest('button,a')){i.hidden=true;continue}
-    i.hidden=true;i.before(b);b.addEventListener('click',()=>{if(ss)i.srcset=ss;i.src=src;i.loading='eager';i.hidden=false;b.remove()})}}
+    const src=i.getAttribute('src'),ss=i.getAttribute('srcset'),av=i.parentNode.matches('picture')&&i.previousElementSibling;if(av)av.remove();i.removeAttribute('srcset');i.removeAttribute('src');const b=nodo('button','Ver foto'+(i.alt?': '+i.alt:''),'verfoto');b.type='button';if(i.closest('button,a')){i.hidden=true;continue}
+    i.hidden=true;i.before(b);b.addEventListener('click',()=>{if(av)i.before(av);if(ss)i.srcset=ss;i.src=src;i.loading='eager';i.hidden=false;b.remove()})}}
   // ---------- Barra de ayudas, y a quién escribir según el tema ----------
   function utiles(){
     const u=nodo('div',null,'utiles'),b=(t,hacer)=>{const x=nodo('button',t);x.type='button';x.addEventListener('click',()=>hacer(x));u.append(x);return x};

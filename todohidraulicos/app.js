@@ -357,7 +357,9 @@ const marco=visor.querySelector('figure');
 document.querySelectorAll('.obra').forEach(obra=>obra.addEventListener('click',()=>{
   const pie=obra.querySelector('span').textContent;
   const foto=new Image();
-  foto.src=obra.dataset.grande;
+  // Primero la liviana; si el celular no la entiende, la de siempre
+  foto.onerror=()=>{foto.onerror=null;foto.src=obra.dataset.grande};
+  foto.src=obra.dataset.grande.replace('.webp','.avif');
   foto.alt=pie;
   marco.querySelector('img')?.remove();
   marco.prepend(foto);

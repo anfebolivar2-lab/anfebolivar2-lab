@@ -1,8 +1,14 @@
-// Respuestas con IA para el chat de la página. Usa Vercel AI Gateway con la identidad del proyecto: aquí no hay ninguna clave
+// Respuestas con IA para el chat de la página. Usa Groq si el proyecto tiene GROQ_API_KEY en Vercel; si no, Vercel AI Gateway con la identidad del proyecto
+// La clave vive solo en Vercel: nunca se escribe aquí ni llega al navegador
 // La IA solo recibe la pregunta sin teléfonos ni correos y los datos públicos de la empresa. No tiene acceso a clientes ni a órdenes
 import { createHash } from 'node:crypto';
 
-const PUERTA = 'https://ai-gateway.vercel.sh/v1', MODELO = 'google/gemini-2.5-flash-lite';
+const PUERTA = 'https://ai-gateway.vercel.sh/v1', GROQ = 'https://api.groq.com/openai/v1';
+const claveGroq = () => (process.env.GROQ_API_KEY || '').trim();
+// En orden: si un modelo llegó al tope del día o falla, contesta el siguiente
+const opciones = llave => claveGroq()
+  ? ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'].map(model => [GROQ, claveGroq(), { model, max_completion_tokens: 700, reasoning_effort: 'low' }])
+  : llave ? [[PUERTA, llave, { model: 'google/gemini-2.5-flash-lite', max_tokens: 260 }]] : [];
 const BD = 'https://wpmeaytoaelkgdtlgcfn.supabase.co/rest/v1/rpc/', CLAVE = 'sb_publishable_JrctF5ci2UYOga_jSbCL0w_4CBglUec';
 const CASA = new Set(['https://todohidraulicos.vercel.app']);
 const cabeceras = { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -50,22 +56,23 @@ DATOS
 - La garantía cubre el trabajo hecho y las piezas puestas, por el tiempo escrito en la orden.`;
 
 const credencial = p => p.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
-let hayCredito = { en: 0, si: false };
+let hayCredito = { en: 0, si: false }, descanso = 0;
 
 // La página pregunta primero si la IA está disponible
 export async function GET(pedido) {
-  const llave = credencial(pedido);
+  const llave = credencial(pedido), responde = ia => Response.json({ ia }, { headers: { 'Cache-Control': 'no-store' } });
+  if (claveGroq()) return responde(Date.now() > descanso);
   if (llave && Date.now() - hayCredito.en > 6e5) try {
     const r = await fetch(PUERTA + '/credits', { headers: { Authorization: 'Bearer ' + llave }, signal: AbortSignal.timeout(4000) }), c = r.ok ? await r.json() : null;
     hayCredito = { en: Date.now(), si: !!c && (+c.balance > 0.02 || +(c.token_pass?.remaining ?? 0) > 0.02) };
     if (!hayCredito.si) console.log('IA sin servicio', r.status, c && { balance: c.balance });
   } catch { hayCredito = { en: Date.now() - 5e5, si: false }; }
-  return Response.json({ ia: !!llave && hayCredito.si }, { headers: { 'Cache-Control': 'no-store' } });
+  return responde(!!llave && hayCredito.si);
 }
 
 export async function POST(pedido) {
   if (!CASA.has(pedido.headers.get('origin')) || !/^application\/json/.test(pedido.headers.get('content-type') || '')) return no(403, 'origen');
-  const llave = credencial(pedido); if (!llave) return no(503, 'sin_ia');
+  const puertas = opciones(credencial(pedido)); if (!puertas.length || Date.now() < descanso) return no(503, 'sin_ia');
   let charla;
   try {
     const crudo = await pedido.text(); if (crudo.length > 8000) return no(413, 'largo');
@@ -82,12 +89,16 @@ export async function POST(pedido) {
   const sistema = [REGLAS, `- Ahora en Neiva: ${hoy}.`,
     productos.length && '- Productos de la tienda que se parecen a la pregunta: ' + productos.map(x => `${x.nombre}${x.marca ? ' ' + x.marca : ''} (${x.precio ? '$' + Math.round(x.precio).toLocaleString('es-CO') : 'precio por consultar'}, ${x.hay ? 'disponible' : 'agotado'})`).join('; ') + '.',
     d.preguntas.length && '- Preguntas que la empresa ya respondió:\n' + d.preguntas.slice(0, 25).map(x => `  ${String(x.pregunta).slice(0, 200)} → ${String(x.respuesta).slice(0, 300)}`).join('\n')].filter(Boolean).join('\n');
-  let r;
-  try {
-    r = await fetch(PUERTA + '/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + llave, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
-      body: JSON.stringify({ model: MODELO, stream: true, max_tokens: 260, temperature: 0.3, messages: [{ role: 'system', content: sistema }, ...mensajes] }) });
-  } catch { return no(503, 'sin_ia'); }
-  if (!r.ok || !r.body) { hayCredito = { en: Date.now(), si: false }; console.log('IA respondió', r.status, (await r.text()).slice(0, 300)); return no(503, 'sin_ia'); }
+  let r = null;
+  for (const [puerta, clave, modelo] of puertas) {
+    try {
+      const x = await fetch(puerta + '/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ ...modelo, stream: true, temperature: 0.3, messages: [{ role: 'system', content: sistema }, ...mensajes] }) });
+      if (x.ok && x.body) { r = x; break; }
+      console.log('IA respondió', modelo.model, x.status, (await x.text()).slice(0, 300));
+    } catch (e) { console.log('IA sin respuesta', modelo.model, e.name); }
+  }
+  if (!r) { descanso = Date.now() + 6e4; hayCredito = { en: Date.now(), si: false }; return no(503, 'sin_ia'); }
   let resto = ''; const lee = new TextDecoder(), pasa = new TextEncoder();
   // Del flujo solo sale el texto, a medida que la IA lo escribe
   return new Response(r.body.pipeThrough(new TransformStream({

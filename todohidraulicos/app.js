@@ -299,7 +299,21 @@ consulta.addEventListener('submit',async e=>{
 const busca=document.querySelector('#cambiar-form'),mia=document.querySelector('.mivisita'),mueve=document.querySelector('#mover-form'),dicho=busca.querySelector('.aviso');
 const diaLargo=f=>mayus(fecha(new Date(f),{weekday:'long',day:'numeric',month:'long'}));
 const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
-let citada=null;
+let citada=null,siguiendo=0;
+// El día de la visita se puede ver por dónde viene el técnico, desde que marca «Voy en camino» hasta que llega
+async function seguirTecnico(v){
+  clearTimeout(siguiendo);const p=mia.querySelector('.porcamino'),cita=citada;if(p.cita!==cita){p.cita=cita;p.hidden=true}if(v.estado!=='confirmada'||v.fecha!==clave(hoy))return;
+  try{
+    const s=await bd('seguir_visita',cita);if(cita!==citada)return;const hora=t=>new Date(t).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'numeric',minute:'2-digit'});
+    if(!s||!s.va&&!s.llego){p.textContent='Cuando el técnico salga, aquí verá por dónde viene.';p.hidden=false}
+    else if(s.llego){p.textContent='El técnico ya marcó que llegó.';p.hidden=false;return}
+    else{
+      p.replaceChildren(`El técnico va en camino. Salió a las ${hora(s.salio)}${s.minutos?`, a unos ${s.minutos} minutos`:''}. `);
+      if(s.latitud!=null){const a=document.createElement('a');a.className='subraya';a.href=`https://www.google.com/maps?q=${s.latitud},${s.longitud}`;a.target='_blank';a.rel='noopener noreferrer';a.textContent=`Ver dónde va (${hora(s.en)})`;p.append(a)}p.hidden=false;
+    }
+    const otra=()=>{siguiendo=setTimeout(()=>document.hidden?otra():seguirTecnico(v),120000)};otra();
+  }catch{/* sin conexión: la visita sigue igual */}
+}
 function horasMover(){const f=mueve.elements.dia.value;mueve.elements.hora.replaceChildren(...f?horasDe(new Date(f)).filter(h=>!ocupadas.has(f+h)).map(h=>opt(h,HORAS[h])):[])}
 mueve.elements.dia.addEventListener('change',horasMover);
 async function gestionar(accion,mas,listo){
@@ -313,7 +327,7 @@ async function gestionar(accion,mas,listo){
       mia.querySelector('.equipo').textContent=`${diaLargo(v.fecha)}, ${HORAS[v.hora]}`;
       mia.querySelector('.nota').textContent=`${v.equipo}. ${{solicitada:'Por confirmar: le avisamos por WhatsApp o por teléfono.',confirmada:'Visita confirmada.',cancelada:'Visita cancelada.',terminada:'Visita terminada.'}[v.estado]}${v.abierta||v.estado==='cancelada'||v.estado==='terminada'?'':' Ya no se puede cambiar por aquí. Llámenos al 315 854 0467.'}`;
       mueve.hidden=!v.abierta;mueve.elements.dia.replaceChildren(...dias.filter(r=>!lleno(r.value)).map(r=>opt(r.value,diaLargo(r.value))));horasMover();
-      dicho.textContent=listo;mia.hidden=false;mia.focus();
+      dicho.textContent=listo;mia.hidden=false;mia.focus();seguirTecnico(v);
     }
   }catch(x){
     dicho.textContent=x.message==='demasiadas_consultas'?'Hizo muchas consultas seguidas. Espere una hora o llámenos.':x.message==='visita_cerrada'?'Esta visita ya no se puede cambiar por aquí. Llámenos al 315 854 0467.':FALLOS[x.message]||'No pudimos consultar. Revise internet e intente de nuevo.';
@@ -387,7 +401,7 @@ varada.addEventListener('click',()=>{
 const novedades=document.querySelector('.novedades');
 const verNovedades=async()=>{
   try{
-    const l=await bd('novedades_pagina',{});if(!l.length)return;
+    const l=await bd('novedades_pagina',{});horariosEspeciales(l);verHorario();if(!l.length)return;
     novedades.replaceChildren(...l.slice(0,3).map(n=>{const p=document.createElement('p'),b=document.createElement('b'),s=document.createElement('span');b.textContent=n.titulo;s.textContent=n.texto;p.append(b,' ',s);return p}));
     const c=document.createElement('button');c.type='button';c.textContent='×';c.setAttribute('aria-label','Cerrar avisos');c.addEventListener('click',()=>{novedades.hidden=true;sessionStorage.setItem('th-novedades',JSON.stringify(l))});
     if(sessionStorage.getItem('th-novedades')===JSON.stringify(l))return;

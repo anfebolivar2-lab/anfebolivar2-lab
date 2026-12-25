@@ -67,7 +67,7 @@ function valorDicho(q){
 const GASTO_VOZ=[['combustible',/gasolin|acpm|diesel|tanqu|combustib/],['peajes',/peaje|parque/],['viaticos',/almuerz|comida|desayun|hotel|viatic|cena/],['nomina',/nomina|sueldo|salario/],['arriendo',/arriend/],['servicios',/\bluz\b|agua|internet|energia|telefono/],['herramienta',/herramient|broca|llave/],['repuestos',/repuest|sello|empaque|filtro|aceite|tornill|material/]];
 const cerrarA=()=>{if(A.open)A.close()};
 function ordenHablada(texto){
-  const q=plano(texto).trim();let m;
+  const q=plano(texto).trim(),ya=etapaHablada(texto);let m;if(ya)return ya;
   if(m=q.match(/^(?:por favor )?(recuerdame|recordarme|recordar|recuerda|hazme acordar|haceme acordar|ponme un recordatorio)\b/)){
     const [f,resto]=fechaDicha(texto.trim().slice(m[0].length)),t=mayus(resto.replace(/\s+/g,' ').trim().replace(/^(de|que|para)\s+/i,'').replace(/[\s,.]+$/,'')).slice(0,120);
     if(t.length<2)return ['¿Qué le recuerdo? Escriba, por ejemplo: «Recuérdame llamar a Juan mañana».'];

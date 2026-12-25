@@ -132,7 +132,7 @@ const LIBRO={
   ['hotel','L',null,'Hotel recomendado','Hoteles recomendados','titulo:Hotel*|lugar:Municipio*|telefono:Teléfono|valor:Precio por noche:$|nota:Qué tal es:T',{llama:1}],
   ['telefonoayuda','L',null,'Teléfono de emergencia','Teléfonos de emergencia','titulo:Hospital, bomberos o policía*|lugar:Municipio*|telefono:Teléfono*',{llama:1}]],
 'Página web y sistema':[
-  ['avisoweb','J',null,'Aviso en la página','Avisos y promociones en la página','clase:Qué es:[Aviso,Promoción,Horario especial,Noticia,Feria o evento]|titulo:Título*|texto:Texto corto*:T|fecha:Se muestra desde:f*|hasta:Se quita el:f*',{nota:'Sale arriba en la página web y se quita solo cuando pasa la fecha. No escriba datos de clientes.',x:(d,f)=>f.fecha>HOY()?'Todavía no sale':f.hasta<HOY()?'Ya se quitó de la página':'Está en la página'}],
+  ['avisoweb','J',null,'Aviso en la página','Avisos y promociones en la página','clase:Qué es:[Aviso,Promoción,Horario especial,Noticia,Feria o evento]|titulo:Título*|texto:Texto corto*:T|fecha:Se muestra desde:f*|hasta:Se quita el:f*|dia:Si es horario especial, qué día:f|abre:Ese día abre a las:h|cierra:Ese día cierra a las:h|cerrado:Ese día no se abre:s',{nota:'Sale arriba en la página web y se quita solo cuando pasa la fecha. No escriba datos de clientes.',x:(d,f)=>f.fecha>HOY()?'Todavía no sale':f.hasta<HOY()?'Ya se quitó de la página':'Está en la página'}],
   ['recordatorio','P',null,'Recordatorio','Mis recordatorios','titulo:Qué debe recordar*|hasta:Qué día:f*|entra:Hora:h|nota:Nota:T',{aviso:0,mio:1,fin:'Ya lo hice'}]],
 'La página web':[
   ['personaweb','J',null,'Persona del equipo','Equipo que sale en la página','titulo:Nombre*|cargo:Cargo*',{nota:'Sale en «La empresa». Pida permiso a cada persona antes de publicar su nombre y su foto.',botones:f=>jefe()?[boton(f.datos.foto?'Cambiar foto':'Poner foto',()=>fotoPersona(f))]:[],x:d=>d.foto?'Con foto':'Sin foto'}],
@@ -158,7 +158,7 @@ const ordenesLibro=()=>Object.fromEntries(ordenes.filter(o=>o.estado!=='anulado'
 function campoLibro(q,f){
   const v=COLUMNAS.includes(q.k)?f?.[q.k]:f?.datos[q.k],x={req:q.req,valor:v},lis=l=>({de:Object.fromEntries(l.map(a=>[a,a])),valor:v??l[0]});
   if(q.tipo[0]==='[')return [q.k,q.t,'lista',lis(q.tipo.slice(1,-1).split(','))];
-  return {T:()=>[q.k,q.t,'largo',{...x,max:800}],n:()=>[q.k,q.t,'numero',{...x,paso:.001}],5:()=>[q.k,q.t,'numero',{...x,min:1,max:5}],$:()=>[q.k,q.t,'numero',x],f:()=>[q.k,q.t,'fecha',{...x,valor:v??(q.k==='fecha'&&!f?HOY():undefined)}],h:()=>[q.k,q.t,'hora',x],s:()=>[q.k,q.t,'si',x],
+  return {T:()=>[q.k,q.t,'largo',{...x,max:800}],n:()=>[q.k,q.t,'numero',{...x,paso:.001}],5:()=>[q.k,q.t,'numero',{...x,min:1,max:5}],$:()=>[q.k,q.t,'numero',x],f:()=>[q.k,q.t,'fecha',{...x,valor:v??(q.k==='fecha'&&!f?.id?HOY():undefined)}],h:()=>[q.k,q.t,'hora',x],s:()=>[q.k,q.t,'si',x],
     p:()=>[q.k,q.t,'lista',{de:gente(),valor:v??'',...!q.req&&{vacio:'Sin escoger'}}],o:()=>[q.k,q.t,'lista',{de:ordenesLibro(),valor:v??'',...!q.req&&{vacio:'Ninguna'}}],c:()=>[q.k,q.t,'texto',{...x,lista:'lnombres'}],P:()=>[q.k,q.t,'texto',{...x,lista:'lproductos'}],r:()=>[q.k,q.t,'texto',{...x,lista:'lproveedores'}],
     e:()=>[q.k,q.t,'texto',{...x,max:500,guia:'https://'}],cada:()=>[q.k,q.t,'lista',{de:CADA_LIBRO,valor:v??'0'}],anual:()=>[q.k,q.t,'lista',{de:{12:'Cada año'},valor:'12'}],gasto:()=>[q.k,q.t,'lista',{de:GASTO,valor:v??'arriendo'}],medio:()=>[q.k,q.t,'lista',{de:MEDIOS,valor:v??'transferencia'}]}[q.tipo]?.()||[q.k,q.t,q.k==='telefono'?'tel':'texto',{...x,max:q.k==='titulo'?120:160}];
 }
@@ -179,7 +179,9 @@ function botonesLibro(f){
   }
   if(!abierta&&escribe(f.tipo)&&!(x.aprueba&&f.estado==='cerrada'))l.push(boton('Volver a abrir',()=>intentar(()=>guardarFicha(f,{estado:'activa',datos:{...d,como:null,cuando:null}}),'Quedó abierto otra vez.')));
   if(d.telefono&&/\d{7}/.test(String(d.telefono).replace(/\D/g,''))){if(x.llama)l.push(ir('Llamar','tel:'+String(d.telefono).replace(/[^\d+]/g,'')));if(x.wa&&abierta)l.push(wa(d.telefono,x.wa(f,d)))}
-  if(x.botones)l.push(...x.botones(f));
+  if(x.botones&&(abierta||f.tipo!=='bloquehidraulico')&&(escribe(f.tipo)||x.llama||suyaLibro(f)))l.push(...x.botones(f));
+  if(x.lee&&abierta)l.push(...botonesLeer(f,x));if(x.curso&&abierta)l.push(...botonesCurso(f));
+  if(CON_ADJUNTOS.has(f.tipo)&&f.estado!=='anulada')l.push(...botonesAdjunto(f));
   if(x.mensaje)l.push(ir('Abrir en WhatsApp','https://wa.me/?text='+encodeURIComponent(d.texto)),boton('Copiar',()=>navigator.clipboard.writeText(d.texto).then(()=>tostar('Copiado.'),()=>tostar('No se pudo copiar.'))));
   if(/^https:\/\/[^\s<>"]+$/.test(d.enlace||''))l.push(ir('Abrir archivo',d.enlace));
   return l;
@@ -190,6 +192,7 @@ function verLibro(f){
   let extra='';try{extra=g.x7.x?.(d,f)||''}catch{/* faltan datos para la cuenta */}
   return [m,[f.estado!=='activa'&&[d.como||(f.estado==='anulada'?'Quitado':'Terminado'),d.cuando&&fechaDia(d.cuando),d.respuesta].filter(Boolean).join(' · '),extra,...g.p.filter(q=>q.k!=='titulo'&&q.k!==g.dinero).map(q=>decir(q,f)),g.quien==='M'&&'Lo pidió '+(nombreDe(f.persona_id)||'alguien del equipo'),f.estado==='activa'&&f.hasta&&g.x7.aviso!=null&&cuando(f.hasta)]];
 }
+for(const [a,l] of Object.entries(MASLIBRO))(LIBRO[a]??=[]).push(...l);
 for(const [area,l] of Object.entries(LIBRO))for(const [t0,quien,modulo,uno,otros,texto,x={}] of l){
   const t=t0.toLowerCase(),p=preguntasDe(texto),dinero=p.find(q=>q.tipo==='$')?.k;
   REGLA[t]={area,quien,modulo,p,x7:x,dinero};

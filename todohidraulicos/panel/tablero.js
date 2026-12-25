@@ -130,6 +130,7 @@ function medir(V,R,actos,anio,mes){
 }
 function pintarTablero(){
   if(vista!=='tablero')return;
+  setTimeout(pintarNotasGrafica,0);
   const V=visitas.map(v=>({...v,dia:v.fecha})),R=ordenes.filter(o=>o.estado!=='anulado').map(o=>({...o,dia:enBogota(o.creada_en),sale:o.entregada_en&&enBogota(o.entregada_en)}));
   const anios=[...new Set([HOY().slice(0,4),...V.map(v=>v.dia.slice(0,4)),...R.flatMap(o=>[o.dia,o.sale]).filter(Boolean).map(d=>d.slice(0,4))])].sort();
   if(!anios.includes(tab.anio))tab.anio=HOY().slice(0,4);

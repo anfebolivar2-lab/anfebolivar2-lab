@@ -35,7 +35,9 @@ async function pedir(metodo,ruta,datos){
 }
 let refrescando=null;
 async function api(metodo,ruta,datos){
+  if(practica&&!ruta.startsWith('/auth/'))return responderPractica(metodo,ruta,datos);
   if(viendoComo&&metodo!=='GET'&&!ruta.endsWith('/rpc/mi_nombre'))throw Object.assign(new Error('mirando'),{texto:'Está viendo como otra persona: aquí no se guarda nada.'});
+  if(pideCortaPara(metodo,ruta,datos))await pasarPin();
   const previo=guardarPrevio(metodo,ruta,datos),r=await llamar(metodo,ruta,datos);alGuardar(metodo,ruta,previo);return r;
 }
 async function llamar(metodo,ruta,datos){
@@ -49,11 +51,11 @@ async function llamar(metodo,ruta,datos){
     return pedir(metodo,ruta,datos);
   }
 }
-const AVISOS={sin_saldo:'El cliente no tiene ese saldo a favor.',tiene_retorno:'Esta venta ya tiene una devolución: no se puede anular.',venta_invalida:'Esa venta ya no existe. Actualice la página.',falta_motivo:'Escriba por qué lo devuelve.',falta_telefono:'Escriba el teléfono del cliente.',cuenta_invalida:'Esa cuenta ya no está activa.',vehiculo_invalido:'Ese vehículo ya no está en la lista.',muchas_fotos:'Son máximo 4 fotos por cotización.',otra_orden:'Esa cotización es de otra orden.',en_otra_bodega:'Lo que queda está en otra bodega. Páselo primero a la Principal.',bodega_con_producto:'Esa bodega todavía tiene productos. Páselos primero a otra.',bodega_cerrada:'Esa bodega está cerrada.',bodega_principal:'«Principal» ya existe: es la bodega de siempre.',bodega_repetida:'Ya hay una bodega con ese nombre.',foto_mala:'No se pudo abrir esa foto. Pruebe con otra.',clave_mala:'La contraseña no es correcta.',persona_repetida:'Esa persona ya tiene enlace.',otra_persona:'El control de calidad lo debe hacer otra persona, no quien hizo el trabajo.',no_existe:'Ya no existe. Actualice la página.',falta_respuesta:'Escriba la respuesta antes de cerrarla.',clave_respaldo:'La contraseña no es correcta o el archivo está dañado.',pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se llevó.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',acta_cerrada:'Ya está firmado: no se cambia. Puede quitarlo y hacer otro.',horas:'Revise las horas: la salida va después de la entrada y no puede ser futura.',compra_cerrada:'Esa compra ya se recibió o se anuló.',fechas:'La fecha final no puede ser antes de la inicial.',codigo_malo:'Ese código no es correcto. Escriba el que sale ahora en la aplicación.',cotizacion_cerrada:'Esa cotización ya fue respondida.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
+const AVISOS={falta_aprobar:'Es una compra grande: primero la debe aprobar la administración.',ya_respondio:'Ya respondió este mes.',falta_orden:'Para sacar un producto hay que escoger la orden.',sin_saldo:'El cliente no tiene ese saldo a favor.',tiene_retorno:'Esta venta ya tiene una devolución: no se puede anular.',venta_invalida:'Esa venta ya no existe. Actualice la página.',falta_motivo:'Escriba por qué lo devuelve.',falta_telefono:'Escriba el teléfono del cliente.',cuenta_invalida:'Esa cuenta ya no está activa.',vehiculo_invalido:'Ese vehículo ya no está en la lista.',muchas_fotos:'Son máximo 4 fotos por cotización.',otra_orden:'Esa cotización es de otra orden.',en_otra_bodega:'Lo que queda está en otra bodega. Páselo primero a la Principal.',bodega_con_producto:'Esa bodega todavía tiene productos. Páselos primero a otra.',bodega_cerrada:'Esa bodega está cerrada.',bodega_principal:'«Principal» ya existe: es la bodega de siempre.',bodega_repetida:'Ya hay una bodega con ese nombre.',foto_mala:'No se pudo abrir esa foto. Pruebe con otra.',clave_mala:'La contraseña no es correcta.',persona_repetida:'Esa persona ya tiene enlace.',otra_persona:'El control de calidad lo debe hacer otra persona, no quien hizo el trabajo.',no_existe:'Ya no existe. Actualice la página.',falta_respuesta:'Escriba la respuesta antes de cerrarla.',clave_respaldo:'La contraseña no es correcta o el archivo está dañado.',pago_mayor:'El pago es mayor que lo que falta por pagar.',menor_que_pagos:'El valor no puede ser menor que lo que el cliente ya pagó.',tiene_pagos:'Esta orden tiene pagos. Anule primero los pagos.',orden_anulada:'La orden está anulada.',ya_anulado:'Ya estaba anulado.',ya_termino:'Ese recorrido ya terminó.',pedido_cerrado:'Ese pedido ya está cerrado.',de_pedido:'Esta venta es de un pedido. Anule el pedido.',sin_existencia:'No hay esa cantidad en el inventario.',devuelve_mas:'No puede devolver más de lo que se llevó.',producto_retirado:'Ese producto está retirado del inventario.',usted_mismo:'No puede quitarse a usted mismo el acceso de administrador.',acta_cerrada:'Ya está firmado: no se cambia. Puede quitarlo y hacer otro.',horas:'Revise las horas: la salida va después de la entrada y no puede ser futura.',compra_cerrada:'Esa compra ya se recibió o se anuló.',fechas:'La fecha final no puede ser antes de la inicial.',codigo_malo:'Ese código no es correcto. Escriba el que sale ahora en la aplicación.',cotizacion_cerrada:'Esa cotización ya fue respondida.',sin_permiso:'Su perfil no permite hacer ese cambio.'};
 const mensaje=e=>e.texto||AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  viendoComo=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
+  borrarTarjeta();viendoComo=practica=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
   guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol=cargo='';permisos=null;abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
@@ -68,7 +70,7 @@ async function abrir(){
   cargo=yoPuedo?.cargo||'';sedeCuenta=yoPuedo?.sede||'neiva';rol=yoPuedo?.nivel||'';permisos=yoPuedo?.permisos||null;
   const ahora=JSON.stringify({cargo,nivel:rol,permisos});if(adelanto&&ahora!==guardado){await adelanto;adelanto=null}if(rol)localStorage.setItem('th-acceso',ahora);
   if(!rol&&await faltaCodigo())return;
-  if(!rol){cerrarSesion('Este correo no tiene permiso para entrar al panel.');return}
+  if(!rol){const h=await api('POST','/rest/v1/rpc/mi_horario',{}).catch(()=>null);cerrarSesion(h?textoHorario(h):'Este correo no tiene permiso para entrar al panel.');return}
   const puede=menuDe();document.body.dataset.sin=Object.keys(PERMITE).filter(m=>!tiene(m)).join(' ');
   $('#rol').textContent=CARGOS[cargo];document.body.dataset.rol=rol;
   armarMenu();
@@ -136,9 +138,9 @@ O.addEventListener('submit',async e=>{
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico','mipagina'])$('#'+s).hidden=s!==v;
+  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico','mipagina','ayudas'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();pintarMiPagina();if(v==='buzon'){pintarCharlas();traerCharlas()}
+  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();pintarMiPagina();verAyudas1();if(v==='buzon'){pintarCharlas();traerCharlas()}
   // El menú deja abierto solo el grupo donde se está
   MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }
@@ -347,7 +349,7 @@ function fichaOrden(id,texto=''){
   $('#onombre').textContent=o.nombre;$('#onumero').textContent=`Orden ${ot(o)} · ${o.equipo}`;
   T.querySelector('.accesos').replaceChildren(ir('Llamar','tel:+'+celular(o.telefono)),ir('Escribir por WhatsApp',avisarOrden(o)));
   const a=[],i=PASOS.indexOf(o.estado);
-  const pasar=(e,t,c)=>boton(t,()=>ponerOrden({estado:e},'Estado cambiado. Avísele al cliente por WhatsApp.'),c);
+  const pasar=(e,t,c)=>boton(t,async()=>{if(['listo','entregado'].includes(e)&&!desconectado&&!practica&&!await avisarSinFotos(o)&&!confirm('Esta orden no tiene fotos nuevas de cómo quedó el equipo. ¿Seguir sin fotos?'))return;ponerOrden({estado:e},'Estado cambiado. Avísele al cliente por WhatsApp.')},c);
   if(o.estado==='anulado')a.push(pasar('recibido','Volver a abrir'));
   else{
     const tec=rol==='tecnico';
@@ -401,7 +403,7 @@ C.querySelector('form').addEventListener('submit',async e=>{
 });
 
 // Se actualiza sola cada minuto mientras se está viendo
-setInterval(()=>{if(sesion&&!desconectado&&!viendoComo&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
+setInterval(()=>{if(sesion&&!desconectado&&!viendoComo&&!practica&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
 // Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
 addEventListener('DOMContentLoaded',()=>{
   const vuelta=new URLSearchParams(location.hash.slice(1));

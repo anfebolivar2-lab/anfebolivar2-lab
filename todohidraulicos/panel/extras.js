@@ -20,7 +20,7 @@ async function leerPlaca(archivo){
   for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=(p[i]-min)/Math.max(1,max-min)*255;
   x.putImageData(d,0,0);
   const w=await (lectorPlaca??=prepararLector().catch(e=>{lectorPlaca=null;throw e})),{data}=await w.recognize(c);
-  return {partes:partesPlaca(data.text),l:[...new Set((data.text.toUpperCase().match(/[A-Z0-9][A-Z0-9\-/.]{2,}/g)||[]).map(t=>t.replace(/[-/.]+$/,'')).filter(t=>/\d/.test(t)&&t.length>2))].slice(0,12)};
+  return {crudo:data.text,partes:partesPlaca(data.text),l:[...new Set((data.text.toUpperCase().match(/[A-Z0-9][A-Z0-9\-/.]{2,}/g)||[]).map(t=>t.replace(/[-/.]+$/,'')).filter(t=>/\d/.test(t)&&t.length>2))].slice(0,12)};
 }
 $('#leerplaca').addEventListener('click',()=>$('#fotoplaca').click());
 $('#fotoplaca').addEventListener('change',async e=>{

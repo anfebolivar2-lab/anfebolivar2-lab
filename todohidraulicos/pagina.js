@@ -91,7 +91,7 @@ const TH=(()=>{
   }
   // ---------- Novedades: se abre una sola vez por cada aviso nuevo ----------
   async function novedades(){
-    if(sessionStorage.getItem('th-nov'))return;const l=await bd('novedades_pagina');sessionStorage.setItem('th-nov','1');if(!l.length)return;
+    if(sessionStorage.getItem('th-nov'))return;const l=await bd('novedades_pagina');sessionStorage.setItem('th-nov','1');horariosEspeciales(l);if(!l.length)return;
     const n=l.find(x=>x.clase==='Feria o evento')||l[0],k=n.titulo+n.hasta;if(memoria.lee('th-vista')===k||document.querySelector('dialog[open]'))return;
     const v=nodo('aside',null,'novedad'+(n.clase==='Feria o evento'?' feria':''),nodo('small',n.clase==='Feria o evento'?'Lo esperamos':n.clase),nodo('b',n.titulo),nodo('p',n.texto)),c=nodo('button','Cerrar');c.type='button';v.setAttribute('aria-label','Novedad');
     c.addEventListener('click',()=>{memoria.pon('th-vista',k);v.remove()});v.append(nodo('div',null,'',wa('Preguntar',`Hola, TODOHIDRAULICOS. Vi esto en la página: ${n.titulo}.`,''),c));document.body.append(v);
@@ -105,6 +105,13 @@ const TH=(()=>{
     // En el computador sigue abierto al pasar de una página a otra
     try{if(innerWidth>=900&&JSON.parse(sessionStorage.getItem('th-chat'))?.abierto)abre(false)}catch{/* no había charla */}
   }
+  // ---------- Cuántas veces se abre cada pantalla. No se guarda quién entra; un anuncio se reconoce por ?c=código ----------
+  function contar(){
+    if(navigator.webdriver)return;const una=r=>{const k='th-c'+r;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');bd('contar_visita',{p_ruta:r}).catch(()=>{})};
+    una(location.pathname.replace(/^\/todohidraulicos/,'').replace(/(index)?(\.html)?\/?$/,'').toLowerCase()||'/');
+    const c=(new URLSearchParams(location.search).get('c')||'').toLowerCase();if(/^[a-z0-9]{2,20}$/.test(c))una('/c-'+c);
+  }
+  if(document.readyState==='complete')setTimeout(contar,800);else addEventListener('load',()=>setTimeout(contar,800));
   if(ahorra())guardarFotos();puesto();utiles();extrana();asistente();
   if(!$('.novedades'))setTimeout(()=>novedades().catch(()=>{}),2500);
   return {$,RAIZ,nodo,enlace,wa,plano,memoria,bd,contenido,dia,plata,foto,comparar,ahorra};

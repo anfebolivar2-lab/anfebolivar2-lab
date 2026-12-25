@@ -52,7 +52,7 @@ function juntarContactos(){
   return [...m.values()];
 }
 async function guardarCopia(){
-  if(!boveda||!miId||!hayDatos||desconectado)return;
+  if(!boveda||!miId||!hayDatos||desconectado||practica)return;
   // La existencia va sin las ventas que faltan por subir: esas se descuentan al abrir
   const act=productos.filter(p=>p.activo).map(p=>({...p,existencia:p.existencia+pendienteDe(p.id)}));
   await ponerEn('datos',{de:boveda.de,...await sellarJson(boveda.llave,{en:Date.now(),cargo,rol,permisos,miId,miNombre,miCorreo,productos:act,precios,descuentos,contactos:menuDe().includes('recepcion')?contactos.slice(0,3000):[]})});
@@ -127,6 +127,7 @@ async function leerCola(){
 }
 const cambiarCola=async(id,d)=>{const x=await leerDe('cola',id);if(x)await ponerEn('cola',{...x,...d})};
 async function encolar(clase,filas,archivos=[]){
+  if(practica)throw noVale('En el modo de práctica no se guarda nada.');
   if(!boveda){const x=llaveCruda();if(x)await fijarLlave(x.de,x.cruda);else throw new Error('sin_llave')}
   const id=clase==='orden'?filas[0].id:filas[0].grupo,en=Date.now(),sellos=[];
   for(const f of archivos){const b=f.video||f.foto;sellos.push({nombre:crypto.randomUUID(),lado:f.lado||0,tipo:b.type,...await sellar(boveda.llave,await b.arrayBuffer())})}
@@ -163,7 +164,7 @@ async function subirUno(x){
   await quitarDe('cola',x.id);return nueva;
 }
 async function subirCola(todos=false){
-  if(subiendo||desconectado||!sesion||!boveda||!porSubir.length)return;
+  if(practica||subiendo||desconectado||!sesion||!boveda||!porSubir.length)return;
   subiendo=true;pintarSinRed();const hechas=[];let n=0;
   const recorrer=async()=>{
     await leerCola();
@@ -245,7 +246,7 @@ FVR.addEventListener('submit',async e=>{
     const r=await registrarVenta(l.map(i=>({p:i.p,c:i.c,v:Math.round(i.c*i.v)})),FVR.medio.value,FVR.cliente.value.trim()||null,mas);
     if(mas.telefono)await traerSaldos();
     FVR.reset();a.textContent='';pintar();tostar(r.subida?'Venta guardada.':'Venta guardada en este celular. Se sube sola cuando vuelva el internet.');
-  }catch(x){a.textContent=x.message==='sin_llave'?SIN_LLAVE:mensaje(x)}
+  }catch(x){a.textContent=x.message==='sin_llave'?SIN_LLAVE:mensaje(x);if(x.message==='sin_existencia'&&conInv()&&!desconectado)ofrecerConteo(l)}
   b.disabled=false;
 });
 const SIN_LLAVE='No hay internet. Para guardar sin internet, salga y entre una vez con internet en este celular.';

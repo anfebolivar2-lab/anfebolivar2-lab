@@ -21,9 +21,13 @@ const mayus=t=>t[0].toUpperCase()+t.slice(1);
 const hoy=new Date(clave(new Date(Date.now()-5*36e5)));
 const horasDe=f=>Object.keys(HORAS).slice(0,f.getUTCDay()===6?2:4);
 // Horario de la oficina: lunes a viernes de 8 a 6 y sábados de 8 a 1. Domingos y festivos no abre
+// Un día puede tener horario especial: lo pone la empresa en el panel, en «Avisos y promociones en la página»
+let HORARIOS=[];try{const l=JSON.parse(sessionStorage.getItem('th-horarios')||'[]');if(Array.isArray(l))HORARIOS=l}catch{/* sin horarios especiales */}
+const horariosEspeciales=l=>{HORARIOS=l.filter(x=>x.dia&&(x.cerrado===true||x.abre&&x.cierra)).map(({dia,abre,cierra,cerrado})=>({dia,abre,cierra,cerrado}));try{sessionStorage.setItem('th-horarios',JSON.stringify(HORARIOS))}catch{/* no deja guardar */}};
 function horario(ahora=Date.now()){
-  const t=new Date(ahora-5*36e5),h=t.getUTCHours()+t.getUTCMinutes()/60,cierra=f=>{const d=f.getUTCDay();return !d||festivos(f.getUTCFullYear()).has(clave(f))?0:d===6?13:18};
-  const c=cierra(t);if(c&&h>=8&&h<c)return {abierto:true,texto:`Abierto ahora. Cierra a la${c===13?' 1':'s 6'} p. m.`};
-  let n=0,f=t;if(!(c&&h<8))do{n++;f=new Date(+t+n*DIA)}while(!cierra(f));
-  return {abierto:false,texto:`Cerrado ahora. Abre ${n===0?'hoy':n===1?'mañana':'el '+fecha(f,{weekday:'long'})} a las 8 a. m.`};
+  const aHora=x=>{const [a,b]=String(x).split(':');return +a+(+b||0)/60},dice=x=>{const a=Math.floor(x),m=Math.round((x-a)*60),d=a%12||12;return `${d===1?'la':'las'} ${d}${m?':'+String(m).padStart(2,'0'):''} ${a<12?'a. m.':'p. m.'}`};
+  const t=new Date(ahora-5*36e5),h=t.getUTCHours()+t.getUTCMinutes()/60,de=f=>{const d=f.getUTCDay(),e=HORARIOS.find(x=>x.dia===clave(f));return e?e.cerrado===true?null:[aHora(e.abre),aHora(e.cierra)]:!d||festivos(f.getUTCFullYear()).has(clave(f))?null:[8,d===6?13:18]};
+  const c=de(t);if(c&&h>=c[0]&&h<c[1])return {abierto:true,texto:`Abierto ahora. Cierra a ${dice(c[1])}`};
+  let n=0,f=t;if(!(c&&h<c[0]))do{n++;f=new Date(+t+n*DIA)}while(!de(f)&&n<60);
+  return {abierto:false,texto:`Cerrado ahora. Abre ${n===0?'hoy':n===1?'mañana':'el '+fecha(f,{weekday:'long'})} a ${dice((de(f)||[8])[0])}`};
 }

@@ -33,11 +33,20 @@ async function archivo(e,ruta){
   if(conCopia.has(e.clientId)){const c=await guardado(ruta,conCopia.get(e.clientId));if(c)return c}
   try{return await fetch(e.request,{signal:AbortSignal.timeout(20000)})}catch{return await guardado(ruta)||Response.error()}
 }
+// Fotos que llegan con «Compartir»: esperan aquí hasta que la persona escoja dónde guardarlas
+async function compartido(e){
+  try{
+    const l=(await e.request.formData()).getAll('fotos').filter(f=>f instanceof File&&/^image\/[\w.+-]+$/.test(f.type)&&f.size<=3e7).slice(0,10);await caches.delete('th-compartido');const c=await caches.open('th-compartido');
+    for(const [i,f] of l.entries())await c.put('/compartido/'+i,new Response(f,{headers:{'Content-Type':f.type}}));
+  }catch{/* el panel avisa que no llegó nada */}
+  return Response.redirect('/panel?ir=compartido',303);
+}
 addEventListener('install',()=>skipWaiting());
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('message',e=>{if(/^[\d.]+$/.test(e.data?.copiar))e.waitUntil(copiar(e.data.copiar).catch(()=>{}))});
 addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
+  if(e.request.method==='POST'&&e.request.mode==='navigate'&&u.origin===location.origin&&u.pathname==='/panel'){e.respondWith(compartido(e));return}
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
   if(e.request.mode==='navigate'){if(/^\/panel\/?$/.test(u.pathname))e.respondWith(navegar(e));return}
   if(u.pathname.startsWith('/todohidraulicos/')&&!/\/ocr\/|\/docs\/|version\.json$|\.apk$/.test(u.pathname))e.respondWith(archivo(e,u.pathname));

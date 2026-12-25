@@ -23,8 +23,8 @@ const FICHA={
   preventivo:{uno:'Mantenimiento',otros:'Mantenimientos programados',nueva:'Programar mantenimiento',campos:(f,o)=>[['titulo','Máquina','texto',{req:true,valor:f?.titulo||o&&[o.equipo,o.marca,o.modelo,o.serie].filter(Boolean).join(' ').slice(0,120)}],['cliente','Cliente','texto',{req:true,lista:'lnombres',valor:f?.datos.cliente||o?.nombre}],['telefono','Teléfono','tel',{req:true,valor:f?.datos.telefono||o?.telefono}],['fecha','Próximo mantenimiento','fecha',{req:true,valor:f?.fecha||masMeses(HOY(),3)}],['cada','Se repite','lista',{de:CADA,valor:f?.datos.cada||'3'}],['horometro','También al llegar a estas horas','numero',{max:9999999,valor:f?.datos.horometro}],['nota','Qué se le hace','largo',{max:400,valor:f?.datos.nota}]],
     ver:f=>[fechaDia(f.fecha),[f.datos.cliente+' · '+f.datos.telefono,`${cuando(f.fecha)} · ${CADA[f.datos.cada]}${f.datos.horometro?` · o a las ${numero(f.datos.horometro)} horas`:''}`,f.datos.nota,f.datos.ultimo&&'Último: '+fechaDia(f.datos.ultimo)]],
     mas:f=>[boton('Ya se hizo',()=>intentar(()=>guardarFicha(f,{fecha:masMeses(HOY(),+f.datos.cada),datos:{...f.datos,ultimo:HOY()}}),'Guardado. Quedó programado el siguiente.'),'fuerte'),wa(f.datos.telefono,`Hola, ${f.datos.cliente}. Le escribimos de TODOHIDRAULICOS. El ${fechaDia(f.fecha)} le toca mantenimiento a su máquina: ${f.titulo}. ¿Le agendamos la visita? ${location.origin}/#visita`)]},
-  contrato:{uno:'Contrato',otros:'Contratos de mantenimiento',nueva:'Nuevo contrato',campos:f=>[['titulo','Cliente','texto',{req:true,lista:'lnombres',valor:f?.titulo}],['telefono','Teléfono','tel',{req:true,valor:f?.datos.telefono}],['fecha','Empieza','fecha',{req:true,valor:f?.fecha||HOY()}],['hasta','Vence','fecha',{req:true,valor:f?.hasta||masMeses(HOY(),12)}],['valor','Valor al mes','numero',{valor:f?.datos.valor}],['cubre','Qué incluye','largo',{max:800,valor:f?.datos.cubre}]],
-    ver:f=>[f.datos.valor?pesos(f.datos.valor)+' al mes':'',[`Del ${fechaDia(f.fecha)} al ${fechaDia(f.hasta)}. ${cuando(f.hasta)}`,f.datos.cubre]],mas:f=>[wa(f.datos.telefono,`Hola, ${f.titulo}. Le escribimos de TODOHIDRAULICOS. Su contrato de mantenimiento vence el ${fechaDia(f.hasta)}. ¿Lo renovamos?`)]},
+  contrato:{uno:'Contrato',otros:'Contratos de mantenimiento',nueva:'Nuevo contrato',campos:f=>[['titulo','Cliente','texto',{req:true,lista:'lnombres',valor:f?.titulo}],['telefono','Teléfono','tel',{req:true,valor:f?.datos.telefono}],['fecha','Empieza','fecha',{req:true,valor:f?.fecha||HOY()}],['hasta','Vence','fecha',{req:true,valor:f?.hasta||masMeses(HOY(),12)}],['valor','Valor al mes','numero',{valor:f?.datos.valor}],['visitas','Visitas incluidas al mes','numero',{min:0,max:60,valor:f?.datos.visitas}],['cubre','Qué incluye','largo',{max:800,valor:f?.datos.cubre}]],
+    ver:f=>[f.datos.valor?pesos(f.datos.valor)+' al mes':'',[`Del ${fechaDia(f.fecha)} al ${fechaDia(f.hasta)}. ${cuando(f.hasta)}`,f.datos.visitas&&`Este mes van ${visitasContrato(f)} de ${f.datos.visitas} visitas`,f.datos.cobrado&&'Cobro enviado: '+mesContrato(f.datos.cobrado),f.datos.cubre]],mas:f=>[...f.datos.valor&&f.estado==='activa'&&f.datos.cobrado!==HOY().slice(0,7)?[boton('Cobrar este mes',()=>cobrarContrato(f))]:[],wa(f.datos.telefono,`Hola, ${f.titulo}. Le escribimos de TODOHIDRAULICOS. Su contrato de mantenimiento vence el ${fechaDia(f.hasta)}. ¿Lo renovamos?`)]},
   turno:{uno:'Turno',otros:'Turnos y permisos',nueva:'Nuevo turno o permiso',campos:f=>[['persona_id','Empleado','lista',{de:gente(),req:true,valor:f?.persona_id}],['clase','Qué es','lista',{de:TURNO,valor:f?.datos.clase}],['fecha','Desde','fecha',{req:true,valor:f?.fecha||HOY()}],['hasta','Hasta','fecha',{valor:f?.hasta}],['entra','Hora de entrada','hora',{valor:f?.datos.entra}],['sale','Hora de salida','hora',{valor:f?.datos.sale}],['nota','Nota','texto',{max:200,valor:f?.datos.nota}]],titulo:d=>TURNO[d.clase],
     ver:f=>[TURNO[f.datos.clase],[nombreDe(f.persona_id),fechaDia(f.fecha)+(f.hasta?' al '+fechaDia(f.hasta):''),f.datos.entra&&`${f.datos.entra} a ${f.datos.sale||'…'}`,f.datos.nota]],oculta:f=>(f.hasta||f.fecha)<suma(HOY(),-7)},
   curso:{uno:'Curso',otros:'Cursos y certificados',nueva:'Nuevo curso o certificado',campos:f=>[['persona_id','Empleado','lista',{de:gente(),req:true,valor:f?.persona_id}],['titulo','Curso o certificado','texto',{req:true,guia:'Trabajo en alturas',valor:f?.titulo}],['fecha','Lo hizo el','fecha',{valor:f?.fecha}],['hasta','Vence','fecha',{req:true,valor:f?.hasta}]],
@@ -37,6 +37,12 @@ const FICHA={
     ver:f=>{const x=f.datos.contado-(f.datos.base+f.datos.entro-f.datos.salio);return [x===0?'Cuadró':(x>0?'Sobran ':'Faltan ')+pesos(Math.abs(x)),[`Empezó con ${pesos(f.datos.base)}, entró ${pesos(f.datos.entro)}, salió ${pesos(f.datos.salio)}, se contó ${pesos(f.datos.contado)}`,nombreDe(f.creado_por),f.datos.nota]]}}
 };
 const COLUMNAS=['titulo','persona_id','fecha','hasta'];
+// Contratos de mantenimiento: visitas hechas en el mes y cobro mensual
+const mesContrato=m=>fecha(new Date(m+'-01'),{month:'long',year:'numeric'}),visitasContrato=f=>visitas.filter(v=>v.estado==='terminada'&&v.fecha.slice(0,7)===HOY().slice(0,7)&&celular(v.telefono)===celular(f.datos.telefono)).length;
+function cobrarContrato(f){
+  const m=mesContrato(HOY().slice(0,7)),a=wa(f.datos.telefono,`Hola, ${f.titulo}. Le escribimos de TODOHIDRAULICOS. Le enviamos el cobro de su contrato de mantenimiento de ${m}: ${pesos(f.datos.valor)}. Puede pagar en la oficina o preguntar por los medios de pago. Gracias.`);
+  detalle('Cobro del contrato',[['Cliente',f.titulo],['Mes',mayus(m)],['Valor',pesos(f.datos.valor)]],[a,boton('Marcar como cobrado',()=>intentar(()=>guardarFicha(f,{datos:{...f.datos,cobrado:HOY().slice(0,7)}}),'Anotado.').then(()=>X.close()),'fuerte')]);
+}
 async function guardarFicha(f,d){const n=f?await cambiarFila('fichas',f.id,d):(await api('POST','/rest/v1/fichas',d))[0];fichas=f?fichas.map(x=>x.id===n.id?n:x):[n,...fichas];return n}
 function pedirFicha(tipo,f=null,extra){
   const c=FICHA[tipo];
@@ -71,9 +77,10 @@ function avanceMeta(f){
   return [['dinero','Dinero recibido',pesos],['equipos','Equipos entregados',String],['visitas','Visitas terminadas',String]].filter(([k])=>f.datos[k]).map(([k,t,ver])=>el('div',{},el('small',{textContent:`${t}: ${ver(v[k])} de ${ver(f.datos[k])}. ${v[k]>=f.datos[k]?'Meta cumplida':'Falta '+ver(f.datos[k]-v[k])}`}),barraDe(v[k]/f.datos[k])));
 }
 async function pdfCompra(f){
-  const {H,fin}=await documento('Orden de compra',fechaDia(enBogota(f.creado_en)),[['Proveedor',f.titulo],['Teléfono',deTipo('proveedor').find(p=>plano(p.titulo)===plano(f.titulo))?.datos.telefono],['Fecha esperada',fechaDia(f.fecha)]]),l=f.datos.items.map(i=>[producto(i.p),i.c,i.v]).filter(x=>x[0]);
+  const {P,H,fin}=await documento('Orden de compra',fechaDia(enBogota(f.creado_en)),[['Proveedor',f.titulo],['Teléfono',deTipo('proveedor').find(p=>plano(p.titulo)===plano(f.titulo))?.datos.telefono],['Fecha esperada',fechaDia(f.fecha)]]),l=f.datos.items.map(i=>[producto(i.p),i.c,i.v]).filter(x=>x[0]);
   H.titulo('Productos');H.tabla([{t:'Producto',w:265},{t:'Cantidad',w:80,a:'d'},{t:'Costo unitario',w:85,a:'d'},{t:'Total',w:85,a:'d',n:true}],[...l.map(([p,c,v])=>[rotulo(p),cuanto(c,p),pesos(v),pesos(Math.round(c*v))]),{total:['Total','','',pesos(total(l,([,c,v])=>Math.round(c*v)))]}]);
   if(f.datos.nota){H.titulo('Nota');H.parrafo(f.datos.nota)}
+  if(f.datos.aprobada||jefe())firmas(P,H,['Autoriza por TODOHIDRAULICOS'],[miFirma()]);
   return fin(`TODOHIDRAULICOS-compra-${enBogota(f.creado_en)}`);
 }
 
@@ -100,12 +107,13 @@ function porVencer(){
   const l=[],h=HOY(),pon=(f,t,d,...b)=>l.push({f,t,d,b}),mana=suma(h,1);
   for(const v of visitas.filter(v=>v.estado==='confirmada'&&proximoDia(h).includes(v.fecha)))pon(v.fecha,`Visita ${v.fecha===mana?'mañana':'el lunes'}: ${v.nombre}`,`${HORAS[v.hora]} · ${v.equipo}`,wa(v.telefono,`Hola, ${v.nombre}. Le recordamos su visita técnica de TODOHIDRAULICOS ${v.fecha===mana?'mañana':'el lunes'} a las ${HORAS[v.hora]}. Si necesita cambiarla: ${location.origin}/#cambiar`));
   for(const f of deTipo('preventivo'))if(f.fecha<=suma(h,15))pon(f.fecha,'Mantenimiento: '+f.titulo,f.datos.cliente,...FICHA.preventivo.mas(f));
+  if(oficina())for(const f of deTipo('contrato'))if(f.datos.valor&&f.fecha<=h&&f.hasta>=h&&f.datos.cobrado!==h.slice(0,7)&&+h.slice(8)>=5)pon(h,'Cobrar contrato: '+f.titulo,`${pesos(f.datos.valor)} de ${mesContrato(h.slice(0,7))}`,boton('Cobrar',()=>cobrarContrato(f)));
   for(const f of deTipo('contrato'))if(f.hasta<=suma(h,30))pon(f.hasta,'Contrato: '+f.titulo,'Vence el '+fechaDia(f.hasta),...FICHA.contrato.mas(f));
   for(const f of deTipo('curso'))if(f.hasta<=suma(h,30))pon(f.hasta,`${f.titulo}: ${nombreDe(f.persona_id)}`,'Certificado, vence el '+fechaDia(f.hasta));
   for(const f of deTipo('herramienta'))if(f.datos.tiene&&f.hasta&&f.hasta<h)pon(f.hasta,'Herramienta sin devolver: '+f.titulo,'La tiene '+f.datos.tiene);
   for(const a of actas)if(a.tipo==='externo'&&!a.anulado_en&&!a.datos.volvio&&a.datos.regresa&&a.datos.regresa<=h){const o=ordenes.find(x=>x.id===a.orden_id);if(o)pon(a.datos.regresa,`${ot(o)} en otro taller: ${a.datos.taller}`,a.datos.trabajo,boton('Abrir',()=>fichaOrden(o.id)))}
   for(const c of cotizas)if(c.estado==='enviada'){const o=ordenes.find(x=>x.id===c.orden_id),f=suma(enBogota(c.creada_en),c.dias);if(o&&enTaller(o)&&f>=h&&f<=suma(h,3))pon(f,`${cz(c)} sin respuesta: ${o.nombre}`,`${pesos(c.total)} · vence el ${fechaDia(f)}`,boton('Enviar enlace',()=>enviarCotiza(c,o)))}
-  otrosPorVencer(pon,h);librosPorVencer(pon,h);
+  otrosPorVencer(pon,h);librosPorVencer(pon,h);masPorVencer(pon,h);
   return l.sort((a,b)=>a.f<b.f?-1:1);
 }
 function pintarPendientes(){

@@ -82,5 +82,22 @@
     }
    ]
   }
- ]
+ ],
+ "share_target": {
+  "action": "/panel?compartir=1",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "title": "titulo",
+   "text": "texto",
+   "files": [
+    {
+     "name": "fotos",
+     "accept": [
+      "image/*"
+     ]
+    }
+   ]
+  }
+ }
 }

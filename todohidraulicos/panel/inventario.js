@@ -7,7 +7,7 @@ const cuanto=(n,p)=>`${numero(n)} ${UNIDADES[p.unidad][n===1?0:1]}`;
 const rotulo=p=>[p.nombre,p.marca,p.codigo].filter(Boolean).join(' · ');
 const producto=id=>productos.find(p=>p.id===id);
 const preciosDe=id=>precios.find(x=>x.producto_id===id)||{};
-const porPedir=p=>p.activo&&(p.existencia===0||p.existencia<=p.minimo);
+const porPedir=p=>p.activo&&(p.existencia===0||p.existencia<=minimoDe(p));
 const pedido=()=>productos.filter(porPedir).sort((a,b)=>a.existencia-b.existencia);
 const ventas=()=>movimientos.filter(m=>m.tipo==='venta'&&!m.anulado_en);
 const detalleVenta=m=>{const p=producto(m.producto_id);return p?`${p.nombre}, ${cuanto(m.cantidad,p)}`:''};
@@ -66,7 +66,7 @@ function fichaProducto(id=null){
   $('#enlatienda').hidden=!p?.activo;$('#enlatienda').textContent=p?.publicado?'Quitar de la tienda de la página':'Mostrar en la tienda de la página';$('#retirar').hidden=!p;$('#retirar').textContent=p?.activo?'Retirar del inventario':'Volver a activar';
   G.querySelectorAll('details').forEach(d=>{d.open=false});$('#ddatos').open=!p;
   if(p)$('#prhistoria').replaceChildren(...movimientos.filter(m=>m.producto_id===id).slice(0,30).map(m=>filaMovimiento(m)));
-  pintarBodegas(p);pintarFoto(p);
+  pintarBodegas(p);pintarFoto(p);masDeProducto(p);$('#dayudaproducto').hidden=!p;
   if(!G.open)G.showModal();
 }
 const falloG=e=>({'23505':'Ya hay un producto con ese nombre o ese código.','23514':'Revise los datos del producto.'}[e.codigo]||mensaje(e));

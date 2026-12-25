@@ -169,7 +169,7 @@ addEventListener('keydown',e=>{
 });
 // Accesos directos del icono: /panel?ir=recepcion
 let destinoIcono=new URLSearchParams(location.search).get('ir');
-function abrirDestino(){if(!destinoIcono||!rol)return;const v=destinoIcono;destinoIcono=null;history.replaceState(null,'',location.pathname+location.hash);if(menuDe().includes(v)&&!['asistente','hacerinforme'].includes(v)){vista=v;ver(v)}}
+function abrirDestino(){if(!destinoIcono||!rol)return;const v=destinoIcono;destinoIcono=null;history.replaceState(null,'',location.pathname+location.hash);if(v==='compartido'){abrirCompartido();return}if(menuDe().includes(v)&&!['asistente','hacerinforme'].includes(v)){vista=v;ver(v)}}
 
 // ---------- Favoritos y su propio inicio ----------
 const nombreVista=v=>document.querySelector(`nav details [data-vista="${v}"]`)?.textContent.trim(),vistasMias=()=>menuDe().filter(v=>nombreVista(v));
@@ -278,7 +278,7 @@ function pintarComodo(){
     o('Color de los botones',TINTE[APARATO.tinte||''],()=>formulario('Color de los botones',[['tinte','Color','lista',{de:TINTE,valor:APARATO.tinte||''}]],async d=>{guardarGusto({tinte:d.tinte||''});pintarTinte()})),
     'vibrate' in navigator&&(()=>{const di=()=>APARATO.quieto?'Apagado':'Encendido',b=o('Vibrar al guardar',di(),()=>{guardarGusto({quieto:!APARATO.quieto});vibrar(40);b.setAttribute('aria-checked',!APARATO.quieto);b.querySelector('small').textContent=di()});b.setAttribute('role','switch');b.setAttribute('aria-checked',!APARATO.quieto);b.append(el('span',{className:'sw','aria-hidden':'true'}));return b})(),
     o('Atajos de teclado','Para trabajar más rápido en el computador',verAtajos)),
-    ...caja('Avisos',o('Qué avisos recibir','Escoja cuáles y silencie por horas',misAvisos),o('Avisos anteriores','Los últimos que mandó el sistema',avisosViejos)),
+    ...caja('Avisos',o('Qué avisos recibir','Escoja cuáles y silencie por horas',misAvisos),o('Avisos anteriores','Los últimos que mandó el sistema',avisosViejos),APP>=4&&o('Tarjeta del celular','Vea el taller sin abrir la aplicación',ajustesTarjeta)),
     ...caja('Control',jefe()&&o('Pasar pendientes','De una persona a otra, por vacaciones o incapacidad',pasarPendientes),cargo==='administrador'&&!viendoComo&&o('Ver como otra persona','Revise qué puede mirar cada empleado',verComo),
       o('Estado del sistema','Mire si todo está funcionando y cuánto espacio queda',estadoSistema),o('Reportar una falla','Algo no funciona: cuéntelo con una captura',reportarFalla),jefe()&&deTipo('fallaapp').length>0&&o('Fallas reportadas',`${deTipo('fallaapp').length} por responder`,()=>abrirLista('fallaapp'))));
 }

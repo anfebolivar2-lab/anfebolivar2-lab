@@ -9,6 +9,8 @@
     pregunta:['Hacer una pregunta','Su pregunta',[],'Si su pregunta les sirve a otros, publicamos la pregunta y la respuesta sin su nombre ni su teléfono.'],
     volumen:['Precio por volumen','Qué productos y qué cantidad necesita',[['empresa','Empresa','',1],['frecuencia','Cada cuánto compra',['Una sola vez','Cada mes','Cada tres meses','Otra']]],'Para empresas que compran cantidad. Le respondemos con el precio.'],
     reserva:['Separar un repuesto','Qué repuestos quiere que le guardemos',[['recoge','Cuándo pasa por él',['Hoy','Mañana','En dos días']],['sede','Dónde lo recoge',['Neiva, Calle 2','Sede Sur']]],'Le confirmamos por WhatsApp si lo hay y hasta qué hora se lo guardamos.'],
+    avisame:['Avíseme cuando llegue','Qué producto está esperando',[['producto','Producto','',1]],'Cuando llegue le escribimos por WhatsApp. No tiene que comprarlo.'],
+    llegada:['Voy en camino con un equipo','Qué equipo trae y qué le pasa',[['hora','A qué hora llega (aproximada)','',1],['sede','A cuál sede llega',['Neiva, Calle 2','Sede Sur']],['ayuda','Necesita grúa o montacargas para bajarlo',['No','Sí','No estoy seguro']],['ordenv','Número de orden, si ya tiene','']],'Así lo esperamos y le ayudamos a bajar el equipo. Si es una emergencia, llame al 315 854 0467.'],
     capacitacion:['Inscribirse a una capacitación','Algo que debamos saber',[],''],
     convenio:['Convenio para mi empresa','Qué necesita: crédito, contrato de mantenimiento u otro acuerdo',[['empresa','Empresa','',1],['nit','NIT',''],['maquinas','Cuántas máquinas tiene','']],'La administración revisa la solicitud y le responde. Enviarla no da crédito todavía.'],
     proveedor:['Quiero ser proveedor','Qué vende y en qué condiciones',[['empresa','Empresa','',1],['nit','NIT',''],['ciudad','Ciudad','']],'Guardamos sus datos y lo llamamos cuando necesitemos lo que vende.'],
@@ -26,6 +28,7 @@
   }
   F.clase.addEventListener('change',()=>{history.replaceState(null,'','#'+F.clase.value);segun()});
   const elige=()=>{const k=location.hash.slice(1);if(P[k]){F.clase.value=k;segun()}};addEventListener('hashchange',elige);elige();segun();
+  {const p=new URLSearchParams(location.search).get('p');if(p&&F.clase.value==='avisame'&&F.elements.x_producto){F.elements.x_producto.value=p.slice(0,80);F.mensaje.value=`Avíseme cuando llegue: ${p.slice(0,200)}`}}
   F.addEventListener('submit',async e=>{
     e.preventDefault();const b=F.querySelector('button.primary');if(b.disabled)return;const d=new FormData(F),k=F.clase.value,v=n=>String(d.get(n)||'').trim(),x={};for(const [n,t] of d)if(n.startsWith('x_')&&t.trim())x[n.slice(2)]=t.trim();
     const mensaje=v('mensaje').length>=10?v('mensaje'):`${P[k][0]}. ${v('mensaje')}`.trim();b.disabled=true;A.textContent='Enviando…';RESPALDO.replaceChildren();

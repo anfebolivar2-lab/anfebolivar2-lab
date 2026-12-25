@@ -1,0 +1,22 @@
+/* Asistente de la página: se baja solo cuando el cliente lo abre */
+.chat{position:fixed;z-index:25;right:16px;top:98px;bottom:16px;display:flex;flex-direction:column;width:390px;border:1px solid var(--line);border-radius:18px;background:#0f1620;color:var(--white);box-shadow:0 18px 60px #000c;overflow:hidden;animation:chatentra .28s var(--entra)}
+.chat[hidden]{display:none}@keyframes chatentra{from{opacity:0;transform:translateX(28px)}}
+.chatcab{display:flex;align-items:center;gap:12px;padding:12px 10px 12px 14px;border-bottom:1px solid var(--line);background:#151f2c}.chatcab>div{flex:1;min-width:0}
+.chatlogo{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:12px;border:1px solid var(--yellow);background:#0b0f17}.chatlogo img{width:38px;height:auto}
+.chat h2{margin:0;font-size:18px;line-height:1.25}.chat small{color:var(--muted);font-size:14px}
+.chatcerrar{flex:none;width:44px;height:44px;border:0;border-radius:10px;background:none;color:var(--white);font-size:28px;line-height:1;cursor:pointer}.chatcerrar:hover{background:#ffffff14}
+.charla{position:relative;flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 14px;overflow-y:auto;overscroll-behavior:contain}
+.burbuja{max-width:88%;padding:11px 14px;border-radius:16px;font-size:16px;line-height:1.5;overflow-wrap:anywhere}.burbuja p{margin:0;color:inherit}.burbuja p+p{margin-top:6px}
+.burbuja.el{align-self:flex-start;border-bottom-left-radius:5px;background:#1d2938}.burbuja.yo{align-self:flex-end;border-bottom-right-radius:5px;background:var(--yellow);color:#14100a;font-weight:600}
+.chatlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chatlinks a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--yellow);border-radius:12px;color:var(--yellow);font-weight:600;text-decoration:none}.chatlinks a:hover{background:var(--yellow);color:#111}
+.pistas{display:flex;gap:8px;flex-wrap:wrap;max-height:172px;padding:4px 14px 12px;overflow-y:auto;scrollbar-width:thin}.pistas[hidden]{display:none}
+.pistas button{flex:none;min-height:44px;padding:8px 14px;border:1px solid #596575;border-radius:99px;background:none;color:var(--white);font:inherit;font-size:15px;cursor:pointer}.pistas button:hover{border-color:var(--yellow)}
+.escribe{display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#151f2c}
+.escribe input{flex:1;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #596575;border-radius:12px;background:#0b0f17;color:var(--white);font:inherit;font-size:16px}
+.escribe button{min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--yellow);color:#111;font:inherit;font-weight:700;cursor:pointer}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.chat :focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.pensando{display:flex;gap:5px;padding:16px}.pensando i{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:piensa 1s infinite}.pensando i:nth-child(2){animation-delay:.15s}.pensando i:nth-child(3){animation-delay:.3s}@keyframes piensa{40%{opacity:.25;transform:translateY(-4px)}}
+.conchat .abrechat,.conchat .wa-fijo,.conchat .flotapedido,.conchat .novedad{visibility:hidden}
+@media(max-width:600px){.chat{inset:auto 0 0 0;width:auto;height:min(86dvh,720px);border-width:1px 0 0;border-radius:20px 20px 0 0}@keyframes chatentra{from{transform:translateY(60px);opacity:0}}}
+@media(prefers-reduced-motion:reduce){.chat,.pensando i{animation:none}}

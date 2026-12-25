@@ -44,7 +44,7 @@ const CHAT=(()=>{
     ['empleo','empleo! trabajo! trabajar! vacante! vacantes! hoja vida! curriculum!','Puede enviarnos sus datos en «Quiero trabajar con ustedes».',[ir('Enviar mis datos','/escribanos')]],
     ['empresa','empresa quienes historia! anos experiencia! certificado! certificados! certificacion! iso! nit rut portafolio!','Somos TODOHIDRAULICOS S.A.S., de Neiva, Huila. Trabajamos en mantenimiento de maquinaria pesada y estacionaria desde enero del 2000.',[ir('Conocer la empresa','/empresa'),ir('Ver el portafolio','#portafolio')]],
     ['cursos','curso! cursos! capacitacion! capacitaciones! aprender ensenan','Las próximas capacitaciones están en la página de solicitudes.',[ir('Ver capacitaciones','/solicitudes')]],
-    ['datos','datos! privacidad! robot! ia! inteligencia! chatgpt! real',()=>`Soy un programa, no una persona.${ia?' Uso inteligencia artificial y puedo equivocarme. A la IA le llega su pregunta sin teléfonos ni correos.':' Respondo con la información de la empresa.'} No escriba claves ni datos de tarjetas.`,[],['Hablar con una persona']],
+    ['datos','datos! privacidad! robot! ia! inteligencia! chatgpt! real',()=>`Soy un programa, no una persona.${ia?' Uso inteligencia artificial y puedo equivocarme. A la IA le llega su pregunta sin teléfonos ni correos. Si manda una nota de voz, le llega el audio.':' Respondo con la información de la empresa.'} No escriba claves ni datos de tarjetas.`,[],['Hablar con una persona']],
   ];
   const INICIO=['Mi máquina falla','Cómo va mi orden','Cotizar','Horario','Sedes','Buscar un repuesto','Hablar con una persona'];
   const VACIAS=new Set('de la el los las un una unos unas y o a en que con por para es son se me mi su del al lo le les no si como cual tiene tienen hay puedo quiero necesito ustedes hacen hace esta este muy favor'.split(' '));
@@ -56,7 +56,7 @@ const CHAT=(()=>{
   }
   const puntos=(q,claves)=>claves.split(' ').reduce((s,c)=>{const w=raiz(plano(c).replace('!',''));return s+(q.some(x=>parecida(x,w))?c.endsWith('!')?2:1:0)},0);
 
-  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,viva=null,calificado=false,turno=0;
+  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,voz=false,micro=null,viva=null,calificado=false,turno=0;const habladas=[];
   const quieto=matchMedia('(prefers-reduced-motion:reduce)'),espera=ms=>new Promise(r=>setTimeout(r,ms));
   const boto=(t,hacer,clase='')=>{const b=nodo('button',t,clase);b.type='button';b.addEventListener('click',()=>hacer(b));return b};
   const guardar=()=>{try{sessionStorage.setItem('th-chat',JSON.stringify({abierto:!caja.hidden,charla:charla.slice(-24),viva:viva&&{llave:viva.llave,ultimo:viva.ultimo},calificado}))}catch{/* el celular no deja guardar */}};
@@ -190,7 +190,7 @@ const CHAT=(()=>{
       try{
         const e=await bd('chat_ver',{p_llave:viva.llave,p_desde:viva.ultimo});if(!viva||mio!==turno)return;
         if(!e){viva=null;break}
-        for(const m of e.mensajes){viva.ultimo=Math.max(viva.ultimo,m.id);const b=burbuja(m.cliente?'yo':'el persona',m.cliente?'Usted: ':(e.atiende||'Taller')+': ');ponTexto(b,m.texto);lista.querySelector('.fila-chat')&&lista.append(lista.querySelector('.fila-chat'));abajo()}
+        for(const m of e.mensajes){viva.ultimo=Math.max(viva.ultimo,m.id);const ya=m.cliente?habladas.indexOf(m.texto):-1;if(ya>=0){habladas.splice(ya,1);continue}const b=burbuja(m.cliente?'yo':'el persona',m.cliente?'Usted: ':(e.atiende||'Taller')+': ');ponTexto(b,m.texto);lista.querySelector('.fila-chat')&&lista.append(lista.querySelector('.fila-chat'));abajo()}
         if(e.mensajes.length)guardar();
         if(e.estado==='espera'){titulo.textContent='TODOHIDRAULICOS';subtitulo.textContent='En espera de una persona';fila(e)}else lista.querySelector('.fila-chat')?.remove();
         if(e.estado==='activa'&&antes!=='activa'){titulo.textContent=e.atiende||'Taller';subtitulo.textContent='Una persona del taller le atiende';pistas(['Terminar la charla'])}
@@ -210,17 +210,36 @@ const CHAT=(()=>{
   }
 
   let ocupado=false;
-  async function manda(t){
+  // ---------- Notas de voz: la burbuja con el audio, lo que se dijo y la respuesta ----------
+  function verMicro(){const m=VOZ.modo(voz),vacio=!campo.value.trim();micro.boton.hidden=!m||!vacio;campo.form.querySelector('[type=submit]').hidden=!!m&&vacio}
+  const aviso=t=>{const b=burbuja('el');ponTexto(b,t);abajo()};
+  function puedeHablar(){
+    if(ocupado)return false;
+    if(paso?.que==='orden'){aviso('Por seguridad, ese número escríbalo. Las notas de voz pasan por un servicio de internet.');return false}
+    const m=VOZ.modo(voz),k='th-voz-'+m;let si=puedeHablar.si===m;try{si||=localStorage.getItem(k)==='1'}catch{/* pregunta cada vez */}if(si)return true;
+    if(lista.querySelector('.permisovoz'))return false;
+    const b=burbuja('el');b.classList.add('permisovoz');ponTexto(b,`Para escribir lo que usted dice, el audio se manda a ${m==='audio'?'Groq, un servicio de inteligencia artificial':'el servicio de voz de su navegador'}. La empresa no guarda la grabación. No diga claves, cédulas ni teléfonos.`);
+    b.append(nodo('div',null,'chatlinks',boto('Aceptar y grabar',()=>{puedeHablar.si=m;try{localStorage.setItem(k,'1')}catch{/* vale para esta visita */}b.remove();micro.empieza()},'otro'),boto('Ahora no',()=>b.remove(),'otro')));abajo();return false;
+  }
+  async function hablada(n){
+    if(n.texto)return manda(n.texto);
+    if(ocupado)return;ocupado=true;micro.boton.disabled=true;const b=burbuja('yo');b.classList.add('convoz');b.append(VOZ.reproductor(n));ponTexto(b,'Escribiendo lo que dijo…');abajo();let t='',falla='';
+    try{const r=await fetch('/api/asistente',{method:'POST',headers:{'Content-Type':n.blob.type.split(';')[0]},body:n.blob,signal:AbortSignal.timeout(25000)});if(r.ok)t=(await r.text()).trim().replace(/[.\s]+$/,'').slice(0,300);else{if(r.status===503)voz=false;falla=r.status===429?'Ya mandó muchas notas de voz. Escriba su pregunta.':'Ahora no se pueden escuchar notas de voz. Escriba su pregunta.'}}catch{falla='No se pudo enviar el audio. Revise su internet.'}
+    ocupado=false;micro.boton.disabled=false;verMicro();if(!t){ponTexto(b,falla||'No se entendió el audio. Intente de nuevo o escríbalo.');abajo();return}
+    b.querySelectorAll('p').forEach(x=>x.remove());b.append(nodo('small','Transcripción'));return manda(t,b);
+  }
+  async function manda(t,b){
     t=t.trim().slice(0,300);if(!t||ocupado)return;
     if(t==='Terminar la charla')return termina();
-    if(viva){try{await bd('chat_escribir',{p_llave:viva.llave,p_texto:t})}catch(x){campo.value=t;const b=burbuja('el');ponTexto(b,x.message==='cerrada'?'La charla ya terminó.':'No se envió. Revise su internet y toque Enviar otra vez.');abajo()}return}
-    ocupado=true;const secreto=paso?.que==='orden'&&/\d/.test(t),m={de:'yo',texto:t};pinta(m);abajo();anota(m,secreto);
+    if(viva){if(b){ponTexto(b,t);habladas.push(t);abajo()}try{await bd('chat_escribir',{p_llave:viva.llave,p_texto:t})}catch(x){if(b)habladas.pop();campo.value=t;verMicro();aviso(x.message==='cerrada'?'La charla ya terminó.':'No se envió. Revise su internet y toque Enviar otra vez.')}return}
+    ocupado=true;const secreto=paso?.que==='orden'&&/\d/.test(t),m={de:'yo',texto:t};if(b)ponTexto(b,t);else pinta(m);abajo();anota(m,secreto);
     const e=nodo('div',null,'burbuja el pensando');e.setAttribute('aria-hidden','true');e.append(nodo('i'),nodo('i'),nodo('i'));lista.append(e);abajo();await espera(250);
     try{await responde(t)}catch(x){paso=null;await dice(x.message==='demasiadas_consultas'?'Hizo muchas consultas seguidas. Espere una hora o llámenos.':'No pude consultar en este momento. Revise su internet o llámenos.',[LLAMAR,['WhatsApp','wa']],INICIO.slice(0,4))}
     e.remove();ocupado=false;
   }
   // La burbuja crece hasta volverse el chat, y al cerrar vuelve a su tamaño
   function cerrar(foco=true){
+    micro.cancela();
     const fin=()=>{caja.hidden=true;caja.classList.remove('seva');document.documentElement.classList.remove('conchat')};if(quieto.matches)fin();else{caja.classList.add('seva');setTimeout(fin,190)}
     boton.setAttribute('aria-expanded','false');try{const g=JSON.parse(sessionStorage.getItem('th-chat'))||{};sessionStorage.setItem('th-chat',JSON.stringify({...g,abierto:false}))}catch{/* nada que guardar */}
     if(foco)setTimeout(()=>boton.focus(),200);
@@ -237,11 +256,12 @@ const CHAT=(()=>{
     const cab=nodo('div',null,'chatcab',logo,nodo('div',null,'',t,subtitulo),x);
     lista=nodo('div',null,'charla');lista.setAttribute('role','log');lista.setAttribute('aria-label','Conversación');lista.tabIndex=0;pista=nodo('div',null,'pistas');
     const f=nodo('form',null,'escribe'),l=nodo('label','Escriba su pregunta','oculto');campo=document.createElement('input');campo.id='chatcampo';campo.maxLength=300;campo.autocomplete='off';campo.enterKeyHint='send';campo.placeholder='Escriba su pregunta';l.htmlFor='chatcampo';
-    const m=nodo('button','Enviar');m.type='submit';f.append(l,campo,m);f.addEventListener('submit',e=>{e.preventDefault();if(ocupado)return;const v=campo.value;campo.value='';manda(v)});
-    caja.append(cab,lista,pista,f);caja.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});b.after(caja);
+    const m=nodo('button','Enviar');m.type='submit';f.addEventListener('submit',e=>{e.preventDefault();if(ocupado||micro.graba())return;const v=campo.value;campo.value='';verMicro();manda(v)});
+    micro=VOZ.microfono({capa:caja,barra:f,modo:()=>VOZ.modo(voz),antes:puedeHablar,fin:hablada,aviso});f.append(l,campo,m,micro.boton);campo.addEventListener('input',verMicro);verMicro();
+    caja.append(cab,lista,pista,f);caja.addEventListener('keydown',e=>{if(e.key==='Escape'){if(micro.graba())micro.cancela();else cerrar()}});b.after(caja);
     charla=Array.isArray(antes.charla)?antes.charla:[];calificado=!!antes.calificado;
     if(charla.length)charla.forEach(pinta);else{const h={de:'el',texto:'Hola. ¿En qué le ayudo?',sigue:INICIO};charla.push(h);pinta(h)}
-    fetch('/api/asistente').then(r=>r.json()).then(r=>{ia=r.ia===true;if(ia&&!viva){t.textContent='Asistente con IA';subtitulo.textContent='Responde con inteligencia artificial'}}).catch(()=>{ia=false});
+    fetch('/api/asistente').then(r=>r.json()).then(r=>{ia=r.ia===true;voz=r.voz===true;verMicro();if(ia&&!viva){t.textContent='Asistente con IA';subtitulo.textContent='Responde con inteligencia artificial'}}).catch(()=>{ia=false});
     contenido().then(c=>{preguntas=c?.preguntas||[]}).catch(()=>{});bd('tienda').then(l=>{tienda=l}).catch(()=>{});
     if(antes.viva?.llave){viva={llave:antes.viva.llave,ultimo:0};enVivo()}
   }

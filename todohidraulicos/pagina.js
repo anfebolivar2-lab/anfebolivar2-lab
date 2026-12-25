@@ -78,7 +78,7 @@ const TH=(()=>{
   // ---------- Asistente: el botón va siempre; lo demás se baja solo cuando el cliente lo abre ----------
   function asistente(){
     const b=nodo('button',null,'abrechat',nodo('i'),nodo('span','¿Le ayudo?'));b.type='button';b.setAttribute('aria-label','¿Le ayudo? Abrir el asistente');b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','chat');let listo;
-    const baja=()=>listo??=Promise.all([['link',{rel:'stylesheet',href:RAIZ+'/chat.css'}],['script',{src:RAIZ+'/chat.js'}]].map(([t,x])=>new Promise((si,no)=>{const e=Object.assign(document.createElement(t),x);e.onload=si;e.onerror=()=>{e.remove();no()};document.head.append(e)}))).then(()=>CHAT.armar(b));
+    const baja=()=>listo??=Promise.all([['link',{rel:'stylesheet',href:RAIZ+'/chat.css'}],['script',{src:RAIZ+'/voz.js'}],['script',{src:RAIZ+'/chat.js'}]].map(([t,x])=>new Promise((si,no)=>{const e=Object.assign(document.createElement(t),x);e.onload=si;e.onerror=()=>{e.remove();no()};document.head.append(e)}))).then(()=>CHAT.armar(b));
     const abre=async foco=>{b.disabled=true;try{await baja();b.disabled=false;CHAT.abrir(foco)}catch{b.disabled=false;listo=null;location.href=WA+encodeURIComponent('Hola, TODOHIDRAULICOS. ')}};
     b.addEventListener('click',()=>abre(true));document.body.append(b);
     // En el computador sigue abierto al pasar de una página a otra

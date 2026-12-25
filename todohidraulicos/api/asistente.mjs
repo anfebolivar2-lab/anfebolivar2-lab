@@ -56,11 +56,11 @@ DATOS
 - La garantía cubre el trabajo hecho y las piezas puestas, por el tiempo escrito en la orden.`;
 
 const credencial = p => p.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
-let hayCredito = { en: 0, si: false }, descanso = 0;
+let hayCredito = { en: 0, si: false }, descanso = 0, descansoVoz = 0;
 
 // La página pregunta primero si la IA está disponible
 export async function GET(pedido) {
-  const llave = credencial(pedido), responde = ia => Response.json({ ia }, { headers: { 'Cache-Control': 'no-store' } });
+  const llave = credencial(pedido), responde = ia => Response.json({ ia, voz: !!claveGroq() && Date.now() > descansoVoz }, { headers: { 'Cache-Control': 'no-store' } });
   if (claveGroq()) return responde(Date.now() > descanso);
   if (llave && Date.now() - hayCredito.en > 6e5) try {
     const r = await fetch(PUERTA + '/credits', { headers: { Authorization: 'Bearer ' + llave }, signal: AbortSignal.timeout(4000) }), c = r.ok ? await r.json() : null;
@@ -70,7 +70,28 @@ export async function GET(pedido) {
   return responde(!!llave && hayCredito.si);
 }
 
+const huella = p => createHash('sha256').update('ia' + (p.headers.get('x-real-ip') || 'sin')).digest('hex');
+// Nota de voz: revisa que sí sea un audio corto, lo manda a escribir y devuelve solo el texto. No se guarda en ningún lado
+const TOPE = 1.5e6, esAudio = b => { const t = String.fromCharCode(...b.subarray(0, 12)); return t.startsWith('\x1aE\xdf\xa3') ? 'webm' : t.startsWith('OggS') ? 'ogg' : t.slice(4, 8) === 'ftyp' ? 'm4a' : null; };
+async function escucha(pedido) {
+  if (!claveGroq() || Date.now() < descansoVoz) return no(503, 'sin_voz');
+  if (+pedido.headers.get('content-length') > TOPE) return no(413, 'largo');
+  const b = new Uint8Array(await pedido.arrayBuffer()), tipo = esAudio(b); if (b.length > TOPE) return no(413, 'largo'); if (!tipo || b.length < 500) return no(400, 'datos');
+  try { if (await rpc('chat_permiso_ia', { p_quien: huella(pedido) }) !== true) return no(429, 'tope'); } catch { return no(503, 'sin_voz'); }
+  for (const model of ['whisper-large-v3-turbo', 'whisper-large-v3']) try {
+    const f = new FormData(); f.append('file', new Blob([b]), 'nota.' + tipo);
+    for (const [k, v] of Object.entries({ model, language: 'es', temperature: '0', response_format: 'verbose_json', prompt: 'Cliente de un taller hidráulico en Neiva: retroexcavadora, motoniveladora, montacargas, volqueta, volco, cilindro, bomba, sellos, mangueras, cotización.' })) f.append(k, v);
+    const r = await fetch(GROQ + '/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + claveGroq() }, body: f, signal: AbortSignal.timeout(12000) });
+    if (r.status === 400) return no(400, 'datos');
+    if (!r.ok) { console.log('Voz respondió', model, r.status, (await r.text()).slice(0, 200)); continue; }
+    const j = await r.json(), s = j.segments, mudo = Array.isArray(s) && s.length && s.every(x => x.no_speech_prob > .7);
+    return new Response(mudo || /amara\.org|subt[ií]tulos (por|realizados)/i.test(j.text || '') ? '' : String(j.text || '').trim().slice(0, 600), { headers: cabeceras });
+  } catch (e) { console.log('Voz sin respuesta', model, e.name); }
+  descansoVoz = Date.now() + 6e4; return no(503, 'sin_voz');
+}
+
 export async function POST(pedido) {
+  if (CASA.has(pedido.headers.get('origin')) && /^audio\/(webm|mp4|ogg)$/.test(pedido.headers.get('content-type') || '')) return escucha(pedido);
   if (!CASA.has(pedido.headers.get('origin')) || !/^application\/json/.test(pedido.headers.get('content-type') || '')) return no(403, 'origen');
   const puertas = opciones(credencial(pedido)); if (!puertas.length || Date.now() < descanso) return no(503, 'sin_ia');
   let charla;
@@ -81,8 +102,7 @@ export async function POST(pedido) {
   if (!Array.isArray(charla) || !charla.length) return no(400, 'datos');
   const mensajes = charla.slice(-7).map(m => ({ role: m?.de === 'yo' ? 'user' : 'assistant', content: limpia(m?.texto) })).filter(m => m.content);
   if (mensajes.at(-1)?.role !== 'user') return no(400, 'datos');
-  const quien = createHash('sha256').update('ia' + (pedido.headers.get('x-real-ip') || 'sin')).digest('hex');
-  try { if (await rpc('chat_permiso_ia', { p_quien: quien }) !== true) return no(429, 'tope'); } catch { return no(503, 'sin_ia'); }
+  try { if (await rpc('chat_permiso_ia', { p_quien: huella(pedido) }) !== true) return no(429, 'tope'); } catch { return no(503, 'sin_ia'); }
   const d = await datos(), palabras = plano(mensajes.at(-1).content).split(/[^a-z0-9ñ]+/).filter(w => w.length > 3).map(w => w.replace(/(es|s)$/, ''));
   const productos = d.tienda.filter(x => { const t = plano([x.nombre, x.marca, x.codigo].join(' ')); return palabras.some(w => t.includes(w)); }).slice(0, 6);
   const hoy = new Intl.DateTimeFormat('es-CO', { timeZone: 'America/Bogota', dateStyle: 'full', timeStyle: 'short' }).format(new Date());

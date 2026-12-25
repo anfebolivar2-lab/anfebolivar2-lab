@@ -218,7 +218,7 @@ const CHAT=(()=>{
     if(paso?.que==='orden'){aviso('Por seguridad, ese número escríbalo. Las notas de voz pasan por un servicio de internet.');return false}
     const m=VOZ.modo(voz),k='th-voz-'+m;let si=puedeHablar.si===m;try{si||=localStorage.getItem(k)==='1'}catch{/* pregunta cada vez */}if(si)return true;
     if(lista.querySelector('.permisovoz'))return false;
-    const b=burbuja('el');b.classList.add('permisovoz');ponTexto(b,`Para escribir lo que usted dice, el audio se manda a ${m==='audio'?'Groq, un servicio de inteligencia artificial':'el servicio de voz de su navegador'}. La empresa no guarda la grabación. No diga claves, cédulas ni teléfonos.`);
+    const b=burbuja('el');b.classList.add('permisovoz');ponTexto(b,`Para escribir lo que usted dice, el audio se manda ${m==='audio'?'a Groq, un servicio de inteligencia artificial':'al servicio de voz de su navegador'}. La empresa no guarda la grabación. No diga claves, cédulas ni teléfonos.`);
     b.append(nodo('div',null,'chatlinks',boto('Aceptar y grabar',()=>{puedeHablar.si=m;try{localStorage.setItem(k,'1')}catch{/* vale para esta visita */}b.remove();micro.empieza()},'otro'),boto('Ahora no',()=>b.remove(),'otro')));abajo();return false;
   }
   async function hablada(n){

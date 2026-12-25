@@ -36,8 +36,24 @@ const TH=(()=>{
     const partes=[...$('main').querySelectorAll('h1,h2,h3,p,li,dt,dd,summary,legend')].filter(e=>e.getClientRects().length&&!e.closest('form,.utiles,.saltos,[aria-hidden=true]')&&!e.querySelector('p,li')).map(e=>e.innerText.trim()).filter(Boolean);
     const es=voz.getVoices().filter(v=>/^es/i.test(v.lang)),v=es.find(x=>/CO|419|MX|US/.test(x.lang))||es[0],turno=leyendo={};b.textContent='Callar';b.setAttribute('aria-pressed','true');
     // Por partes: los celulares cortan los textos largos
-    const sigue=i=>{if(leyendo!==turno)return;if(i>=partes.length)return callar(b);const u=new SpeechSynthesisUtterance(partes[i].slice(0,600));u.lang=v?.lang||'es-CO';if(v)u.voice=v;u.onend=()=>sigue(i+1);u.onerror=()=>leyendo===turno&&callar(b);voz.speak(u)};
+    const sigue=turno.sigue=i=>{turno.i=i;if(leyendo!==turno||turno.quieto)return;if(i>=partes.length)return callar(b);const u=new SpeechSynthesisUtterance(partes[i].slice(0,600));u.lang=v?.lang||'es-CO';if(v)u.voice=v;u.onend=()=>turno.i===i&&!turno.quieto&&sigue(i+1);u.onerror=()=>leyendo===turno&&turno.i===i&&!turno.quieto&&callar(b);voz.speak(u)};
     voz.cancel();sigue(0);
+  }
+  // ---------- La pestaña lo extraña: al irse cambian el título y el icono y la voz se pausa; al volver, todo sigue y sale un saludo ----------
+  function extrana(){
+    const icono=$('link[rel=icon]'),bueno=icono?.getAttribute('href'),triste=RAIZ+'/img/icono-triste.png';let titulo='',seFue=0,reloj;
+    const conPedido=()=>{try{return JSON.parse(memoria.lee('th-pedido')||'[]').length>0}catch{return false}};
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){
+        if(seFue)return;seFue=Date.now();titulo=document.title;document.title=conPedido()?'¡Vuelva! Su pedido lo espera':'¡Vuelva! Su máquina lo espera';if(icono)icono.href=triste;
+        document.documentElement.classList.add('fuera');if(leyendo){leyendo.quieto=true;voz.cancel()}return;
+      }
+      if(!seFue)return;const rato=Date.now()-seFue;seFue=0;document.title=titulo;if(icono)icono.href=bueno;document.documentElement.classList.remove('fuera');
+      if(leyendo?.quieto){leyendo.quieto=false;leyendo.sigue(leyendo.i)}
+      if(rato<1500||document.querySelector('dialog[open]'))return;$('.volvio')?.remove();clearTimeout(reloj);
+      const s=nodo('div',null,'volvio',nodo('b','¡Volvió!'),nodo('span',conPedido()?'Su pedido sigue guardado.':'¿En qué le ayudamos?'));s.setAttribute('role','status');document.body.append(s);
+      reloj=setTimeout(()=>{s.classList.add('seva');setTimeout(()=>s.remove(),400)},3000);
+    });
   }
   // ---------- Ahorro de datos: las fotos que faltan no se bajan hasta tocarlas ----------
   const ahorra=()=>memoria.lee('th-ahorro')==='1';
@@ -59,7 +75,7 @@ const TH=(()=>{
     const v=nodo('aside',null,'novedad'+(n.clase==='Feria o evento'?' feria':''),nodo('small',n.clase==='Feria o evento'?'Lo esperamos':n.clase),nodo('b',n.titulo),nodo('p',n.texto)),c=nodo('button','Cerrar');c.type='button';v.setAttribute('aria-label','Novedad');
     c.addEventListener('click',()=>{memoria.pon('th-vista',k);v.remove()});v.append(nodo('div',null,'',wa('Preguntar',`Hola, TODOHIDRAULICOS. Vi esto en la página: ${n.titulo}.`,''),c));document.body.append(v);
   }
-  if(ahorra())guardarFotos();utiles();
+  if(ahorra())guardarFotos();utiles();extrana();
   if(!$('.novedades'))setTimeout(()=>novedades().catch(()=>{}),2500);
   return {$,RAIZ,nodo,enlace,wa,plano,memoria,bd,contenido,dia,plata,foto,comparar,ahorra};
 })();

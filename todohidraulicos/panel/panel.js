@@ -138,9 +138,9 @@ function ver(v){
 }
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.vista)));
 function tarjeta(v,conFecha=true){
-  return el('button',{type:'button',className:'tarjeta',onclick:()=>ficha(v.id)},
-    el('b',{textContent:v.nombre}),el('span',{className:'etiqueta '+v.estado,textContent:NOMBRES[v.estado]}),
-    el('small',{textContent:(conFecha?largo(v.fecha)+' · ':'')+HORAS[v.hora]}),el('span'),
+  return el('button',{type:'button',className:'tarjeta'+colorV(v),onclick:()=>ficha(v.id)},
+    el('b',{textContent:v.nombre}),el('span',{className:'etiqueta '+v.estado,textContent:estadoV(v)}),
+    el('small',{textContent:[conFecha&&largo(v.fecha),HORAS[v.hora],duraV(v),nombreDe(v.responsable_id)].filter(Boolean).join(' · ')}),el('span'),
     el('small',{textContent:v.equipo+(v.lugar?' · '+v.lugar:' · Ubicación GPS')}));
 }
 const llenar=(id,lista,nada,conFecha)=>$(id).replaceChildren(...lista.length?lista.map(v=>tarjeta(v,conFecha)):[vacio(nada)]);
@@ -159,7 +159,7 @@ function pintarMes(){
   for(let k=(uno.getUTCDay()+6)%7;k;k--)celdas.push(el('span'));
   for(let f=uno;f.getUTCMonth()===m-1;f=new Date(+f+DIA)){
     const c=clave(f),n=visitas.filter(v=>v.fecha===c&&viva(v)).length,cerrado=!f.getUTCDay()||cerrados.has(c),bloq=bloqueos.some(b=>b.fecha===c&&!b.hora);
-    const b=boton(String(f.getUTCDate()),()=>{dia=c;pintarMes();pintarDia();$('#dias [aria-pressed=true]').focus()},[cerrado&&'cerrado',c===HOY()&&'hoy',bloq&&'bloqueado'].filter(Boolean).join(' '));
+    const b=boton(String(f.getUTCDate()),()=>{dia=c;lunes=lunesDe(c);pintarMes();pintarDia();pintarSemana();$('#dias [aria-pressed=true]').focus()},[cerrado&&'cerrado',c===HOY()&&'hoy',bloq&&'bloqueado'].filter(Boolean).join(' '));
     b.setAttribute('aria-pressed',c===dia);
     b.setAttribute('aria-label',`${largo(c)}${n?`, ${n} ${n>1?'visitas':'visita'}`:''}${bloq?', bloqueado':''}${cerrado?', domingo o festivo':''}`);
     if(n)b.append(el('i',{textContent:n}));
@@ -173,18 +173,17 @@ $('#despues').addEventListener('click',()=>moverMes(1));
 async function cambiar(hacer){
   try{await hacer();await cargar()}catch(e){$('#fallo').textContent=mensaje(e);scrollTo(0,0)}
 }
-const bloquear=hora=>cambiar(()=>api('POST','/rest/v1/bloqueos',{fecha:dia,hora}));
 const desbloquear=id=>cambiar(()=>api('DELETE','/rest/v1/bloqueos?id=eq.'+id));
 function pintarDia(){
   $('#diatitulo').textContent=largo(dia);
   const suyas=visitas.filter(v=>v.fecha===dia),todo=bloqueos.find(b=>b.fecha===dia&&!b.hora),futuro=dia>=HOY(),f=new Date(dia),filas=[];
   const fila=(t,s,...x)=>el('div',{className:'turno'},el('div',{},el('b',{textContent:t}),el('br'),el('span',{textContent:s})),...x);
-  if(todo)filas.push(fila('Día bloqueado','Nadie puede agendar este día',boton('Desbloquear',()=>desbloquear(todo.id))));
-  const turnos=new Set([...(f.getUTCDay()&&!festivos(f.getUTCFullYear()).has(dia)?horasDe(f):[]),...suyas.filter(viva).map(v=>v.hora)]);
+  if(todo)filas.push(fila('Día bloqueado',todo.motivo||'Nadie puede agendar este día',boton('Desbloquear',()=>desbloquear(todo.id))));
+  const turnos=new Set([...(f.getUTCDay()&&!festivos(f.getUTCFullYear()).has(dia)?horasDe(f):[]),...suyas.filter(viva).flatMap(ocupaV)]);
   for(const h of [...turnos].sort()){
-    const v=suyas.find(x=>x.hora===h&&viva(x)),b=bloqueos.find(x=>x.fecha===dia&&x.hora===h);
-    if(v)filas.push(tarjeta(v,false));
-    else if(b)filas.push(fila(HORAS[h],'Bloqueada',boton('Desbloquear',()=>desbloquear(b.id))));
+    const v=visitaEn(dia,h),b=bloqueos.find(x=>x.fecha===dia&&x.hora===h);
+    if(v)filas.push(...v.hora===h?[...notaViaje(v),tarjeta(v,false)]:[fila(HORAS[h],'Sigue la visita de '+v.nombre)]);
+    else if(b)filas.push(fila(HORAS[h],b.motivo||'Bloqueada',boton('Desbloquear',()=>desbloquear(b.id))));
     else if(!todo)filas.push(fila(HORAS[h],futuro?'Libre':'Sin visita',...futuro?[el('div',{className:'par'},boton('Agendar',()=>altaVisita(dia,h)),boton('Bloquear',()=>bloquear(h)))]:[]));
   }
   filas.push(...suyas.filter(v=>!viva(v)).sort(orden).map(v=>tarjeta(v,false)));
@@ -212,18 +211,19 @@ function ficha(id,texto=''){
   const v=visitas.find(x=>x.id===id);
   if(!v)return;
   abierta=id;
-  $('#festado').className='etiqueta '+v.estado;$('#festado').textContent=NOMBRES[v.estado];
+  $('#festado').className='etiqueta '+v.estado;$('#festado').textContent=estadoV(v);
   $('#fnombre').textContent=v.nombre;$('#fcuando').textContent=`${largo(v.fecha)} · ${HORAS[v.hora]}`;
   const lugar=v.latitud!=null?`${v.latitud},${v.longitud}`:v.lugar+', Huila, Colombia';
   F.querySelector('.accesos').replaceChildren(ir('Llamar','tel:+'+celular(v.telefono)),ir('Escribir por WhatsApp',avisar(v)),boton('Ver en el mapa',()=>verMapa(v.nombre,lugar,[['Lugar',v.lugar]])));
-  F.querySelector('dl').replaceChildren(...[['Código',v.codigo],['Sede',SEDE[enSede(v)]],['Teléfono',v.telefono],['Correo',v.correo],['Dirección',v.lugar],['Ubicación GPS',v.latitud!=null&&(v.precision_m>500?`Aproximada (unos ${v.precision_m} m)`:`Exacta (unos ${v.precision_m??'?'} m)`)],['Equipo',v.equipo],['Falla',v.falla],['Pedida el',new Date(v.creada_en).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'})]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
+  F.querySelector('dl').replaceChildren(...[['Código',v.codigo],['Duración',DURAV[v.turnos||1]],['Viaje',viva(v)&&viajeA(v)?.texto],['Otras veces que no estuvo',faltasDe(v.telefono).filter(x=>x.id!==v.id).length||''],['Sede',SEDE[enSede(v)]],['Teléfono',v.telefono],['Correo',v.correo],['Dirección',v.lugar],['Ubicación GPS',v.latitud!=null&&(v.precision_m>500?`Aproximada (unos ${v.precision_m} m)`:`Exacta (unos ${v.precision_m??'?'} m)`)],['Equipo',v.equipo],['Falla',v.falla],['Pedida el',new Date(v.creada_en).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'})]].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
   const m=$('#mover');m.hidden=!viva(v);m.fecha.min=HOY();m.fecha.value=v.fecha;
-  m.hora.replaceChildren(...Object.entries(HORAS).map(([h,t])=>el('option',{value:h,textContent:t})));m.hora.value=v.hora;
+  m.hora.replaceChildren(...Object.entries(HORAS).map(([h,t])=>el('option',{value:h,textContent:t})));m.hora.value=v.hora;m.turnos.value=v.turnos||1;
   $('#nota').value=v.nota||'';
   opciones($('#fresponsable'),gente(),el('option',{value:'',textContent:'Sin asignar'}));$('#fresponsable').value=v.responsable_id||'';
   const a=[];
   if(v.estado==='solicitada')a.push(boton('Confirmar visita',()=>poner({estado:'confirmada'},'Visita confirmada. Avísele al cliente por WhatsApp.'),'fuerte'));
   if(v.estado==='confirmada')a.push(boton('Marcar terminada',()=>poner({estado:'terminada'},'Visita terminada.'),'fuerte'));
+  if(v.estado==='confirmada'&&v.fecha<=HOY())a.push(boton('El cliente no estuvo',()=>confirm('¿Marcar que el cliente no estuvo? La visita se cierra y queda en la lista para buscarle otra fecha.')&&poner({estado:'cancelada',falto_en:new Date().toISOString()},'Anotado. Escríbale para buscar otra fecha.')));
   if(viva(v))a.push(boton('Cancelar visita',()=>confirm('¿Cancelar esta visita? La hora queda libre para otro cliente.')&&poner({estado:'cancelada'},'Visita cancelada. Avísele al cliente por WhatsApp.'+(deTipo('espera').length?' Hay personas en la lista de espera: véala en Agenda.':'')),'peligro'));
   else a.push(boton('Volver a abrir',()=>poner({estado:'confirmada'},'La visita volvió a quedar confirmada.')));
   const suya=ordenes.find(o=>o.visita_id===v.id);
@@ -246,8 +246,10 @@ async function poner(datos,texto){
 $('#mover').addEventListener('submit',e=>{
   e.preventDefault();
   const m=e.currentTarget;
-  if(bloqueos.some(b=>b.fecha===m.fecha.value&&(!b.hora||b.hora===m.hora.value))){aviso.textContent='Ese día u hora está bloqueado. Desbloquéelo primero en la agenda.';return}
-  poner({fecha:m.fecha.value,hora:m.hora.value},'Fecha cambiada. Avísele al cliente por WhatsApp.');
+  const v=visitas.find(x=>x.id===abierta),n=+m.turnos.value,f=m.fecha.value,h=m.hora.value;
+  if(ocupa(h,n).some(x=>bloqueoDe(f,x))){aviso.textContent='Ese día u hora está bloqueado. Desbloquéelo primero en la agenda.';return}
+  if(!cabe(f,h,n,v.id)){aviso.textContent=n>1?'No cabe: se cruza con otra visita o se pasa de la hora de cerrar.':'Esa hora ya está ocupada.';return}
+  poner({fecha:f,hora:h,turnos:n},f===v.fecha&&h===v.hora?'Duración guardada.':'Fecha cambiada. Avísele al cliente por WhatsApp.');
 });
 $('#guardarnota').addEventListener('click',()=>poner({nota:$('#nota').value.trim()||null},'Nota guardada.'));
 F.addEventListener('close',()=>{abierta=null});
@@ -255,16 +257,16 @@ document.querySelectorAll('dialog .cerrar').forEach(b=>b.addEventListener('click
 
 // Registrar una visita por teléfono
 const V=$('#altavisita'),FV=V.querySelector('form');
-const libre=(f,h)=>!visitas.some(v=>v.fecha===f&&v.hora===h&&viva(v))&&!bloqueos.some(b=>b.fecha===f&&(!b.hora||b.hora===h));
 function horasLibres(elegida){
   const f=FV.fecha.value,d=f&&new Date(f),abierto=d&&d.getUTCDay()&&!festivos(d.getUTCFullYear()).has(f);
-  const libres=abierto?horasDe(d).filter(h=>libre(f,h)):[];
+  const libres=abierto?horasDe(d).filter(h=>cabe(f,h,+FV.turnos.value||1)):[];
   FV.hora.replaceChildren(...libres.length?libres.map(h=>el('option',{value:h,textContent:HORAS[h]})):[el('option',{value:'',textContent:!f?'Elija el día':abierto?'Sin horas libres':'Domingo o festivo'})]);
   if(libres.includes(elegida))FV.hora.value=elegida;
 }
-function altaVisita(f='',h=''){
-  FV.reset();FV.querySelector('.error').textContent='';
-  FV.fecha.min=HOY();FV.fecha.value=f;horasLibres(h);V.showModal();
+function altaVisita(f='',h='',de=null){
+  FV.reset();if(de)for(const k of ['nombre','telefono','correo','lugar','equipo','falla','turnos'])FV[k].value=de[k]??'';if(!FV.turnos.value)FV.turnos.value=1;
+  FV.querySelector('.error').textContent='';
+  FV.fecha.min=HOY();FV.fecha.value=f;horasLibres(h);V.showModal();FV.telefono.dispatchEvent(new Event('input'));
 }
 FV.fecha.addEventListener('input',()=>horasLibres(FV.hora.value));
 $('#nuevavisita').addEventListener('click',()=>altaVisita());
@@ -305,6 +307,7 @@ $('#nuevaorden').addEventListener('click',()=>altaOrden());
 FA.addEventListener('submit',e=>{
   e.preventDefault();
   if(preparando){FA.querySelector('.error').textContent='Espere a que el video termine de prepararse.';return}
+  if(cupoLleno()&&!confirm(`Ya se recibieron ${recibidosHoy()} equipos hoy, que es el límite del taller. ¿Recibir este de todas formas?`))return;
   if(fotosFaltan()){FA.querySelector('.error').textContent='Faltan fotos: tome las 5 antes de guardar.';return}
   const f=[...tomadas(),...clips.map(video=>({video}))],fila={...armarFila(leer(FA)),visita_id:deVisita,id:crypto.randomUUID()};
   crear(FA,'/rest/v1/ordenes',fila,o=>{

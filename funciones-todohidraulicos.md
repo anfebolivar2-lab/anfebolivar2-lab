@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **325**
-- Pendientes: **164**
+- Hechas: **335**
+- Pendientes: **154**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -397,16 +397,16 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 330. Cerrar la cuenta: desde el mismo enlace.
 
 ## Agenda y citas
-- [ ] 331. Duración según el servicio: no todas las citas tardan igual.
-- [ ] 332. Tiempo de viaje entre citas.
-- [ ] 333. Bloquear horas: reuniones o almuerzo.
-- [ ] 334. Citas que se repiten: cada mes o cada tres meses.
-- [ ] 335. Recordatorio un día antes.
-- [ ] 336. Clientes que no llegaron.
-- [ ] 337. Agenda por técnico en colores.
-- [ ] 338. Mover una cita arrastrándola.
-- [ ] 339. Imprimir la agenda del día.
-- [ ] 340. Cupos por día: límite de equipos por recibir.
+- [x] 331. Duración según el servicio: no todas las citas tardan igual.
+- [x] 332. Tiempo de viaje entre citas.
+- [x] 333. Bloquear horas: reuniones o almuerzo.
+- [x] 334. Citas que se repiten: cada mes o cada tres meses.
+- [x] 335. Recordatorio un día antes.
+- [x] 336. Clientes que no llegaron.
+- [x] 337. Agenda por técnico en colores.
+- [x] 338. Mover una cita arrastrándola.
+- [x] 339. Imprimir la agenda del día.
+- [x] 340. Cupos por día: límite de equipos por recibir.
 
 ## Recepción
 - [x] 341. Recepción exprés: solo cuatro datos.

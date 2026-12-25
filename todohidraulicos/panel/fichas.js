@@ -98,7 +98,7 @@ $('#fechacaja').addEventListener('input',pintarCaja);
 // ---------- Pendientes: lo que está por vencer y a quién llamar ----------
 function porVencer(){
   const l=[],h=HOY(),pon=(f,t,d,...b)=>l.push({f,t,d,b}),mana=suma(h,1);
-  for(const v of visitas.filter(v=>v.estado==='confirmada'&&v.fecha===mana))pon(v.fecha,'Visita mañana: '+v.nombre,`${HORAS[v.hora]} · ${v.equipo}`,wa(v.telefono,`Hola, ${v.nombre}. Le recordamos su visita técnica de TODOHIDRAULICOS mañana a las ${HORAS[v.hora]}. Si necesita cambiarla: ${location.origin}/#cambiar`));
+  for(const v of visitas.filter(v=>v.estado==='confirmada'&&proximoDia(h).includes(v.fecha)))pon(v.fecha,`Visita ${v.fecha===mana?'mañana':'el lunes'}: ${v.nombre}`,`${HORAS[v.hora]} · ${v.equipo}`,wa(v.telefono,`Hola, ${v.nombre}. Le recordamos su visita técnica de TODOHIDRAULICOS ${v.fecha===mana?'mañana':'el lunes'} a las ${HORAS[v.hora]}. Si necesita cambiarla: ${location.origin}/#cambiar`));
   for(const f of deTipo('preventivo'))if(f.fecha<=suma(h,15))pon(f.fecha,'Mantenimiento: '+f.titulo,f.datos.cliente,...FICHA.preventivo.mas(f));
   for(const f of deTipo('contrato'))if(f.hasta<=suma(h,30))pon(f.hasta,'Contrato: '+f.titulo,'Vence el '+fechaDia(f.hasta),...FICHA.contrato.mas(f));
   for(const f of deTipo('curso'))if(f.hasta<=suma(h,30))pon(f.hasta,`${f.titulo}: ${nombreDe(f.persona_id)}`,'Certificado, vence el '+fechaDia(f.hasta));

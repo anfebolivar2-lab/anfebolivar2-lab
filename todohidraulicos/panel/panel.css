@@ -252,3 +252,24 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 .ve-firma{max-width:300px}#mixto[hidden]{display:none}#mixto{flex-wrap:wrap}#buscarventa{margin-top:12px}
 #caja .lista+.titulo,#caja .lista+h2,#cartera .lista+h2,#lventas~#buscarventa+div{margin-top:28px}
 .fotoportal{display:block;width:100%;height:auto;margin:0 0 12px;border-radius:12px}
+
+/* Agenda: la semana, un color por técnico y el viaje entre citas */
+:root{--t0:#338ced;--t1:#e76624;--t2:#00a888;--t3:#d28e05;--t4:#e24d8b;--t5:#0aac23;--t6:#9887ef;--t7:#eb6263}
+.claro{--t0:#257de0;--t1:#f47230;--t2:#00b894;--t3:#f2a600;--t4:#ee7fac;--t5:#008a17;--t6:#6a4ce2;--t7:#ec4647}
+.t0{--tono:var(--t0)}.t1{--tono:var(--t1)}.t2{--tono:var(--t2)}.t3{--tono:var(--t3)}.t4{--tono:var(--t4)}.t5{--tono:var(--t5)}.t6{--tono:var(--t6)}.t7{--tono:var(--t7)}
+.tarjeta.tono{box-shadow:inset 6px 0 0 var(--tono);padding-left:20px}
+.mesbar h2{flex:1;margin:0}#agenda .espera{margin-top:28px}#agenda .espera.dos{align-items:start}
+#semanario{display:grid;grid-template-columns:62px repeat(4,minmax(0,1fr));gap:6px;user-select:none;-webkit-user-select:none}
+.horasem{color:var(--muted);font-size:13px;text-align:center}.diasem{align-self:center;font-size:14px;white-space:nowrap}.diasem.hoy{color:var(--oro)}
+#semanario>button,.tapada,.cerrada{display:grid;align-content:center;min-width:0;min-height:58px;padding:6px 8px;border-radius:10px;font-size:13px;text-align:center}
+#semanario .libre{border-style:dashed;color:var(--muted)}
+.tapada,.cerrada{background:var(--hueco);color:var(--muted);overflow-wrap:anywhere}.claro .tapada,.claro .cerrada{background:#edf0f4;color:#4a5563}
+.cita{justify-items:start;justify-content:start;cursor:grab;background:var(--alto);border-color:var(--borde);-webkit-touch-callout:none}.cita.tono{box-shadow:inset 5px 0 0 var(--tono);padding-left:13px!important}
+.cita b,.cita small{text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cita small{color:var(--muted)}
+.cita.porconfirmar{border-style:dashed;border-color:var(--yellow)}.cita.ajena:not(:focus-visible){opacity:.6}
+.n2{grid-column:span 2}.n3{grid-column:span 3}.n4{grid-column:span 4}
+.fantasma{position:fixed;z-index:9;left:0;top:0;display:grid;align-content:center;padding:6px 8px;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 10px 26px #0009!important}
+.cita.sale{opacity:.35}#semanario .encima{outline:3px solid var(--verde);outline-offset:1px}#semanario .nocabe{outline:3px solid #e5746d;outline-offset:1px}
+#colores{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px}#colores span::before{content:'';display:inline-block;width:14px;height:14px;margin-right:7px;border-radius:4px;background:var(--tono);vertical-align:-2px}
+.viaje{margin:0;padding-left:16px;color:var(--muted);font-size:14px}.viaje.corto{color:var(--rojo)}
+@media(max-width:480px){#semanario{grid-template-columns:44px repeat(4,minmax(0,1fr));gap:4px;margin:0 -8px}#semanario>button,.tapada,.cerrada{padding:4px 5px;font-size:12px}.cita.tono{padding-left:9px!important}.horasem,.diasem{font-size:12px}}

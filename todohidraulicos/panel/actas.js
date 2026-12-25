@@ -215,13 +215,13 @@ $('#oportal').addEventListener('click',()=>{const o=orden1();portalDe(o.nombre,o
 // Visitas que se repiten cada tanto: se agendan en la misma hora o en el siguiente día libre
 $('#repetir').addEventListener('click',()=>{
   const v=visitas.find(x=>x.id===abierta);
-  formulario('Repetir la visita',[['cada','Cada cuánto','lista',{de:{1:'Cada mes',2:'Cada 2 meses',3:'Cada 3 meses',6:'Cada 6 meses'}}],['veces','Cuántas visitas más','numero',{req:true,min:1,max:12,valor:3}]],async d=>{
+  formulario('Repetir la visita',[['cada','Cada cuánto','lista',{de:{1:'Cada mes',2:'Cada 2 meses',3:'Cada 3 meses',6:'Cada 6 meses',s1:'Cada semana',s2:'Cada 15 días'}}],['veces','Cuántas visitas más','numero',{req:true,min:1,max:12,valor:3}]],async d=>{
     const hechas=[];
     for(let i=1;i<=d.veces;i++){
-      let f=masMeses(v.fecha,d.cada*i),n=0;
-      while(n++<14&&!(f>HOY()&&new Date(f).getUTCDay()&&!festivos(+f.slice(0,4)).has(f)&&horasDe(new Date(f)).includes(v.hora)&&libre(f,v.hora)))f=suma(f,1);
+      let f=d.cada[0]==='s'?suma(v.fecha,7*d.cada[1]*i):masMeses(v.fecha,d.cada*i),n=0;
+      while(n++<14&&!(f>HOY()&&new Date(f).getUTCDay()&&!festivos(+f.slice(0,4)).has(f)&&horasDe(new Date(f)).includes(v.hora)&&cabe(f,v.hora,v.turnos||1)))f=suma(f,1);
       if(n>14)continue;
-      const [x]=await api('POST','/rest/v1/visitas',{nombre:v.nombre,telefono:v.telefono,correo:v.correo,lugar:v.lugar||`${v.latitud},${v.longitud}`,equipo:v.equipo,falla:v.falla,fecha:f,hora:v.hora,estado:'confirmada',autorizo_datos_en:v.autorizo_datos_en});
+      const [x]=await api('POST','/rest/v1/visitas',{nombre:v.nombre,telefono:v.telefono,correo:v.correo,lugar:v.lugar||`${v.latitud},${v.longitud}`,equipo:v.equipo,falla:v.falla,fecha:f,hora:v.hora,turnos:v.turnos||1,responsable_id:v.responsable_id,estado:'confirmada',autorizo_datos_en:v.autorizo_datos_en});
       visitas.push(x);hechas.push(f);
     }
     ficha(v.id,hechas.length?'Quedaron agendadas: '+hechas.map(fechaDia).join(', ')+'.':'No se encontraron días libres.');

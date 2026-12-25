@@ -231,7 +231,7 @@ const avisoInv=$('#avisoinv');
 // ---------- Apariencia: se guarda en este equipo ----------
 const APARIENCIA={claro:['#modoclaro','Modo claro'],grande:['#letragrande','Letra grande']};
 function verApariencia(){
-  for(const [k,[s]] of Object.entries(APARIENCIA)){const si=localStorage.getItem('th-'+k)==='1';document.documentElement.classList.toggle(k,si);$(s).setAttribute('aria-pressed',si);$(s).querySelector('small').textContent=si?'Encendido. Toque para apagar':'Apagado. Toque para encender'}
+  for(const [k,[s]] of Object.entries(APARIENCIA)){const si=localStorage.getItem('th-'+k)==='1';document.documentElement.classList.toggle(k,si);$(s).setAttribute('aria-checked',si);$(s).querySelector('small').textContent=si?'Encendido':'Apagado'}
   $('meta[name=theme-color]').content=localStorage.getItem('th-claro')==='1'?'#f3f5f8':'#0b0f17';
 }
 for(const [k,[s]] of Object.entries(APARIENCIA))$(s).addEventListener('click',()=>{localStorage.setItem('th-'+k,localStorage.getItem('th-'+k)==='1'?'0':'1');verApariencia()});

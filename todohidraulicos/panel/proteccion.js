@@ -1,3 +1,7 @@
+// Destello del interruptor: solo cuando la persona lo enciende, no al abrir la pantalla
+function brillar(s){s.classList.remove('brilla');void s.offsetWidth;s.classList.add('brilla');setTimeout(()=>s.classList.remove('brilla'),900)}
+document.addEventListener('change',e=>{if(e.target.matches?.('input.sw.destello')&&e.target.checked)brillar(e.target)});
+
 // Protección de la cuenta: avisa lo que la deja débil y lleva a arreglarlo
 let claveDebil='',usuarioActual=null;
 // La contraseña se revisa aquí mismo al entrar. Nunca se guarda ni se envía: solo se consulta un pedazo de su huella
@@ -10,7 +14,7 @@ async function cerrarOtras(){try{await pedir('POST','/auth/v1/logout?scope=other
 async function protegerCuenta(u=usuarioActual){
   usuarioActual=u;const caja=$('#proteccion');
   if(!sesion||!u||desconectado){caja.hidden=true;return}
-  const l=[],doble=u.factors?.some(f=>f.status==='verified');
+  const l=[],doble=!!u.factors?.some(f=>f.status==='verified'),bd=$('#doble');if(doble&&bd.dataset.vista==='no')brillar(bd.querySelector('.sw'));bd.dataset.vista=doble?'si':'no';bd.setAttribute('aria-checked',doble);
   if(claveDebil)l.push([claveDebil,boton('Cambiar contraseña',()=>pedirClave('Cambiar contraseña'),'fuerte')]);
   const de=u.user_metadata?.clave_en||u.created_at?.slice(0,10);if(!claveDebil&&de&&de<masMeses(HOY(),-6))l.push([`Lleva más de seis meses con la misma contraseña (desde el ${fechaDia(de)}). Conviene cambiarla.`,boton('Cambiar contraseña',()=>pedirClave('Cambiar contraseña'),'fuerte')]);
   if(!doble&&jefe())l.push(['Falta la doble verificación. Con ella, nadie entra aunque sepa su contraseña.',boton('Activar doble verificación',()=>$('#doble').click(),'fuerte')]);

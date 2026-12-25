@@ -199,7 +199,7 @@ async function misAvisos(){
     ['calla','Silenciar todo','lista',{de:{'':callado?'Dejarlo como está':'No silenciar',...callado&&{ya:'Volver a recibirlos'},1:'Por 1 hora',4:'Por 4 horas',manana:'Hasta mañana a las 7',lunes:'Hasta el lunes a las 7'},valor:''}]],async d=>{
     const no=Object.keys(AVISA).filter(k=>k in d&&!d[k]),h={ya:null,1:new Date(Date.now()+36e5),4:new Date(Date.now()+4*36e5),manana:ma,lunes:lu}[d.calla];
     const n=await api('PATCH','/rest/v1/suscripciones?id=eq.'+f.id,{no_quiere:no,de_noche:d.noche,...h!==undefined&&{callado_hasta:h}});if(!n.length)throw Object.assign(new Error('sin_permiso'),{estado:403});tostar('Avisos guardados en este celular.');
-  },{nota:callado?`Está en silencio hasta ${momento(f.callado_hasta)}.`:'Solo cambia los avisos de este celular.'});
+  },{todos:true,nota:callado?`Está en silencio hasta ${momento(f.callado_hasta)}.`:'Solo cambia los avisos de este celular.'});
 }
 async function avisosViejos(){
   try{const l=await api('GET','/rest/v1/avisos_enviados?select=*&order=id.desc&limit=60');
@@ -274,9 +274,9 @@ function pintarComodo(){
   const nf=(APARATO.favoritos||[]).length,no=(APARATO.oculta||[]).length;
   $('#comodo').replaceChildren(...caja('A su gusto',
     o('Favoritos del menú',nf?`Tiene ${nf}. Salen de primeros en el menú`:'Las cinco pantallas que más usa, de primeras',()=>escogerDe('Favoritos del menú',Object.fromEntries(vistasMias().map(v=>[v,nombreVista(v)])),APARATO.favoritos||[],l=>{if(l.length>5)throw noVale('Escoja máximo 5.');guardarGusto({favoritos:l});tostar('Favoritos guardados.')},{nota:'Escoja máximo 5. Se guardan en este aparato.'})),
-    menuDe().includes('resumen')&&o('Armar mi inicio',no?`Tiene ${no} ${no===1?'tarjeta escondida':'tarjetas escondidas'}`:'Escoja qué tarjetas ver en Resumen',()=>escogerDe('Armar mi inicio',TARJETAS,Object.keys(TARJETAS).filter(k=>!(APARATO.oculta||[]).includes(k)),l=>{guardarGusto({oculta:Object.keys(TARJETAS).filter(k=>!l.includes(k))});tostar('Listo.')},{nota:'Marque lo que quiere ver. Se guarda en este aparato.'})),
+    menuDe().includes('resumen')&&o('Armar mi inicio',no?`Tiene ${no} ${no===1?'tarjeta escondida':'tarjetas escondidas'}`:'Escoja qué tarjetas ver en Resumen',()=>escogerDe('Armar mi inicio',TARJETAS,Object.keys(TARJETAS).filter(k=>!(APARATO.oculta||[]).includes(k)),l=>{guardarGusto({oculta:Object.keys(TARJETAS).filter(k=>!l.includes(k))});tostar('Listo.')},{nota:'Encienda lo que quiere ver. Se guarda en este aparato.',todos:true})),
     o('Color de los botones',TINTE[APARATO.tinte||''],()=>formulario('Color de los botones',[['tinte','Color','lista',{de:TINTE,valor:APARATO.tinte||''}]],async d=>{guardarGusto({tinte:d.tinte||''});pintarTinte()})),
-    'vibrate' in navigator&&o('Vibrar al guardar',APARATO.quieto?'Apagado. Toque para encender':'Encendido. Toque para apagar',()=>{guardarGusto({quieto:!APARATO.quieto});vibrar(40);pintarComodo()}),
+    'vibrate' in navigator&&(()=>{const di=()=>APARATO.quieto?'Apagado':'Encendido',b=o('Vibrar al guardar',di(),()=>{guardarGusto({quieto:!APARATO.quieto});vibrar(40);b.setAttribute('aria-checked',!APARATO.quieto);b.querySelector('small').textContent=di()});b.setAttribute('role','switch');b.setAttribute('aria-checked',!APARATO.quieto);b.append(el('span',{className:'sw','aria-hidden':'true'}));return b})(),
     o('Atajos de teclado','Para trabajar más rápido en el computador',verAtajos)),
     ...caja('Avisos',o('Qué avisos recibir','Escoja cuáles y silencie por horas',misAvisos),o('Avisos anteriores','Los últimos que mandó el sistema',avisosViejos)),
     ...caja('Control',jefe()&&o('Pasar pendientes','De una persona a otra, por vacaciones o incapacidad',pasarPendientes),cargo==='administrador'&&!viendoComo&&o('Ver como otra persona','Revise qué puede mirar cada empleado',verComo),

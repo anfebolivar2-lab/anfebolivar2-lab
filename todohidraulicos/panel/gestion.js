@@ -146,6 +146,19 @@ FZ.addEventListener('submit',e=>{
   guardarCotiza(o,items);
 });
 
+// ---------- Interruptores: los de sí o no, y uno que prende o apaga todo el grupo ----------
+const conInterruptor=(input,texto)=>{input.classList.add('sw');return el('label',{className:'suiche'},el('span',{textContent:texto}),input)};
+function encenderTodo(caja){
+  const t=el('input',{type:'checkbox',className:'sw'}),l=el('label',{className:'suiche todos'},el('span',{textContent:'Todos'}),t);
+  const hijos=()=>[...caja.querySelectorAll('input.sw')].filter(x=>x!==t&&!x.closest('label').hidden);
+  l.revisa=()=>{const h=hijos(),n=h.filter(x=>x.checked).length;l.hidden=h.length<3;t.checked=n>0&&n===h.length;t.indeterminate=n>0&&n<h.length};
+  // Quedan marcados de una vez; solo el movimiento sale uno detrás de otro
+  t.addEventListener('change',()=>{const h=hijos(),si=t.checked;h.forEach((x,i)=>{x.style.setProperty('--espera',Math.min(i*45,450)+'ms');x.checked=si});setTimeout(()=>h.forEach(x=>x.style.removeProperty('--espera')),900);h[0]?.dispatchEvent(new Event('change',{bubbles:true}))});
+  // Espera a que las demás reglas del formulario terminen de marcar
+  caja.addEventListener('change',e=>{if(e.target!==t)setTimeout(l.revisa)});
+  return l;
+}
+
 // Empleados: solo administración. La cuenta la crea una función del servidor que vuelve a revisar el permiso
 const Q=$('#empleado'),FQ=Q.querySelector('form'),avisoQ=Q.querySelector('.error');
 let editando=null;
@@ -156,13 +169,14 @@ function pintarEmpleados(){
 }
 FQ.rol.replaceChildren(...Object.entries(LISTA).map(([g,[,l]])=>el('optgroup',{label:g},...Object.entries(l).map(([value,textContent])=>el('option',{value,textContent})))));
 FQ.nivel.replaceChildren(...Object.entries(NIVEL).map(([value,textContent])=>el('option',{value,textContent})));
-$('#empermisos').append(...Object.entries(PERMITE).map(([value,[nombre]])=>el('label',{className:'casilla'},el('input',{type:'checkbox',name:'permiso',value}),el('span',{textContent:nombre}))));
+$('#empermisos').append(...Object.entries(PERMITE).map(([value,[nombre]])=>conInterruptor(el('input',{type:'checkbox',name:'permiso',value,className:'sino'}),nombre)));
+const todosPermisos=encenderTodo($('#empermisos'));$('#empermisos').prepend(todosPermisos);
 const casillas=()=>[...FQ.querySelectorAll('[name=permiso]')];
 // Muestra solo los módulos que ese nivel puede tener y marca los que correspondan
 function ponerAcceso(n,marcados){
   const van=modulosDe(n),jefe=FQ.rol.value==='administrador';
   FQ.nivel.value=n;FQ.nivel.disabled=jefe;$('#emveces').hidden=jefe;$('#emve').textContent=jefe?'Ve y maneja todo, y es el único que crea perfiles.':VE[n];
-  casillas().forEach(c=>{const si=van.includes(c.value);c.closest('label').hidden=!si;c.checked=si&&(!marcados||marcados.includes(c.value))});
+  casillas().forEach(c=>{const si=van.includes(c.value);c.closest('label').hidden=!si;c.checked=si&&(!marcados||marcados.includes(c.value))});todosPermisos.revisa();
 }
 const porCargo=()=>ponerAcceso(nivelDe(FQ.rol.value),DEFECTO[FQ.rol.value]);
 FQ.rol.addEventListener('change',porCargo);
@@ -226,9 +240,10 @@ $('#nuevoempleado').addEventListener('click',()=>fichaEmpleado());
 const I=$('#hacerinforme'),FI=I.querySelector('form');
 const PARTES={resumen:'Resumen explicado',cifras:'Cifras clave',graficas:'Gráficas',tipos:'Tipos de equipo',valor:'Trabajos de mayor valor',cartera:'Cartera',pagos:'Dinero recibido',tecnicos:'Trabajo por técnico',inventario:'Inventario y ventas',equipos:'Lista de equipos',visitas:'Lista de visitas'};
 const MODELOS={Completo:Object.keys(PARTES),Gerencia:['resumen','cifras','graficas','valor','cartera'],Dinero:['resumen','cifras','valor','cartera','pagos','inventario'],Taller:['resumen','tipos','tecnicos','inventario','equipos'],Visitas:['resumen','visitas']};
-$('#partes').append(...Object.entries(PARTES).map(([k,t])=>el('label',{},el('input',{type:'checkbox',name:'parte',value:k,checked:true}),t)));
+$('#partes').append(...Object.entries(PARTES).map(([k,t])=>conInterruptor(el('input',{type:'checkbox',name:'parte',value:k,checked:true}),t)));
+const todasPartes=encenderTodo($('#partes'));$('#partes').querySelector('legend').after(todasPartes);
 const marcadas=()=>[...FI.querySelectorAll('[name=parte]:checked')].map(x=>x.value);
-function verModelo(){const m=marcadas().join();for(const b of $('#tiposinforme').children)b.setAttribute('aria-pressed',MODELOS[b.textContent].join()===m)}
+function verModelo(){const m=marcadas().join();for(const b of $('#tiposinforme').children)b.setAttribute('aria-pressed',MODELOS[b.textContent].join()===m);todasPartes.revisa()}
 $('#tiposinforme').append(...Object.keys(MODELOS).map(t=>boton(t,()=>{FI.querySelectorAll('[name=parte]').forEach(x=>{x.checked=MODELOS[t].includes(x.value)});verModelo()})));
 FI.addEventListener('change',verModelo);verModelo();
 function informeDe(){

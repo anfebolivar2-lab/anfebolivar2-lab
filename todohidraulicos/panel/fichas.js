@@ -167,7 +167,7 @@ $('#volver2').addEventListener('click',()=>{DC.hidden=true;cerrarSesion()});
 $('#doble').addEventListener('click',async()=>{
   try{
     const u=await api('GET','/auth/v1/user'),activo=u.factors?.find(f=>f.status==='verified');
-    if(activo){detalle('Doble verificación',[['Estado','Activa: al entrar se pide un código del celular.']],[boton('Desactivar',()=>confirm('¿Desactivar la doble verificación? La cuenta queda protegida solo con la contraseña.')&&intentar(async()=>{await api('DELETE','/auth/v1/factors/'+activo.id);X.close()},'Doble verificación desactivada.'),'peligro')]);return}
+    if(activo){detalle('Doble verificación',[['Estado','Activa: al entrar se pide un código del celular.']],[boton('Desactivar',()=>confirm('¿Desactivar la doble verificación? La cuenta queda protegida solo con la contraseña.')&&intentar(async()=>{await api('DELETE','/auth/v1/factors/'+activo.id);X.close()},'Doble verificación desactivada.').then(()=>api('GET','/auth/v1/user')).then(protegerCuenta,()=>{}),'peligro')]);return}
     for(const f of u.factors||[])await api('DELETE','/auth/v1/factors/'+f.id);
     const f=await api('POST','/auth/v1/factors',{factor_type:'totp',friendly_name:'Celular',issuer:'TODOHIDRAULICOS'});
     formulario('Activar doble verificación',[['codigo','Código de 6 números que muestra la aplicación','texto',{req:true,max:6}]],async d=>{
@@ -183,12 +183,13 @@ $('#doble').addEventListener('click',async()=>{
 // ---------- Avisos al celular, aunque el panel esté cerrado ----------
 const deB64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 let conPush=false;
-async function verPush(){try{const r=await navigator.serviceWorker?.getRegistration('/todohidraulicos/panel/'),s=await r?.pushManager?.getSubscription();conPush=!!s;if(s)$('#avisos b').textContent='Quitar avisos de este celular';return s}catch{return null}}
+function pintarAvisos(){$('#avisos').setAttribute('aria-checked',conPush)}
+async function verPush(){try{const r=await navigator.serviceWorker?.getRegistration('/todohidraulicos/panel/'),s=await r?.pushManager?.getSubscription();conPush=!!s;pintarAvisos();return s}catch{return null}}
 $('#avisos').addEventListener('click',async e=>{
   const b=e.currentTarget;sonido??=new AudioContext();b.disabled=true;
   try{
     const ya=await verPush();
-    if(ya){await api('DELETE','/rest/v1/suscripciones?destino=eq.'+encodeURIComponent(ya.endpoint));await ya.unsubscribe();conPush=false;b.textContent='Activar avisos';tostar('Este celular ya no recibe avisos.')}
+    if(ya){await api('DELETE','/rest/v1/suscripciones?destino=eq.'+encodeURIComponent(ya.endpoint));await ya.unsubscribe();conPush=false;pintarAvisos();tostar('Este celular ya no recibe avisos.')}
     else if(!('serviceWorker' in navigator)||!('PushManager' in window))tostar('Aquí solo suena mientras el panel esté abierto. En iPhone, primero agregue el panel a la pantalla de inicio.');
     else if(await Notification.requestPermission()!=='granted')tostar('No dio permiso. Actívelo en los ajustes del navegador.');
     else{
@@ -197,7 +198,7 @@ $('#avisos').addEventListener('click',async e=>{
       if(!r.active)await new Promise(s=>{const w=r.installing||r.waiting;w.addEventListener('statechange',()=>w.state==='activated'&&s())});
       const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:deB64(publica)});
       try{await api('POST','/rest/v1/suscripciones',{destino:s.endpoint})}catch(x){if(x.codigo!=='23505'){await s.unsubscribe();throw x}}
-      conPush=true;b.textContent='Quitar avisos de este celular';tostar('Listo: le llegará un aviso cuando entre una visita.');
+      conPush=true;pintarAvisos();tostar('Listo: le llegará un aviso cuando entre una visita.');
     }
   }catch(x){tostar(x.estado?mensaje(x):'No se pudieron activar los avisos en este equipo.')}
   b.disabled=false;

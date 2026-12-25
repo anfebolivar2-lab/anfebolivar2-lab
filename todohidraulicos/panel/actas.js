@@ -22,7 +22,8 @@ function campo([k,etiqueta,tipo='texto',x={}]){
   if(x.lista)e.setAttribute('list',x.lista);if(x.guia)e.placeholder=x.guia;
   e.required=!!x.req;if(tipo==='si')e.checked=!!x.valor;else if(x.valor!=null)e.value=x.valor;
   leerF.push(()=>[k,tipo==='si'?e.checked:tipo==='numero'?e.value===''?null:+e.value:e.value.trim()||null]);
-  return tipo==='si'?el('label',{className:'permiso'},e,el('span',{textContent:etiqueta})):el('label',{},etiqueta+(x.req||tipo==='lista'?'':' (opcional)'),e);
+  if(tipo==='si'){e.classList.add('sino');return conInterruptor(e,etiqueta)}
+  return el('label',{},etiqueta+(x.req||tipo==='lista'?'':' (opcional)'),e);
 }
 // La firma se guarda como un trazo, no como foto: pesa muy poco y no puede llevar nada más
 function campoFirma(k,etiqueta){
@@ -41,9 +42,9 @@ function campoItems(k,etiqueta,x){
   leerF.push(()=>[k,[...caja.children].map(r=>{const p=elegido(r.querySelector('.d').value);if(!p)throw 'Elija cada producto de la lista.';return {p:p.id,c:+r.querySelector('.c').value,v:+r.querySelector('.v').value}})]);
   return el('div',{},el('p',{className:'nota',textContent:etiqueta}),caja,boton('Agregar producto',()=>{if(caja.children.length<30)fila().querySelector('input').focus()}));
 }
-function formulario(titulo,campos,guardar,{boton:t='Guardar',nota=''}={}){
+function formulario(titulo,campos,guardar,{boton:t='Guardar',nota='',todos=false}={}){
   leerF=[];guardaF=guardar;avisoF.textContent='';$('#fmtitulo').textContent=titulo;$('#fmnota').textContent=nota;$('#fmnota').hidden=!nota;
-  $('#campos').replaceChildren(...campos.map(campo));FF.querySelector('.fuerte').textContent=t;if(!FMO.open)FMO.showModal();
+  $('#campos').replaceChildren(...campos.map(campo));if(todos){const g=el('div',{role:'group','aria-label':titulo}),l=[...$('#campos').querySelectorAll('.suiche')];l[0].before(g);g.append(...l);const t=encenderTodo(g);g.prepend(t);t.revisa()}FF.querySelector('.fuerte').textContent=t;if(!FMO.open)FMO.showModal();
 }
 FF.addEventListener('submit',async e=>{
   e.preventDefault();

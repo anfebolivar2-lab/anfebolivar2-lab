@@ -219,7 +219,7 @@ $('#precioganancia').addEventListener('click',()=>{
 // ---------- Ocultar los valores en la pantalla y cierre por inactividad ----------
 const guardaLocal=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{/* este navegador no deja guardar */}};
 const leeLocal=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
-function taparValores(si){document.body.classList.toggle('neg-tapado',si);const b=$('#tapar');b.setAttribute('aria-pressed',si);b.textContent=si?'Mostrar valores':'Ocultar valores';guardaLocal('th-tapado',si?'1':'')}
+function taparValores(si){document.body.classList.toggle('neg-tapado',si);const b=$('#tapar');b.setAttribute('aria-checked',si);b.querySelector('small').textContent=si?'El dinero está tapado':'Tapa el dinero cuando otra persona mira su pantalla';guardaLocal('th-tapado',si?'1':'')}
 $('#tapar').addEventListener('click',()=>taparValores(!document.body.classList.contains('neg-tapado')));
 taparValores(leeLocal('th-tapado')==='1');
 let ultimoToque=Date.now();

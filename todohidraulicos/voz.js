@@ -47,13 +47,13 @@ const VOZ=(()=>{
     const b=nodo('button',null,'micro',icono('mic'));b.type='button';let g=null;
     const pie='Grabar una nota de voz';b.setAttribute('aria-label',pie);b.title='Mantenga oprimido para grabar o toque una vez';
     function monta(){
-      const [ca,xa]=lienzo('anillovoz',150,150),[co,xo]=lienzo('vivavoz',110,26),grande=nodo('b','0:00'),estado=nodo('small','Grabando'),chico=nodo('span','0:00','tiempovoz'),pista=nodo('p','‹ Deslice para cancelar','deslice'),cand=nodo('span',null,'candado',icono('candado'));
+      const [ca,xa]=lienzo('anillovoz',150,150),[co,xo]=lienzo('vivavoz',110,26),grande=nodo('b','0:00'),estado=nodo('small','Grabando'),chico=nodo('span','0:00','tiempovoz'),pista=nodo('p','‹ Deslice para cancelar · Suba para dejar fijo','deslice'),cand=nodo('span',null,'candado',icono('candado'));
       const quita=nodo('button','Cancelar','quitavoz');quita.type='button';quita.addEventListener('click',()=>acaba(false));
       const capa=nodo('div',null,'capavoz',nodo('div',null,'relojvoz',ca,nodo('div',null,'',grande,estado)),pista,cand),barra=nodo('div',null,'barravoz',nodo('i'),chico,co,quita);
       op.capa.append(capa);op.barra.prepend(barra);op.barra.classList.add('graba');
       return {capa,barra,quita,xa,xo,grande,estado,chico,pista,cand};
     }
-    function fija(){if(!g||g.fijo)return;g.fijo=true;g.v.capa.classList.add('fija');g.v.barra.classList.add('fija');g.v.estado.textContent='Manos libres';b.replaceChildren(icono('sube'));b.classList.add('envia');b.setAttribute('aria-label','Enviar la nota de voz');vibra(20)}
+    function fija(){if(!g||g.fijo)return;g.fijo=true;b.style.removeProperty('--sube');g.v.capa.classList.add('fija');g.v.barra.classList.add('fija');g.v.estado.textContent='Manos libres';b.replaceChildren(icono('sube'));b.classList.add('envia');b.setAttribute('aria-label','Enviar la nota de voz');vibra(20)}
     const vibra=n=>{if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(n)};
     async function empieza(fijo){
       if(g)return;const yo=g={inicio:0,niveles:[],fijo:false,v:null,modo:op.modo(),dicho:'',trozos:[]};if(!yo.modo){g=null;return}
@@ -67,11 +67,12 @@ const VOZ=(()=>{
           if(g!==yo){suelta(yo);return}
           yo.rec.start();flujo.getTracks()[0].onended=()=>g===yo&&acaba(true);
         }else{
-          const v=yo.oye=new Oido();v.lang='es-CO';v.continuous=true;v.interimResults=true;
+          const escucha=()=>{const v=yo.oye=new Oido(),antes=yo.dicho,desde=performance.now();yo.oyo=false;v.lang='es-CO';v.continuous=true;v.interimResults=true;
           // Algunos celulares repiten lo ya dicho en cada resultado: si el nuevo empieza igual, lo reemplaza
-          v.onresult=r=>{const l=[];for(const x of r.results){const t=x[0].transcript.trim();if(l.length&&t.toLowerCase().startsWith(l.at(-1).toLowerCase()))l.pop();if(t)l.push(t)}yo.dicho=l.join(' ');yo.empuje=1};
+          v.onresult=r=>{const l=[];for(const x of r.results){const t=x[0].transcript.trim();if(l.length&&t.toLowerCase().startsWith(l.at(-1).toLowerCase()))l.pop();if(t)l.push(t)}yo.dicho=[antes,...l].filter(Boolean).join(' ');yo.empuje=1};
           v.onerror=x=>{if(x.error==='not-allowed'||x.error==='service-not-allowed')yo.error='permiso';else if(x.error==='network')yo.error='red'};
-          v.onend=()=>{yo.oyo=true;if(yo.espera)yo.espera();else if(g===yo)acaba(!yo.error)};v.start();
+          // En muchos celulares el dictado se apaga con cada pausa: mientras siga grabando, vuelve a escuchar
+          v.onend=()=>{yo.oyo=true;if(yo.espera)return yo.espera();if(g!==yo)return;yo.cortes=performance.now()-desde<400?(yo.cortes||0)+1:0;if(yo.error||yo.cortes>3)return void acaba(!yo.error);setTimeout(()=>{if(g===yo)try{escucha()}catch{acaba(true)}},120)};v.start()};escucha();
         }
       }catch(e){if(g===yo)g=null;suelta(yo);op.aviso(/NotAllowed|Security/.test(e.name)?'No hay permiso para usar el micrófono. Actívelo en su navegador o escriba su pregunta.':'No se encontró un micrófono. Escriba su pregunta.');return}
       yo.inicio=performance.now();yo.v=monta();b.classList.add('grabando');vibra(15);if(fijo||yo.solto)fija();
@@ -89,9 +90,9 @@ const VOZ=(()=>{
     function suelta(x){x.flujo?.getTracks().forEach(t=>{t.onended=null;t.stop()});x.fuente?.disconnect();if(x.oye&&!x.oyo)try{x.oye.abort()}catch{/* ya había parado */}}
     async function acaba(manda){
       const x=g;if(!x)return;g=null;const dura=(performance.now()-x.inicio)/1000;
-      x.v?.capa.remove();x.v?.barra.remove();op.barra.classList.remove('graba');b.classList.remove('grabando','envia');b.replaceChildren(icono('mic'));b.setAttribute('aria-label',pie);
+      x.v?.capa.remove();x.v?.barra.remove();op.barra.classList.remove('graba');b.classList.remove('grabando','envia');b.style.removeProperty('--sube');b.replaceChildren(icono('mic'));b.setAttribute('aria-label',pie);
       if(x.rec&&x.rec.state!=='inactive')await new Promise(r=>{x.rec.onstop=r;x.rec.stop()});
-      if(x.oye&&!x.oyo&&manda)await new Promise(r=>{x.espera=r;x.oye.stop();setTimeout(r,2500)});
+      if(x.oye&&!x.oyo&&manda)await new Promise(r=>{x.espera=r;try{x.oye.stop()}catch{r()}setTimeout(r,2500)});
       suelta(x);if(!manda){if(x.error)op.aviso(x.error==='permiso'?'No hay permiso para usar el micrófono. Actívelo en su navegador o escriba su pregunta.':'Para dictar se necesita internet.');return}
       if(x.modo==='dictado')return x.dicho?op.fin({texto:x.dicho}):op.aviso('No se oyó nada. Acérquese al micrófono e intente de nuevo.');
       if(dura<.7||Math.max(0,...x.niveles)<.03)return op.aviso('No se oyó nada. Acérquese al micrófono e intente de nuevo.');
@@ -100,7 +101,7 @@ const VOZ=(()=>{
     // Un toque corto deja la grabación fija; oprimido, manda al soltar
     let x0=0,y0=0,bajo=0,aqui=false;
     b.addEventListener('pointerdown',e=>{if(e.button||g?.fijo||b.disabled)return;aqui=true;x0=e.clientX;y0=e.clientY;bajo=performance.now();if(!op.antes()){aqui=false;return}try{b.setPointerCapture(e.pointerId)}catch{/* sigue sin captura */}empieza(false)});
-    b.addEventListener('pointermove',e=>{if(!aqui||!g?.v||g.fijo)return;const x=Math.min(0,e.clientX-x0),y=Math.min(0,e.clientY-y0);g.v.pista.style.setProperty('--x',x/2+'px');if(x<-80){aqui=false;acaba(false);vibra(10)}else if(y<-50)fija()});
+    b.addEventListener('pointermove',e=>{if(!aqui||!g?.v||g.fijo)return;const x=Math.min(0,e.clientX-x0),y=Math.min(0,e.clientY-y0);g.v.pista.style.setProperty('--x',x/2+'px');b.style.setProperty('--sube',Math.max(-46,y)+'px');if(x<-80){aqui=false;acaba(false);vibra(10)}else if(y<-45)fija()});
     const alza=()=>{if(!aqui)return;aqui=false;ctx?.resume();if(!g||g.fijo)return;if(!g.v){g.solto=true;return}if(performance.now()-bajo<450)fija();else acaba(true)};
     b.addEventListener('pointerup',alza);b.addEventListener('pointercancel',()=>{if(aqui){aqui=false;acaba(false)}});
     let recien=0;b.addEventListener('pointerdown',()=>{recien=g?.fijo?0:performance.now()});

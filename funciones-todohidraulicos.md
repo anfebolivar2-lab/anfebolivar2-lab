@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **286**
-- Pendientes: **203**
+- Hechas: **325**
+- Pendientes: **164**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -36,17 +36,17 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 25. Visitas de la página: cuántas personas entran y qué miran.
 
 ## Cliente
-- [ ] 26. Programa de referidos: un beneficio por recomendar a otro cliente.
-- [ ] 27. Puntos por compras: se cambian por descuentos.
-- [ ] 28. Recordar el horómetro: el cliente lo anota y sabe cuándo toca servicio.
-- [ ] 29. Avisos en el celular del cliente: cuando su equipo cambia de etapa.
-- [ ] 30. Pedir recogida del equipo: con dirección, foto y hora.
-- [ ] 31. Código para recoger: solo se entrega a quien lo muestre.
-- [ ] 32. Descargar todo en un paquete: fotos, informes y recibos de su máquina.
-- [ ] 33. Gasto por máquina: cuánto ha invertido el cliente en cada una.
-- [ ] 34. ¿Reparar o cambiar?: compara el arreglo con un equipo nuevo.
-- [ ] 35. Calendario de servicios: próximos mantenimientos de todas sus máquinas.
-- [ ] 36. Pregunta directa al taller: queda guardada en la orden.
+- [x] 26. Programa de referidos: un beneficio por recomendar a otro cliente.
+- [x] 27. Puntos por compras: se cambian por descuentos.
+- [x] 28. Recordar el horómetro: el cliente lo anota y sabe cuándo toca servicio.
+- [x] 29. Avisos en el celular del cliente: cuando su equipo cambia de etapa.
+- [x] 30. Pedir recogida del equipo: con dirección, foto y hora.
+- [x] 31. Código para recoger: solo se entrega a quien lo muestre.
+- [x] 32. Descargar todo en un paquete: fotos, informes y recibos de su máquina.
+- [x] 33. Gasto por máquina: cuánto ha invertido el cliente en cada una.
+- [x] 34. ¿Reparar o cambiar?: compara el arreglo con un equipo nuevo.
+- [x] 35. Calendario de servicios: próximos mantenimientos de todas sus máquinas.
+- [x] 36. Pregunta directa al taller: queda guardada en la orden.
 - [x] 37. Encuesta un mes después: para saber si el arreglo salió bueno.
 
 ## Recepción
@@ -257,18 +257,18 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 212. Ventana de novedades: muestra lo último que se agregó.
 
 ## Cliente y empresas grandes
-- [ ] 213. Tablero de flota: qué máquinas están trabajando, paradas o en taller.
-- [ ] 214. Presupuesto anual: cuánto debería reservar para mantenimiento.
-- [ ] 215. Centro de costos: cada gasto queda en la obra correcta.
-- [ ] 216. Aprobación en dos pasos: primero mantenimiento y luego compras.
-- [ ] 217. Tope por persona: hasta qué valor puede aprobar cada quien.
-- [ ] 218. Reporte del operador: avisa una falla escaneando el QR de la máquina.
-- [ ] 219. Revisión diaria del operador: marca aceite, fugas y mangueras.
-- [ ] 220. Cambiar la máquina de obra: guarda dónde está cada una.
-- [ ] 221. Manual de su máquina: guardado junto a su historial.
-- [ ] 222. Reunión por video: ver la falla antes de viajar.
-- [ ] 223. Tiempo de respuesta acordado: muestra si se le cumplió.
-- [ ] 224. Reporte mensual para la empresa: trabajos, gastos y pendientes.
+- [x] 213. Tablero de flota: qué máquinas están trabajando, paradas o en taller.
+- [x] 214. Presupuesto anual: cuánto debería reservar para mantenimiento.
+- [x] 215. Centro de costos: cada gasto queda en la obra correcta.
+- [x] 216. Aprobación en dos pasos: primero mantenimiento y luego compras.
+- [x] 217. Tope por persona: hasta qué valor puede aprobar cada quien.
+- [x] 218. Reporte del operador: avisa una falla escaneando el QR de la máquina.
+- [x] 219. Revisión diaria del operador: marca aceite, fugas y mangueras.
+- [x] 220. Cambiar la máquina de obra: guarda dónde está cada una.
+- [x] 221. Manual de su máquina: guardado junto a su historial.
+- [x] 222. Reunión por video: ver la falla antes de viajar.
+- [x] 223. Tiempo de respuesta acordado: muestra si se le cumplió.
+- [x] 224. Reporte mensual para la empresa: trabajos, gastos y pendientes.
 
 ## Recepción y entrega
 - [ ] 225. Llegada anunciada: el cliente avisa que va en camino con el equipo.
@@ -379,22 +379,22 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 314. Página de error útil: guía a quien abre un enlace viejo.
 
 ## Cuenta del cliente
-- [ ] 315. Elegir cómo avisarle: WhatsApp, llamada o correo.
-- [ ] 316. Horas para no molestar.
-- [ ] 317. Notas privadas del cliente: en cada máquina.
-- [ ] 318. Foto de perfil de la máquina.
-- [ ] 319. Apodo de la máquina: «La amarilla» o «La 03».
-- [ ] 320. Vender la máquina con su historial: pasa al nuevo dueño.
-- [ ] 321. Comparar dos máquinas: gastos y fallas.
-- [ ] 322. Descargar facturas por año.
-- [ ] 323. Datos de facturación: el cliente los corrige.
-- [ ] 324. Varias obras por empresa.
-- [ ] 325. Ver quién aprobó cada gasto.
-- [ ] 326. Solicitar crédito: con documentos adjuntos.
-- [ ] 327. Cancelar un pedido: antes de que se despache.
-- [ ] 328. Reportar una garantía: con foto y número de orden.
-- [ ] 329. Calificar al técnico de la visita.
-- [ ] 330. Cerrar la cuenta: desde el mismo enlace.
+- [x] 315. Elegir cómo avisarle: WhatsApp, llamada o correo.
+- [x] 316. Horas para no molestar.
+- [x] 317. Notas privadas del cliente: en cada máquina.
+- [x] 318. Foto de perfil de la máquina.
+- [x] 319. Apodo de la máquina: «La amarilla» o «La 03».
+- [x] 320. Vender la máquina con su historial: pasa al nuevo dueño.
+- [x] 321. Comparar dos máquinas: gastos y fallas.
+- [x] 322. Descargar facturas por año.
+- [x] 323. Datos de facturación: el cliente los corrige.
+- [x] 324. Varias obras por empresa.
+- [x] 325. Ver quién aprobó cada gasto.
+- [x] 326. Solicitar crédito: con documentos adjuntos.
+- [x] 327. Cancelar un pedido: antes de que se despache.
+- [x] 328. Reportar una garantía: con foto y número de orden.
+- [x] 329. Calificar al técnico de la visita.
+- [x] 330. Cerrar la cuenta: desde el mismo enlace.
 
 ## Agenda y citas
 - [ ] 331. Duración según el servicio: no todas las citas tardan igual.

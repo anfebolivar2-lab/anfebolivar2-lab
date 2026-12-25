@@ -1,6 +1,6 @@
 // Lo que el panel publica en la página: solicitudes, preguntas, máquinas usadas, equipo, constancias, códigos y el QR
 const DATOPQR={cuando:'Hora',empresa:'Empresa',frecuencia:'Compra',recoge:'Pasa por él',sede:'Lo recoge en',nit:'NIT',maquinas:'Máquinas que tiene',ciudad:'Ciudad',trato:'Qué quiere',equipo:'Máquina',marca:'Marca y modelo',ano:'Año',municipio:'Municipio',precio:'Precio',cuantos:'Personas',texto:'Texto que sale en la página'};
-const datosPqr=q=>[...q.clase==='capacitacion'?['Curso: '+(fichas.find(f=>f.id===q.datos?.curso)?.titulo||'ya no está en la lista')]:[],...Object.entries(q.datos||{}).filter(([k,v])=>DATOPQR[k]&&v).map(([k,v])=>`${DATOPQR[k]}: ${String(v).slice(0,300)}`)];
+const datosPqr=q=>[...q.clase==='capacitacion'?['Curso: '+(fichas.find(f=>f.id===q.datos?.curso)?.titulo||'ya no está en la lista')]:[],...Object.entries(q.portal_id?{}:q.datos||{}).filter(([k,v])=>DATOPQR[k]&&v).map(([k,v])=>`${DATOPQR[k]}: ${String(v).slice(0,300)}`),...datosPortal(q)];
 const inscritos=id=>pqr.reduce((n,q)=>n+(q.clase==='capacitacion'&&q.datos?.curso===id?+q.datos.cuantos||0:0),0);
 const cambiarPqr=async(q,d)=>{const n=await cambiarFila('pqr',q.id,d);pqr=pqr.map(y=>y.id===n.id?n:y);pintarServicio()};
 function botonesPqr(q){
@@ -14,7 +14,7 @@ function botonesPqr(q){
   if(q.clase==='proveedor'&&escribe('proveedor'))l.push(boton('Pasar a proveedores',()=>intentar(async()=>{if(deTipo('proveedor').some(f=>plano(f.titulo)===plano(d.empresa||q.nombre)))throw noVale('Ya está en la lista de proveedores.');await guardarFicha(null,{tipo:'proveedor',titulo:(d.empresa||q.nombre).slice(0,120),datos:{telefono:q.telefono,vende:q.mensaje.slice(0,200)}})},'Quedó en Proveedores.')));
   if(q.clase==='llamada')l.unshift(ir('Llamar','tel:'+q.telefono.replace(/[^\d+]/g,'')));
   if(q.clase==='capacitacion'&&escribe('constancia'))l.push(boton('Hacer constancia',()=>{const c=fichas.find(f=>f.id===d.curso);formulario('Constancia de capacitación',[['titulo','Nombre de quien asistió','texto',{req:true,valor:q.nombre}],['curso','Curso','texto',{req:true,valor:c?.titulo}],['horas','Cuántas horas','numero',{paso:.5}],['fecha','Fecha del curso','fecha',{req:true,valor:c?.hasta||HOY()}]],r=>guardarFicha(null,{tipo:'constancia',titulo:r.titulo,fecha:r.fecha,datos:{curso:r.curso,horas:r.horas}}),{nota:'Queda en Listas, en «Constancias de capacitación». Allá se descarga en PDF.'})}));
-  return l;
+  return [...botonesPortal(q),...l];
 }
 // La foto se achica en el celular antes de subirla
 function fotoPersona(f){

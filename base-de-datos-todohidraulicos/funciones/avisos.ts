@@ -1,4 +1,4 @@
-// Avisa al celular del equipo: visita nueva, pendientes del día, informe del mes o versión nueva. El aviso va sin datos del cliente.
+// Avisa al celular del equipo (visita nueva, pendientes, informe, versión nueva) y al del cliente que lo pidió en su cuenta. El aviso va sin datos.
 // Es pública a propósito: solo entrega lo que la base ya dejó pendiente y no devuelve nada.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
@@ -31,10 +31,11 @@ Deno.serve(async (req) => {
       const v = await fetch('https://todohidraulicos.vercel.app/todohidraulicos/panel/version.json', { signal: AbortSignal.timeout(8000) }).then((r) => r.ok ? r.json() : null).catch(() => null);
       if (typeof v?.version === 'string' && /^[0-9.]{5,20}$/.test(v.version)) await bd.rpc('version_publicada', { p: v.version });
     }
-    const { data: destinos } = await bd.rpc('tomar_avisos');
-    if (destinos?.length) {
+    const [equipo, clientes] = await Promise.all([bd.rpc('tomar_avisos'), bd.rpc('tomar_avisos_cliente')]);
+    const destinos = [...new Set([...(equipo.data ?? []), ...(clientes.data ?? [])] as string[])];
+    if (destinos.length) {
       const k = await llave(), firma = await crypto.subtle.importKey('jwk', k.privada, curva, false, ['sign']);
-      await Promise.all((destinos as string[]).map(async (d) => {
+      await Promise.all(destinos.map(async (d) => {
         const base = texto({ typ: 'JWT', alg: 'ES256' }) + '.' + texto({ aud: new URL(d).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://todohidraulicos.vercel.app' });
         const s = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, firma, new TextEncoder().encode(base));
         const r = await fetch(d, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${base}.${b64(s)}, k=${k.publica}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);

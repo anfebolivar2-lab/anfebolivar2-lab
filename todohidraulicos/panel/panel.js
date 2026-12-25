@@ -349,7 +349,7 @@ function fichaOrden(id,texto=''){
   T.querySelector('.acciones').replaceChildren(...a);
   T.querySelector('dl').replaceChildren(...[['Teléfono',o.telefono],['Correo',o.correo],['Marca',o.marca],['Modelo',o.modelo],['Ubicación',o.ubicacion],['Serie o placa',o.serie],['Falla',o.falla],['Cómo llegó',o.llegada],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Entregado el',o.entregada_en&&momento(o.entregada_en)],['Prioridad',PRIORIDAD[o.prioridad]],['Entrega prometida',o.prometida&&largo(o.prometida)+(atrasada(o)?' (atrasada)':'')],['Horómetro',o.horometro!=null&&o.horometro+' horas']].filter(x=>x[1]).map(([t,d])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:d}))));
   if(enTaller(o)&&rol!=='tecnico'&&!desconectado)T.querySelector('.acciones').append(boton('Recibir otro equipo de este cliente',()=>otroEquipo(o)));
-  $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);
+  $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);portalOrden();
   T.querySelector('.error').textContent=texto;
   if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});T.showModal()}
   verFotos(id);verVideos(id);

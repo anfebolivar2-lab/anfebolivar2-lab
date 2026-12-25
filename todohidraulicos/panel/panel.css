@@ -251,3 +251,4 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 #czmas{margin:12px 0}#czmas>*{margin-top:12px}.ve-foto{display:block;width:100%;max-width:260px;height:auto;border-radius:10px;margin-bottom:10px}#lfotoscz label{display:block;margin-bottom:10px}#lfotoscz:empty{display:none}
 .ve-firma{max-width:300px}#mixto[hidden]{display:none}#mixto{flex-wrap:wrap}#buscarventa{margin-top:12px}
 #caja .lista+.titulo,#caja .lista+h2,#cartera .lista+h2,#lventas~#buscarventa+div{margin-top:28px}
+.fotoportal{display:block;width:100%;height:auto;margin:0 0 12px;border-radius:12px}

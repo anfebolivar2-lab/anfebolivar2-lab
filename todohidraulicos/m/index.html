@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://wpmeaytoaelkgdtlgcfn.supabase.co; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<title>Reporte del operador · TODOHIDRAULICOS</title><meta name="description" content="Revisión diaria y aviso de fallas de una máquina."><meta name="theme-color" content="#0b0f17"><link rel="icon" href="/todohidraulicos/img/logo.webp"><link rel="stylesheet" href="/todohidraulicos/estilos.css"><link rel="stylesheet" href="/todohidraulicos/cliente/cliente.css"><script src="/todohidraulicos/comun.js" defer></script><script src="/todohidraulicos/m/m.js" defer></script>
+</head><body>
+<header class="nav quieta"><div class="wrap navin"><a class="brand" href="/todohidraulicos" aria-label="TODOHIDRAULICOS, inicio"><img src="/todohidraulicos/img/logo.webp" alt="" width="235" height="100"></a><div class="enlinea"><a class="ingresar" href="tel:+573158540467">Llamar</a></div></div></header>
+<main class="wrap hojacliente"><p class="eyebrow">Reporte del operador</p><h1 tabindex="-1">Cargando…</h1><p id="cual" role="status"></p>
+<div id="todo" hidden><form class="form" id="reporte" method="post" action="#"><label class="wide">Su nombre<input name="nombre" minlength="2" maxlength="80" autocomplete="name" required></label>
+<fieldset class="revisar wide" id="puntos"><legend>Revisión de hoy</legend></fieldset><label>Horas que marca<input name="horas" type="number" min="0" max="999999" step="any" inputmode="decimal"></label>
+<label class="wide">Algo raro que haya visto<textarea name="nota" maxlength="500"></textarea></label><button class="btn primary">Enviar la revisión</button><p class="aviso wide" role="status"></p></form>
+<h2>¿La máquina está fallando?</h2><form class="form" id="falla" method="post" action="#"><label class="wide">Qué le pasa<textarea name="nota" minlength="5" maxlength="1000" required></textarea></label><label class="wide">Foto<input name="foto" type="file" accept="image/*" capture="environment"></label><label class="autorizo wide"><input name="parada" type="checkbox"><span>La máquina quedó parada</span></label><button class="btn primary">Avisar la falla</button><p class="aviso wide" role="status"></p></form>
+<p class="noimprime"><a class="btn" href="tel:+573158540467">Llamar al taller</a> <a class="btn" id="manual" target="_blank" rel="noopener noreferrer" hidden>Ver el manual</a></p></div></main>
+</body></html>

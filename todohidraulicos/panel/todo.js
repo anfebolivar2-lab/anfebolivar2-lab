@@ -237,8 +237,8 @@ function pintarTablero(){
 ;
 // ===== panel/robot.js
 // «No soy un robot»: frena a los programas que prueban muchas claves. Lo revisa Supabase, no esta página.
-// La clave del sitio es pública. Vacía: apagado. Se enciende primero aquí y después en Supabase
-const CLAVE_ROBOT='';
+// La clave del sitio es pública (la secreta solo va en Supabase). Vacía: apagado
+const CLAVE_ROBOT='0x4AAAAAAHBt5ce_OYni_cbj';
 const RUTA_ROBOT=/^\/auth\/v1\/(token\?grant_type=password|recover|passkeys\/authentication\/options)/,FALLO_ROBOT='No se pudo confirmar que no es un robot. Intente de nuevo.';
 let bajaRobot=null;
 // El programa de Cloudflare solo se baja cuando hay que mostrar la casilla

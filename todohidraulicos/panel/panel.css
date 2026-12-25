@@ -273,3 +273,18 @@ body:not([data-rol=administrador]) .solojefe{display:none!important}
 #colores{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px}#colores span::before{content:'';display:inline-block;width:14px;height:14px;margin-right:7px;border-radius:4px;background:var(--tono);vertical-align:-2px}
 .viaje{margin:0;padding-left:16px;color:var(--muted);font-size:14px}.viaje.corto{color:var(--rojo)}
 @media(max-width:480px){#semanario{grid-template-columns:44px repeat(4,minmax(0,1fr));gap:4px;margin:0 -8px}#semanario>button,.tapada,.cerrada{padding:4px 5px;font-size:12px}.cita.tono{padding-left:9px!important}.horasem,.diasem{font-size:12px}}
+
+/* Comodidad: deshacer, gestos, varias a la vez, favoritos y color de los botones */
+#deshacer{position:fixed;z-index:7;left:50%;bottom:84px;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);padding:8px 8px 8px 18px;border:1px solid var(--borde);border-radius:14px;background:var(--alto);color:var(--white);box-shadow:0 8px 24px #0006;transform:translateX(-50%)}body:has(#deshacer:not([hidden])) #toast{bottom:auto;top:76px}#deshacer[hidden],#cinta[hidden],#varias[hidden],.escrito[hidden],.favoritos[hidden]{display:none}
+.escrito{grid-column:1/-1;display:grid;gap:10px;margin-bottom:14px;padding:14px;border:1px solid var(--yellow);border-radius:14px;background:var(--aviso)}.escrito p{margin:0}
+.enorden{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}.enorden label{flex:1 1 200px}.noesta{display:none!important}
+.tarjeta[data-orden],.tarjeta[data-cita]{touch-action:pan-y;-webkit-touch-callout:none;user-select:none}#kanban .tarjeta{touch-action:auto}
+.tarjeta.desliza{position:relative;transform:translateX(var(--dx));transition:none}.tarjeta.desliza::after{content:"Escribir";position:absolute;inset:0 auto 0 100%;display:grid;place-items:center;width:130px;color:var(--white);font-weight:700}.tarjeta.desliza.aderecha::after{content:"Llamar";inset:0 100% 0 auto}.tarjeta.desliza.lista{border-color:var(--yellow)}.tarjeta.desliza.lista::after{color:var(--oro)}
+#ordenes{overflow-x:clip}.eligiendo #ordenes .tarjeta[aria-pressed=true]{border-color:var(--yellow);box-shadow:inset 6px 0 var(--yellow)}
+#varias{position:sticky;z-index:3;bottom:10px;display:grid;gap:10px;margin-top:14px;padding:14px;border:1px solid var(--yellow);border-radius:16px;background:var(--alto)}
+#cinta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding:12px 16px;border:1px solid var(--yellow);border-radius:14px;background:var(--aviso)}
+.escondida{display:none!important}.favoritos{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #596575}.favoritos p{margin:6px 12px;color:var(--oro);font-size:13px;font-weight:700}
+.fichita.malo{border-color:#e5746d}.fichita meter{width:100%;height:14px}.captura-falla{max-width:100%;border-radius:12px}
+@media(min-width:1100px){.allado #orden[open]{position:fixed;z-index:5;inset:0 0 0 auto;width:42vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;overflow:auto}.allado #inventario{margin-right:42vw}}
+.tinte-azul{--yellow:#6db3ff}.tinte-verde{--yellow:#5fd394}.tinte-naranja{--yellow:#ff9d4d}.tinte-celeste{--yellow:#4fd3e0}
+@media print{#deshacer,#varias,#cinta{display:none!important}}

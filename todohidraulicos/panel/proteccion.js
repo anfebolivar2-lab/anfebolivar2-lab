@@ -12,6 +12,7 @@ async function protegerCuenta(u=usuarioActual){
   if(!sesion||!u||desconectado){caja.hidden=true;return}
   const l=[],doble=u.factors?.some(f=>f.status==='verified');
   if(claveDebil)l.push([claveDebil,boton('Cambiar contraseña',()=>pedirClave('Cambiar contraseña'),'fuerte')]);
+  const de=u.user_metadata?.clave_en||u.created_at?.slice(0,10);if(!claveDebil&&de&&de<masMeses(HOY(),-6))l.push([`Lleva más de seis meses con la misma contraseña (desde el ${fechaDia(de)}). Conviene cambiarla.`,boton('Cambiar contraseña',()=>pedirClave('Cambiar contraseña'),'fuerte')]);
   if(!doble&&jefe())l.push(['Falta la doble verificación. Con ella, nadie entra aunque sepa su contraseña.',boton('Activar doble verificación',()=>$('#doble').click(),'fuerte')]);
   if(l.length||jefe())try{
     const s=await api('POST','/rest/v1/rpc/mis_sesiones',{}),n=s.filter(x=>!x.actual).length;

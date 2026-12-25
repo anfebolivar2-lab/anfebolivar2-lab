@@ -34,6 +34,10 @@ async function pedir(metodo,ruta,datos){
 }
 let refrescando=null;
 async function api(metodo,ruta,datos){
+  if(viendoComo&&metodo!=='GET'&&!ruta.endsWith('/rpc/mi_nombre'))throw Object.assign(new Error('mirando'),{texto:'Está viendo como otra persona: aquí no se guarda nada.'});
+  const previo=guardarPrevio(metodo,ruta,datos),r=await llamar(metodo,ruta,datos);alGuardar(metodo,ruta,previo);return r;
+}
+async function llamar(metodo,ruta,datos){
   if(desconectado)throw new Error('sin_red');
   datos=conSede(metodo,ruta,datos);
   try{return await pedir(metodo,ruta,datos)}
@@ -48,6 +52,7 @@ const AVISOS={sin_saldo:'El cliente no tiene ese saldo a favor.',tiene_retorno:'
 const mensaje=e=>e.texto||AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
+  viendoComo=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
   guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol=cargo='';permisos=null;abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
@@ -70,7 +75,7 @@ async function abrir(){
   const yo=api('GET','/auth/v1/user').then(u=>{$('#micorreo').textContent=miCorreo=u.email;miId=u.id;pintarRecorridos();pintarNombre();trasCargar();mirarIngresos();protegerCuenta(u);return u},()=>null);
   api('POST','/rest/v1/rpc/mi_nombre',{}).then(n=>{miNombre=n||'';pintarNombre()},()=>{});
   await cargar(adelanto);
-  $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirPedida();
+  $('#entrada').hidden=true;$('#panel').hidden=false;ver(vista);abrirDestino();abrirPedida();
   yo.then(u=>{if(sesion&&u?.user_metadata?.temporal&&!C.open)pedirClave('Cree su propia contraseña')});
 }
 // La base entrega de a 1000 filas: se piden todas
@@ -132,13 +137,13 @@ function ver(v){
   vista=v;
   for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();
+  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();
   // El menú deja abierto solo el grupo donde se está
   MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }
 document.querySelectorAll('nav [data-vista]').forEach(b=>b.addEventListener('click',()=>ver(b.dataset.vista)));
 function tarjeta(v,conFecha=true){
-  return el('button',{type:'button',className:'tarjeta'+colorV(v),onclick:()=>ficha(v.id)},
+  return el('button',{type:'button',className:'tarjeta'+colorV(v),'data-cita':v.id,onclick:()=>ficha(v.id)},
     el('b',{textContent:v.nombre}),el('span',{className:'etiqueta '+v.estado,textContent:estadoV(v)}),
     el('small',{textContent:[conFecha&&largo(v.fecha),HORAS[v.hora],duraV(v),nombreDe(v.responsable_id)].filter(Boolean).join(' · ')}),el('span'),
     el('small',{textContent:v.equipo+(v.lugar?' · '+v.lugar:' · Ubicación GPS')}));
@@ -282,9 +287,9 @@ async function crear(f,ruta,datos,luego,sinInternet){
   b.disabled=true;err.textContent='Guardando…';
   try{
     const [nuevo]=await api('POST',ruta,datos);
-    f.reset();err.textContent='';luego(nuevo);
+    yaGuardado(f);f.reset();err.textContent='';luego(nuevo);
   }catch(e){
-    if(!e.estado&&sinInternet)try{await sinInternet();f.reset();err.textContent='';b.disabled=false;return}catch(x){err.textContent=x.message==='sin_llave'?SIN_LLAVE:'No se pudo guardar en este celular. Revise si tiene espacio libre.';b.disabled=false;return}
+    if(!e.estado&&sinInternet)try{await sinInternet();yaGuardado(f);f.reset();err.textContent='';b.disabled=false;return}catch(x){err.textContent=x.message==='sin_llave'?SIN_LLAVE:'No se pudo guardar en este celular. Revise si tiene espacio libre.';b.disabled=false;return}
     err.textContent=e.codigo==='23514'||e.codigo==='23502'?'Revise los datos: el teléfono debe tener al menos 7 números y el correo debe estar completo.':mensaje(e);
   }
   b.disabled=false;
@@ -316,14 +321,14 @@ FA.addEventListener('submit',e=>{
     if(f.length)subirFotos(o.id,f);
   },async()=>{await recibirSinRed(fila,f);deVisita=null;$('#viene').textContent='';limpiarFotos();pintar()});
 });
-const tarjetaOrden=o=>el('button',{type:'button',className:'tarjeta',onclick:()=>fichaOrden(o.id)},
+const tarjetaOrden=o=>el('button',{type:'button',className:'tarjeta','data-orden':o.id,onclick:()=>fichaOrden(o.id)},
     el('b',{textContent:o.nombre}),el('span',{className:'etiqueta '+o.estado,textContent:TALLER[o.estado]}),
     el('small',{textContent:ot(o)+' · '+o.equipo+(o.marca?' '+o.marca:'')+(enSede(o)==='sur'?' · '+SEDE.sur:'')}),el('span'),
     el('small',{textContent:['Llegó el '+momento(o.creada_en),nombreDe(o.tecnico_id)].filter(Boolean).join(' · ')}),el('span'),...o.datos?.fijada?[el('i',{className:'senal',textContent:'Fijada'})]:[],...etiquetaColor(o),...senales(o));
 function buscarOrden(){
   const q=plano($('#buscarorden').value.trim()),n=q.replace(/\D/g,''),e=$('#estadoorden').value;
   const s=$('#sedetaller').value,mia=o=>enSede(o)===miSede()?0:1,fija=o=>o.datos?.fijada&&enTaller(o)?0:1,peso=o=>enTaller(o)?['emergencia','urgente'].indexOf(o.prioridad)>>>0:9;
-  const l=ordenes.filter(o=>(!s||enSede(o)===s)&&(e==='todos'||(e==='atrasada'?atrasada(o):e==='cortos'?esCorto(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla,o.datos?.ref,o.datos?.etiqueta].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>fija(a)-fija(b)||Math.min(peso(a),8)-Math.min(peso(b),8)||mia(a)-mia(b));
+  const l=ordenes.filter(o=>(e==='archivada'?o.archivada:!o.archivada||q)&&(!s||enSede(o)===s)&&(e==='todos'||e==='archivada'||(e==='atrasada'?atrasada(o):e==='cortos'?esCorto(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla,o.datos?.ref,o.datos?.etiqueta].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>fija(a)-fija(b)||Math.min(peso(a),8)-Math.min(peso(b),8)||mia(a)-mia(b));
   $('#ordenes').replaceChildren(...l.length?l.map(tarjetaOrden):[vacio(ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
 }
 const momento=t=>new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'});
@@ -354,7 +359,7 @@ function fichaOrden(id,texto=''){
   if(enTaller(o)&&rol!=='tecnico'&&!desconectado)T.querySelector('.acciones').append(boton('Recibir otro equipo de este cliente',()=>otroEquipo(o)));
   $('#onota').value=o.nota||'';$('#oubicacion').value=o.ubicacion||'';fichaTrabajo(o);portalOrden();
   T.querySelector('.error').textContent=texto;
-  if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});T.showModal()}
+  if(!T.open){T.querySelectorAll('details').forEach(x=>{x.open=false});document.body.classList.contains('allado')?T.show():T.showModal()}
   verFotos(id);verVideos(id);
 }
 async function ponerOrden(datos,texto){
@@ -390,12 +395,12 @@ C.querySelector('form').addEventListener('submit',async e=>{
   const f=e.currentTarget,err=f.querySelector('.error');
   if(f.nueva.value!==f.otra.value){err.textContent='Las dos contraseñas no son iguales.';return}
   if(await filtrada(f.nueva.value)){err.textContent='Esa contraseña ya apareció en robos de datos de otras páginas. Escriba una distinta.';return}
-  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false}});await llaveNueva(f.nueva.value).catch(()=>{});f.reset();claveDebil='';const fuera=await cerrarOtras();protegerCuenta();err.textContent='Contraseña cambiada ✓'+(fuera?' Se cerraron las demás sesiones.':'')}
+  try{await api('PUT','/auth/v1/user',{password:f.nueva.value,data:{temporal:false,clave_en:HOY()}});await llaveNueva(f.nueva.value).catch(()=>{});f.reset();claveDebil='';const fuera=await cerrarOtras();protegerCuenta();err.textContent='Contraseña cambiada ✓'+(fuera?' Se cerraron las demás sesiones.':'')}
   catch(x){err.textContent=x.codigo==='same_password'?'Esa es la contraseña actual. Escriba una distinta.':x.codigo==='weak_password'?'Esa contraseña es muy fácil. Escriba una más larga.':x.estado?'No se pudo cambiar la contraseña. Salga, entre de nuevo e intente otra vez.':mensaje(x)}
 });
 
 // Se actualiza sola cada minuto mientras se está viendo
-setInterval(()=>{if(sesion&&!desconectado&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
+setInterval(()=>{if(sesion&&!desconectado&&!viendoComo&&!$('#panel').hidden&&!$('dialog[open]'))cargar().catch(e=>{if(sesion)$('#fallo').textContent=e.estado?'No se pudieron actualizar los datos.':'Sin conexión: puede haber visitas nuevas que no se ven.'})},60000);
 // Si se llega desde el enlace del correo, los datos se leen y se quitan de la dirección
 addEventListener('DOMContentLoaded',()=>{
   const vuelta=new URLSearchParams(location.hash.slice(1));

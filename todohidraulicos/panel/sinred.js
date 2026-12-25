@@ -62,7 +62,7 @@ async function trasCargar(datos=false){
   contactos=juntarContactos();pintarSinRed();
   try{
     if(!boveda){const x=llaveCruda();if(x)await fijarLlave(x.de,x.cruda)}
-    if(boveda&&!porSubir.length)await leerCola();
+    if(boveda&&!porSubir.length)await leerCola();if(boveda&&datos&&!escritos.length)await leerEscritos();
     await guardarCopia();
   }catch{/* sin espacio o navegación privada: el panel sigue igual */}
   await subirCola();

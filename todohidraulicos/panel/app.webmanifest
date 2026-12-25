@@ -32,5 +32,55 @@
    "type": "image/png",
    "purpose": "maskable"
   }
+ ],
+ "shortcuts": [
+  {
+   "name": "Recibir equipo",
+   "short_name": "Recibir",
+   "url": "/panel?ir=recepcion",
+   "icons": [
+    {
+     "src": "/todohidraulicos/img/app-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Vender",
+   "short_name": "Vender",
+   "url": "/panel?ir=venta",
+   "icons": [
+    {
+     "src": "/todohidraulicos/img/app-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Taller",
+   "short_name": "Taller",
+   "url": "/panel?ir=taller",
+   "icons": [
+    {
+     "src": "/todohidraulicos/img/app-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Agenda",
+   "short_name": "Agenda",
+   "url": "/panel?ir=agenda",
+   "icons": [
+    {
+     "src": "/todohidraulicos/img/app-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
  ]
 }

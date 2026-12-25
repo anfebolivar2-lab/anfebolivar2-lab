@@ -26,10 +26,11 @@ function guardar(s){
   if(sesion)sessionStorage.setItem('th-sesion',JSON.stringify(sesion));else sessionStorage.removeItem('th-sesion');
 }
 async function pedir(metodo,ruta,datos){
+  datos=await conRobot(ruta,datos);
   const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':datos instanceof Blob?datos.type:'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(datos instanceof Blob?60000+Math.round(datos.size/40):15000)});
   if(r.ok&&ruta.startsWith('/storage/v1/object/authenticated/'))return r.blob();
   const t=await r.text(),j=t?JSON.parse(t):null;
-  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,apagada:j?.error_code==='passkey_disabled'||j?.code==='passkey_disabled',codigo:j?.error_code||j?.code});
+  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,apagada:j?.error_code==='passkey_disabled'||j?.code==='passkey_disabled',codigo:j?.error_code||j?.code,...(j?.error_code==='captcha_failed'&&{estado:403,texto:FALLO_ROBOT})});
   return j;
 }
 let refrescando=null;
@@ -105,7 +106,7 @@ $('#entrar').addEventListener('submit',async e=>{
     await abrir();llave.then(()=>sesion?trasCargar():limpiarSinRed());
   }catch(x){
     if(!x.estado&&!sesion)try{const no=await entrarSinRed(correo,secreto);if(!no){f.clave.value='';verContrasena(false)}err.textContent=no;b.disabled=false;return}catch{/* este navegador no deja guardar */}
-    err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.';
+    err.textContent=x.texto||(x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
   }
   b.disabled=false;
 });
@@ -128,16 +129,16 @@ O.addEventListener('submit',async e=>{
   try{
     await pedir('POST','/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/panel'),{email:O.correo.value.trim()});
     err.textContent='Si ese correo tiene acceso al panel, le llegará un enlace en unos minutos. Revise también el correo no deseado.';
-  }catch(x){err.textContent=x.estado===429?'Ya se pidieron varios enlaces. Espere una hora e intente de nuevo.':x.estado?'No se pudo enviar el correo. Intente más tarde.':'No hay conexión. Revise internet e intente de nuevo.'}
+  }catch(x){err.textContent=x.texto||(x.estado===429?'Ya se pidieron varios enlaces. Espere una hora e intente de nuevo.':x.estado?'No se pudo enviar el correo. Intente más tarde.':'No hay conexión. Revise internet e intente de nuevo.')}
   b.disabled=false;
 });
 
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico'])$('#'+s).hidden=s!==v;
+  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico','mipagina'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();if(v==='buzon'){pintarCharlas();traerCharlas()}
+  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();pintarMiPagina();if(v==='buzon'){pintarCharlas();traerCharlas()}
   // El menú deja abierto solo el grupo donde se está
   MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }

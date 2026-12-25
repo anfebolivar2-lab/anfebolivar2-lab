@@ -230,6 +230,41 @@ function pintarTablero(){
     masVendidos,pagos:ingresos().filter(p=>esAnio(enBogota(p.creado_en))&&(tab.mes<0||mesDe(enBogota(p.creado_en))===tab.mes)),tecnicos:rendimiento(r,s)};
 }
 ;
+// ===== panel/robot.js
+// «No soy un robot»: frena a los programas que prueban muchas claves. Lo revisa Supabase, no esta página.
+// La clave del sitio es pública. Vacía: apagado. Se enciende primero aquí y después en Supabase
+const CLAVE_ROBOT='';
+const RUTA_ROBOT=/^\/auth\/v1\/(token\?grant_type=password|recover|passkeys\/authentication\/options)/,FALLO_ROBOT='No se pudo confirmar que no es un robot. Intente de nuevo.';
+let bajaRobot=null;
+// El programa de Cloudflare solo se baja cuando hay que mostrar la casilla
+const traerRobot=()=>bajaRobot??=new Promise((si,no)=>{
+  const s=el('script',{src:'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit',async:true}),mal=()=>{s.remove();bajaRobot=null;no(new Error('sin_robot'))};
+  s.onload=()=>window.turnstile?si(window.turnstile):mal();s.onerror=mal;document.head.append(s);
+});
+const ponerRobot=(t,caja,al,mal)=>t.render(caja,{sitekey:CLAVE_ROBOT,language:'es',theme:$('#entrar').offsetParent||document.documentElement.classList.contains('claro')?'light':'dark',size:'flexible',callback:al,'error-callback':()=>{mal?.();return true},'expired-callback':()=>al('')});
+// En la entrada la casilla queda a la vista, lista antes de tocar «Entrar»
+let casilla=null,permisoRobot='',esperaRobot=null;
+function verRobot(){
+  if(!CLAVE_ROBOT||casilla!==null)return;casilla='';$('#humano').hidden=false;
+  traerRobot().then(t=>{casilla=ponerRobot(t,$('#humano'),v=>{permisoRobot=v;if(v)esperaRobot?.(v)})},()=>{casilla=null;$('#humano').hidden=true});
+}
+const conLimite=(p,ms)=>new Promise((si,no)=>{const r=setTimeout(()=>no(Object.assign(new Error('robot'),{estado:403,texto:'Marque la casilla para confirmar que no es un robot.'})),ms);p.then(v=>{clearTimeout(r);si(v)},x=>{clearTimeout(r);no(x)})});
+async function permisoHumano(){
+  let t;try{t=await traerRobot()}catch(x){if(await hayRed())throw Object.assign(x,{estado:403,texto:'No cargó la casilla «No soy un robot». Revise que nada la bloquee en su navegador e intente de nuevo.'});throw x}
+  if($('#entrar').offsetParent){
+    verRobot();
+    try{return permisoRobot||await conLimite(new Promise(s=>{esperaRobot=s}),45000)}
+    // Cada permiso sirve una sola vez
+    finally{esperaRobot=null;permisoRobot='';if(casilla)setTimeout(()=>t.reset(casilla),0)}
+  }
+  // En lo demás se pregunta en un cuadro que se cierra solo
+  const D=$('#robot'),caja=el('div');let id;D.querySelector('.casilla').replaceChildren(caja);D.showModal();
+  try{return await conLimite(new Promise((si,no)=>{const mal=()=>no(Object.assign(new Error('robot'),{estado:403,texto:FALLO_ROBOT}));D.onclose=mal;id=ponerRobot(t,caja,v=>v&&si(v),mal)}),90000)}
+  finally{D.onclose=null;if(id)t.remove(id);if(D.open)D.close()}
+}
+const conRobot=async(ruta,datos)=>CLAVE_ROBOT&&RUTA_ROBOT.test(ruta)?{...datos,gotrue_meta_security:{captcha_token:await permisoHumano()}}:datos;
+addEventListener('DOMContentLoaded',()=>{new MutationObserver(()=>{if(!$('#entrada').hidden)verRobot()}).observe($('#entrada'),{attributes:true,attributeFilter:['hidden']});if(!$('#entrada').hidden)verRobot()});
+;
 // ===== panel/panel.js
 const $=s=>document.querySelector(s);
 const NOMBRES={solicitada:'Por confirmar',confirmada:'Confirmada',terminada:'Terminada',cancelada:'Cancelada'};
@@ -259,10 +294,11 @@ function guardar(s){
   if(sesion)sessionStorage.setItem('th-sesion',JSON.stringify(sesion));else sessionStorage.removeItem('th-sesion');
 }
 async function pedir(metodo,ruta,datos){
+  datos=await conRobot(ruta,datos);
   const r=await fetch(BD+ruta,{method:metodo,headers:{apikey:CLAVE_PUBLICA,'Content-Type':datos instanceof Blob?datos.type:'application/json',Prefer:'return=representation',...(sesion&&{Authorization:'Bearer '+sesion.token})},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(datos instanceof Blob?60000+Math.round(datos.size/40):15000)});
   if(r.ok&&ruta.startsWith('/storage/v1/object/authenticated/'))return r.blob();
   const t=await r.text(),j=t?JSON.parse(t):null;
-  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,apagada:j?.error_code==='passkey_disabled'||j?.code==='passkey_disabled',codigo:j?.error_code||j?.code});
+  if(!r.ok)throw Object.assign(new Error(j?.message||j?.msg||''),{estado:/jwt/i.test(j?.message)?401:r.status,apagada:j?.error_code==='passkey_disabled'||j?.code==='passkey_disabled',codigo:j?.error_code||j?.code,...(j?.error_code==='captcha_failed'&&{estado:403,texto:FALLO_ROBOT})});
   return j;
 }
 let refrescando=null;
@@ -338,7 +374,7 @@ $('#entrar').addEventListener('submit',async e=>{
     await abrir();llave.then(()=>sesion?trasCargar():limpiarSinRed());
   }catch(x){
     if(!x.estado&&!sesion)try{const no=await entrarSinRed(correo,secreto);if(!no){f.clave.value='';verContrasena(false)}err.textContent=no;b.disabled=false;return}catch{/* este navegador no deja guardar */}
-    err.textContent=x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.';
+    err.textContent=x.texto||(x.estado===400?'El correo o la contraseña no son correctos.':x.estado===429?'Demasiados intentos. Espere unos minutos.':x.estado?'No se pudo entrar. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
   }
   b.disabled=false;
 });
@@ -361,16 +397,16 @@ O.addEventListener('submit',async e=>{
   try{
     await pedir('POST','/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/panel'),{email:O.correo.value.trim()});
     err.textContent='Si ese correo tiene acceso al panel, le llegará un enlace en unos minutos. Revise también el correo no deseado.';
-  }catch(x){err.textContent=x.estado===429?'Ya se pidieron varios enlaces. Espere una hora e intente de nuevo.':x.estado?'No se pudo enviar el correo. Intente más tarde.':'No hay conexión. Revise internet e intente de nuevo.'}
+  }catch(x){err.textContent=x.texto||(x.estado===429?'Ya se pidieron varios enlaces. Espere una hora e intente de nuevo.':x.estado?'No se pudo enviar el correo. Intente más tarde.':'No hay conexión. Revise internet e intente de nuevo.')}
   b.disabled=false;
 });
 
 // Vistas
 function ver(v){
   vista=v;
-  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico'])$('#'+s).hidden=s!==v;
+  for(const s of ['buzon','resumen','agenda','todas','taller','tablero','recepcion','venta','ajustes','cartera','empleados','inventario','panelhoy','registros','pedidos','ruta','clientes','precios','descuentos','gastos','recorridos','cuentas','porvencer','mantenimientos','pantalla','compras','herramientas','caja','metas','analisis','interno','apartados','porpagar','jornada','personal','opiniones','cambios','listas','automatico','mipagina'])$('#'+s).hidden=s!==v;
   document.querySelectorAll('nav button').forEach(b=>b.dataset.vista===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();if(v==='buzon'){pintarCharlas();traerCharlas()}
+  $('#globo').hidden=true;pintarTablero();pintarAnalisis();pintarListas();pintarAuto();pintarComodo();pintarMiPagina();if(v==='buzon'){pintarCharlas();traerCharlas()}
   // El menú deja abierto solo el grupo donde se está
   MN.querySelectorAll('details').forEach(d=>{d.open=!!d.querySelector(`[data-vista="${v}"]`)});
 }
@@ -1203,7 +1239,7 @@ const DEFECTO={contador:['equipos','clientes','dinero','inventario','pedidos','g
 const modulosDe=n=>Object.keys(PERMITE).filter(m=>PERMITE[m][1].includes(n));
 const tiene=m=>!permisos||permisos.includes(m);
 const menuDe=()=>PERMISOS[rol].filter(v=>(!desconectado||SIN_RED.includes(v))&&(v!=='empleados'||cargo==='administrador')&&!Object.entries(PERMITE).some(([m,x])=>x[2].includes(v)&&!tiene(m)));
-const PERMISOS={administrador:['resumen','automatico','listas','panelhoy','tablero','registros','recepcion','taller','agenda','todas','venta','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','metas','analisis','personal','opiniones','buzon','cambios'],recepcion:['recepcion','panelhoy','automatico','listas','taller','agenda','todas','venta','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','personal','opiniones','buzon'],tecnico:['taller','listas','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal','interno','apartados','jornada']};
+const PERMISOS={administrador:['resumen','automatico','listas','mipagina','panelhoy','tablero','registros','recepcion','taller','agenda','todas','venta','pedidos','ruta','clientes','cartera','precios','inventario','descuentos','gastos','empleados','recorridos','hacerinforme','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','metas','analisis','personal','opiniones','buzon','cambios'],recepcion:['recepcion','panelhoy','automatico','listas','taller','agenda','todas','venta','pedidos','ruta','clientes','precios','inventario','gastos','recorridos','asistente','cuentas','ajustes','porvencer','mantenimientos','interno','apartados','porpagar','jornada','pantalla','compras','herramientas','caja','personal','opiniones','buzon'],tecnico:['taller','listas','ruta','inventario','gastos','recorridos','asistente','ajustes','pantalla','herramientas','personal','interno','apartados','jornada']};
 const PRIORIDAD={normal:'Normal',urgente:'Urgente',emergencia:'Emergencia'};
 const MEDIOS={efectivo:'Efectivo',transferencia:'Transferencia',nequi:'Nequi',tarjeta:'Tarjeta',otro:'Otro'};
 // Estos dos solo se muestran: no salen en las listas para escoger, porque no son dinero que entra por un solo lado
@@ -3797,7 +3833,7 @@ $('#quitarfoto').addEventListener('click',()=>{const p=producto(productoAbierto)
 const HUELLA=!!(window.PublicKeyCredential&&navigator.credentials),a64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),de64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const conIds=l=>(l||[]).map(x=>({...x,id:de64(x.id)})),marcaHuella=si=>{try{si?localStorage.setItem('th-huella','1'):localStorage.removeItem('th-huella')}catch{/* este navegador no guarda */}verHuella()};
 function verHuella(){let si=false;try{si=HUELLA&&localStorage.getItem('th-huella')==='1'}catch{/* igual */}$('#conhuella').hidden=!HUELLA;$('#conhuella').dataset.lista=si?'1':''}
-const falloHuella=x=>x.name==='NotAllowedError'||x.name==='AbortError'?'No se reconoció la huella o el rostro. Intente de nuevo.':x.name==='InvalidStateError'||x.codigo==='webauthn_credential_exists'?'Este celular ya está guardado para entrar con huella o rostro.':x.apagada?'La entrada con huella o rostro todavía no está activada.':x.estado===429?'Demasiados intentos. Espere unos minutos.':/^webauthn/.test(x.codigo)?'Ese acceso ya no sirve. Entre con la contraseña y guárdelo de nuevo.':x.estado?'No se pudo. Entre con la contraseña.':x.name==='NotSupportedError'||x.name==='SecurityError'?'Este celular no permite entrar con huella o rostro.':'No hay conexión. Para trabajar sin internet, entre con la contraseña.';
+const falloHuella=x=>x.texto?x.texto:x.name==='NotAllowedError'||x.name==='AbortError'?'No se reconoció la huella o el rostro. Intente de nuevo.':x.name==='InvalidStateError'||x.codigo==='webauthn_credential_exists'?'Este celular ya está guardado para entrar con huella o rostro.':x.apagada?'La entrada con huella o rostro todavía no está activada.':x.estado===429?'Demasiados intentos. Espere unos minutos.':/^webauthn/.test(x.codigo)?'Ese acceso ya no sirve. Entre con la contraseña y guárdelo de nuevo.':x.estado?'No se pudo. Entre con la contraseña.':x.name==='NotSupportedError'||x.name==='SecurityError'?'Este celular no permite entrar con huella o rostro.':'No hay conexión. Para trabajar sin internet, entre con la contraseña.';
 // La animación acompaña al celular: el que reconoce la huella o el rostro es el teléfono, no la página
 const RO=$('#rostro');let cortarRostro=null;
 const AVISOROSTRO={mira:'Ponga la huella o mire su celular',verifica:'Verificando…',listo:'Listo',mal:'No se pudo entrar'},pausaRostro=ms=>new Promise(s=>setTimeout(s,ms));
@@ -3808,8 +3844,9 @@ $('#rcancelar').addEventListener('click',()=>cortarRostro?.abort());
 RO.addEventListener('cancel',e=>{e.preventDefault();if(RO.dataset.paso==='mira')cortarRostro?.abort()});
 async function guardarHuella(clave){
   // Pide la contraseña: quien encuentre el panel abierto no puede dejar su propia huella
-  const r=await fetch(BD+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify({email:miCorreo,password:clave}),signal:AbortSignal.timeout(15000)});
-  if(!r.ok)throw Object.assign(new Error(r.status===400?'clave_mala':''),{estado:r.status});
+  const entra='/auth/v1/token?grant_type=password',datos=await conRobot(entra,{email:miCorreo,password:clave});
+  const r=await fetch(BD+entra,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(15000)});
+  if(!r.ok){const robot=(await r.json().catch(()=>null))?.error_code==='captcha_failed';throw Object.assign(new Error(robot?'':r.status===400?'clave_mala':''),{estado:r.status,...(robot&&{texto:FALLO_ROBOT})})}
   const s=await r.json();fetch(BD+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:CLAVE_PUBLICA,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
   try{
     const {challenge_id,options:o}=await api('POST','/auth/v1/passkeys/registration/options',{});
@@ -4824,6 +4861,73 @@ $('#qrpagina').addEventListener('click',()=>crearArchivo(async()=>{
   const n=33*9,t=cuadrosQR(P,'https://todohidraulicos.vercel.app',297.5-n/2,250,9);P.texto('todohidraulicos.vercel.app',297.5,250+t+72,{t:24,n:true,a:'c'});P.texto('Cotice, agende una visita y vea cómo va su equipo.',297.5,250+t+100,{t:13,a:'c'});P.texto('WhatsApp 315 854 0467',297.5,250+t+124,{t:16,n:true,a:'c'});
   return fin('QR-pagina-TODOHIDRAULICOS');
 },$('#fallo')));
+;
+// ===== panel/mipagina.js
+// Mi página: administración cambia los textos y las fotos de la página principal. Lo original se lee de la página misma
+const PARTESWEB={portada:'Portada',sistemas:'Sistemas de trabajo',nosotros:'Nosotros',servicios:'Servicios',repuestos:'Repuestos y taller',portafolio:'Portafolio',calidad:'Calidad',trabajos:'Trabajos',ayuda:'Ayuda',sedes:'Sedes',visita:'Agendar visita',preguntas:'Preguntas',contacto:'Contacto'};
+let piezasWeb=null,bajandoWeb=false,abiertasWeb=new Set(['portada']);
+const limpioWeb=t=>t.replace(/\s+/g,' ').trim();
+async function traerPiezasWeb(){
+  const r=await fetch('/todohidraulicos/index.html',{cache:'no-cache',signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('pagina');
+  const d=new DOMParser().parseFromString(await r.text(),'text/html'),l=[];
+  for(const e of d.querySelectorAll('[data-pt],[data-pf]')){
+    const foto=e.dataset.pf,k=foto||e.dataset.pt,s=!foto&&/^H/.test(e.tagName)&&e.querySelector('span'),p={k,foto:!!foto,parte:k.split('-')[0],nombre:e.dataset.n};
+    if(foto)p.src=e.getAttribute('src');else{p.dorado=s?limpioWeb(s.textContent):null;s&&s.remove();p.texto=limpioWeb(e.textContent)}
+    l.push(p);
+  }
+  if(!l.length)throw new Error('pagina');return l;
+}
+const puestoWeb=p=>fichas.find(f=>f.tipo===(p.foto?'fotoweb':'textoweb')&&f.titulo===p.k);
+const activoWeb=p=>{const f=puestoWeb(p);return f?.estado==='activa'?f:null};
+const guardarWeb=(p,datos)=>{const f=puestoWeb(p);return f?guardarFicha(f,{datos,estado:'activa'}):guardarFicha(null,{tipo:p.foto?'fotoweb':'textoweb',titulo:p.k,datos})};
+const volverWeb=p=>boton('Volver a lo original',()=>confirm(`¿Quitar el cambio de «${p.nombre}» y mostrar otra vez lo original?`)&&intentar(()=>guardarFicha(activoWeb(p),{estado:'anulada'}),'La página muestra otra vez lo original.'));
+function cambiarTextoWeb(p){
+  const a=activoWeb(p)?.datos,largo=p.texto.length>70,titulo=p.dorado!=null;
+  formulario('Cambiar: '+p.nombre,[['texto',titulo?'Primera parte, en blanco':'Texto',largo?'largo':'texto',{req:true,max:largo?Math.min(900,Math.max(300,p.texto.length*2)):120,valor:a?.texto??p.texto}],...titulo?[['dorado','Segunda parte, en amarillo','texto',{max:80,valor:a?a.dorado:p.dorado}]]:[]],
+    async d=>{if(d.texto.length<2)throw noVale('Escriba el texto.');await guardarWeb(p,titulo?{texto:d.texto,dorado:d.dorado}:{texto:d.texto});tostar('Publicado. Ya sale en la página.')},{boton:'Publicar en la página',nota:'Lo ve todo el mundo. No escriba datos de clientes.'});
+}
+// La foto se achica en el celular para que la página siga rápida
+async function achicarWeb(archivo){
+  const b=await createImageBitmap(archivo),k=Math.min(1,1400/Math.max(b.width,b.height)),c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
+  let j;for(const q of [.8,.65,.5,.35]){j=await new Promise(s=>c.toBlob(s,'image/jpeg',q));if(j&&j.size<=350000)break}
+  if(!j||j.size>2097152)throw noVale('Esa foto pesa mucho. Escoja otra.');return [j,c];
+}
+function cambiarFotoWeb(p){
+  const i=el('input',{type:'file',accept:'image/*'});
+  i.addEventListener('change',async()=>{
+    if(!i.files[0])return;let j,c;try{[j,c]=await achicarWeb(i.files[0])}catch(x){tostar(x.texto||'Ese archivo no se pudo abrir como foto. Escoja otra.');return}
+    const que=el('input',{maxLength:120,autocomplete:'off',placeholder:'Ejemplo: técnico reparando una bomba'}),aviso=el('p',{className:'error'});aviso.setAttribute('role','status');c.setAttribute('role','img');c.setAttribute('aria-label','Así se ve la foto nueva');
+    let subida=null;
+    const pub=boton('Publicar en la página',async()=>{
+      pub.disabled=true;
+      const bien=await intentar(async()=>{if(!subida){const n=crypto.randomUUID()+'.jpg';await api('POST','/storage/v1/object/trabajos/'+n,j);subida=n}await guardarWeb(p,{foto:subida,que:que.value.trim()||null})},'Publicada. Ya sale en la página.',aviso);
+      if(bien){X.close();tostar('Publicada. Ya sale en la página.')}else pub.disabled=false;
+    },'fuerte');
+    detalle('Foto nueva: '+p.nombre,[],[pub,boton('Cancelar',()=>X.close())],el('div',{className:'fotonueva'},c),el('label',{},'Qué se ve en la foto (opcional)',que),el('p',{className:'nota',textContent:'La página la recorta para que quepa. Si salen personas, pídales permiso antes.'}),aviso);
+  });i.click();
+}
+function filaWeb(p){
+  const a=activoWeb(p),cuerpo=p.foto?el('img',{src:a?'/todohidraulicos/foto-web/'+a.datos.foto:p.src,alt:a?.datos.que||'',loading:'lazy'}):el('p',{},a?.datos.texto??p.texto,...(a?a.datos.dorado:p.dorado)?[' ',el('b',{textContent:a?a.datos.dorado:p.dorado})]:[]);
+  return el('article',{className:'pieza'+(p.foto?' confoto':'')},el('div',{className:'cabeza'},el('b',{textContent:(p.foto?'Foto: ':'')+p.nombre}),a?el('span',{className:'etiqueta',textContent:'Cambiado'}):''),cuerpo,
+    el('div',{className:'par'},(b=>{b.setAttribute('aria-label',(p.foto?'Cambiar foto: ':'Cambiar texto: ')+p.nombre);return b})(boton(p.foto?'Cambiar foto':'Cambiar texto',()=>p.foto?cambiarFotoWeb(p):cambiarTextoWeb(p))),...a?[volverWeb(p)]:[]));
+}
+function pintarMiPagina(){
+  if(vista!=='mipagina'||!jefe())return;
+  const caja=$('#partespagina');
+  if(!piezasWeb){
+    if(bajandoWeb)return;bajandoWeb=true;$('#fallopagina').textContent='Leyendo la página…';
+    traerPiezasWeb().then(l=>{piezasWeb=l;$('#fallopagina').textContent=''},()=>{$('#fallopagina').textContent='No se pudo leer la página. Revise el internet y vuelva a entrar aquí.'}).finally(()=>{bajandoWeb=false;if(piezasWeb)pintarMiPagina()});return;
+  }
+  const q=plano($('#buscarpagina').value.trim()),l=piezasWeb.filter(p=>!q||plano([p.nombre,PARTESWEB[p.parte],p.texto,p.dorado,activoWeb(p)?.datos.texto].join(' ')).includes(q));
+  $('#fallopagina').textContent=l.length?'':'No hay nada con ese nombre.';
+  caja.replaceChildren(...Object.entries(PARTESWEB).map(([k,t])=>{
+    const suyas=l.filter(p=>p.parte===k);if(!suyas.length)return null;
+    const n=suyas.filter(activoWeb).length,d=el('details',{className:'caja',open:!!q||abiertasWeb.has(k)},el('summary',{textContent:`${t} · ${suyas.length}${n?` · ${n} con cambios`:''}`}),el('div',{className:'piezas'},...suyas.map(filaWeb)));
+    d.addEventListener('toggle',()=>{if(q)return;d.open?abiertasWeb.add(k):abiertasWeb.delete(k)});return d;
+  }).filter(Boolean));
+}
+$('#buscarpagina').addEventListener('input',pintarMiPagina);
+MODULOS.push([pintarMiPagina,[]]);
 ;
 // ===== panel/portal.js
 // Lo que los clientes piden desde su cuenta en línea y lo que cada persona de la empresa puede aprobar

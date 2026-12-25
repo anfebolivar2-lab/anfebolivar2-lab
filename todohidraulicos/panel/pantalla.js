@@ -28,7 +28,7 @@
 })();
 // Si un programa no alcanza a bajar, la pantalla quedaría sin funcionar: se intenta otra vez sola y, si no, se avisa
 addEventListener('error',e=>{
-  if(e.target.localName!=='script')return;
+  if(e.target.localName!=='script'||!e.target.src.startsWith(location.origin))return;
   let antes=0;try{antes=+sessionStorage.getItem('th-reintento');sessionStorage.setItem('th-reintento',Date.now())}catch{antes=Date.now()}
   if(Date.now()-antes>60000){setTimeout(()=>location.reload(),1500);return}
   const avisa=()=>{

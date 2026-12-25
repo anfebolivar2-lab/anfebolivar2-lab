@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **357**
-- Pendientes: **132**
+- Hechas: **359**
+- Pendientes: **130**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -20,8 +20,8 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 
 ## Página web
 - [x] 11. Promociones con fecha: aparecen y se quitan solas.
-- [ ] 12. Editar los textos desde el panel: sin pedir ayuda.
-- [ ] 13. Cambiar las fotos desde el panel: portada, trabajos y sedes.
+- [x] 12. Editar los textos desde el panel: sin pedir ayuda.
+- [x] 13. Cambiar las fotos desde el panel: equipo, servicios, trabajos y sedes (la máquina animada de la portada no).
 - [x] 14. Conozca al equipo: foto y cargo de cada persona.
 - [x] 15. Historia de la empresa: los años y logros más importantes.
 - [x] 16. Recorrido por el taller: fotos de cada área.

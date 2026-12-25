@@ -327,3 +327,11 @@ input.sino:checked::after{content:"Sí";inset:0 auto 0 12px;color:#11151b}
 @media(prefers-reduced-motion:reduce){.sw,.sw::before,.sw svg,.sw svg *{transition:none!important}.sw.brilla::after{display:none}}
 @media(forced-colors:active){.sw::before{background:ButtonText!important}:is(input.sw:checked,[aria-checked=true]>.sw){background:Highlight!important;forced-color-adjust:none}}
 .nocargo{display:grid;gap:14px;justify-items:center;max-width:420px;margin:18vh auto 0;padding:24px;text-align:center}.nocargo p{margin:0}
+/* Mi página */
+#partespagina{display:grid;gap:12px}#partespagina summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.piezas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px;margin-top:10px}
+.pieza{display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;min-width:0}.pieza p{margin:0;overflow-wrap:anywhere;color:var(--muted)}.pieza p b{color:var(--oro)}
+.pieza img{width:100%;height:170px;object-fit:cover;border-radius:8px;background:var(--hueco)}.pieza .par{margin:0}
+.fotonueva{display:grid;place-items:center;margin-bottom:14px}.fotonueva canvas{max-width:100%;max-height:44vh;border-radius:10px}
+/* No soy un robot */
+#humano{min-height:65px}#robot .casilla{min-height:70px;margin-top:14px}

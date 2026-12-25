@@ -59,7 +59,7 @@ $('#quitarfoto').addEventListener('click',()=>{const p=producto(productoAbierto)
 const HUELLA=!!(window.PublicKeyCredential&&navigator.credentials),a64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),de64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const conIds=l=>(l||[]).map(x=>({...x,id:de64(x.id)})),marcaHuella=si=>{try{si?localStorage.setItem('th-huella','1'):localStorage.removeItem('th-huella')}catch{/* este navegador no guarda */}verHuella()};
 function verHuella(){let si=false;try{si=HUELLA&&localStorage.getItem('th-huella')==='1'}catch{/* igual */}$('#conhuella').hidden=!HUELLA;$('#conhuella').dataset.lista=si?'1':''}
-const falloHuella=x=>x.name==='NotAllowedError'||x.name==='AbortError'?'No se reconoció la huella o el rostro. Intente de nuevo.':x.name==='InvalidStateError'||x.codigo==='webauthn_credential_exists'?'Este celular ya está guardado para entrar con huella o rostro.':x.apagada?'La entrada con huella o rostro todavía no está activada.':x.estado===429?'Demasiados intentos. Espere unos minutos.':/^webauthn/.test(x.codigo)?'Ese acceso ya no sirve. Entre con la contraseña y guárdelo de nuevo.':x.estado?'No se pudo. Entre con la contraseña.':x.name==='NotSupportedError'||x.name==='SecurityError'?'Este celular no permite entrar con huella o rostro.':'No hay conexión. Para trabajar sin internet, entre con la contraseña.';
+const falloHuella=x=>x.texto?x.texto:x.name==='NotAllowedError'||x.name==='AbortError'?'No se reconoció la huella o el rostro. Intente de nuevo.':x.name==='InvalidStateError'||x.codigo==='webauthn_credential_exists'?'Este celular ya está guardado para entrar con huella o rostro.':x.apagada?'La entrada con huella o rostro todavía no está activada.':x.estado===429?'Demasiados intentos. Espere unos minutos.':/^webauthn/.test(x.codigo)?'Ese acceso ya no sirve. Entre con la contraseña y guárdelo de nuevo.':x.estado?'No se pudo. Entre con la contraseña.':x.name==='NotSupportedError'||x.name==='SecurityError'?'Este celular no permite entrar con huella o rostro.':'No hay conexión. Para trabajar sin internet, entre con la contraseña.';
 // La animación acompaña al celular: el que reconoce la huella o el rostro es el teléfono, no la página
 const RO=$('#rostro');let cortarRostro=null;
 const AVISOROSTRO={mira:'Ponga la huella o mire su celular',verifica:'Verificando…',listo:'Listo',mal:'No se pudo entrar'},pausaRostro=ms=>new Promise(s=>setTimeout(s,ms));
@@ -70,8 +70,9 @@ $('#rcancelar').addEventListener('click',()=>cortarRostro?.abort());
 RO.addEventListener('cancel',e=>{e.preventDefault();if(RO.dataset.paso==='mira')cortarRostro?.abort()});
 async function guardarHuella(clave){
   // Pide la contraseña: quien encuentre el panel abierto no puede dejar su propia huella
-  const r=await fetch(BD+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify({email:miCorreo,password:clave}),signal:AbortSignal.timeout(15000)});
-  if(!r.ok)throw Object.assign(new Error(r.status===400?'clave_mala':''),{estado:r.status});
+  const entra='/auth/v1/token?grant_type=password',datos=await conRobot(entra,{email:miCorreo,password:clave});
+  const r=await fetch(BD+entra,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(15000)});
+  if(!r.ok){const robot=(await r.json().catch(()=>null))?.error_code==='captcha_failed';throw Object.assign(new Error(robot?'':r.status===400?'clave_mala':''),{estado:r.status,...(robot&&{texto:FALLO_ROBOT})})}
   const s=await r.json();fetch(BD+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:CLAVE_PUBLICA,Authorization:'Bearer '+s.access_token}}).catch(()=>{});
   try{
     const {challenge_id,options:o}=await api('POST','/auth/v1/passkeys/registration/options',{});

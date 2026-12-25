@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/todohidraulicos/foto-web/:foto([0-9a-f-]{36}\\.jpg)",
+      "destination": "https://wpmeaytoaelkgdtlgcfn.supabase.co/storage/v1/object/public/trabajos/:foto"
+    },
+    {
       "source": "/todohidraulicos",
       "destination": "/index.html"
     },
@@ -40,6 +44,15 @@
         {
           "key": "Cross-Origin-Opener-Policy",
           "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/(todohidraulicos/)?panel(/index\\.html|/)?",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self'; media-src blob:; worker-src 'self'; manifest-src 'self'; frame-src https://www.google.com https://challenges.cloudflare.com; connect-src 'self' https://wpmeaytoaelkgdtlgcfn.supabase.co https://api.pwnedpasswords.com https://www.datos.gov.co; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
         }
       ]
     },
@@ -118,6 +131,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/todohidraulicos/foto-web/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
         }
       ]
     }

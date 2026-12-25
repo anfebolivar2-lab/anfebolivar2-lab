@@ -59,7 +59,28 @@ const TH=(()=>{
   const ahorra=()=>memoria.lee('th-ahorro')==='1';
   function guardarFotos(){for(const i of document.querySelectorAll('main img[loading=lazy]')){if(i.complete&&i.naturalWidth)continue;
     const src=i.getAttribute('src'),ss=i.getAttribute('srcset'),av=i.parentNode.matches('picture')&&i.previousElementSibling;if(av)av.remove();i.removeAttribute('srcset');i.removeAttribute('src');const b=nodo('button','Ver foto'+(i.alt?': '+i.alt:''),'verfoto');b.type='button';if(i.closest('button,a')){i.hidden=true;continue}
-    i.hidden=true;i.before(b);b.addEventListener('click',()=>{if(av)i.before(av);if(ss)i.srcset=ss;i.src=src;i.loading='eager';i.hidden=false;b.remove()})}}
+    i.hidden=true;i.before(b);b.addEventListener('click',()=>{if(av)i.before(av);if(i.dataset.puesta)av?.remove();else if(ss)i.srcset=ss;i.src=i.dataset.puesta||src;i.loading='eager';i.hidden=false;b.remove()})}}
+  // ---------- Los textos y las fotos que la empresa cambió en el panel. Lo último que se vio sale de una vez; si algo falla, queda lo original ----------
+  function puesto(){
+    const marcas=[...document.querySelectorAll('[data-pt]')],fotos=[...document.querySelectorAll('[data-pf]')];if(!marcas.length)return;
+    const antes=new Map(),copia=e=>{if(!antes.has(e))antes.set(e,[...e.childNodes])},de=(o,k)=>o&&Object.hasOwn(o,k)?o[k]:null;
+    function texto(e,c){
+      if(!c?.t){if(antes.has(e))e.replaceChildren(...antes.get(e));return}
+      copia(e);const viejo=antes.get(e),l=[String(c.t)],s=viejo.find(n=>n.localName==='span');
+      if(s&&c.d){l.push(viejo.some(n=>n.localName==='br')?document.createElement('br'):' ',nodo('span',c.d))}e.replaceChildren(...l);
+    }
+    function imagen(i,c){
+      const grande=i.closest('.obra'),b=antes.get(i);
+      if(!c||!/^[0-9a-f-]{36}\.jpg$/.test(c.f||'')){if(!b)return;antes.delete(i);delete i.dataset.puesta;if(b.av)i.before(b.av);if(b.ss)i.srcset=b.ss;i.alt=b.alt;if(!i.hidden)i.src=b.src;if(grande)grande.dataset.grande=b.grande;return}
+      const u=`${RAIZ}/foto-web/${c.f}`;if(i.dataset.puesta===u)return;
+      if(!b)antes.set(i,{src:i.getAttribute('src'),ss:i.getAttribute('srcset'),av:i.parentNode.matches('picture')?i.previousElementSibling:null,alt:i.alt,grande:grande?.dataset.grande});
+      i.dataset.puesta=u;if(c.q&&!grande)i.alt=c.q;if(grande)grande.dataset.grande=u;if(i.hidden)return;
+      antes.get(i).av?.remove();i.removeAttribute('srcset');i.addEventListener('error',()=>i.dataset.puesta===u&&imagen(i,null),{once:true});i.src=u;
+    }
+    const pon=d=>{for(const e of marcas)texto(e,de(d.textos,e.dataset.pt));for(const i of fotos)imagen(i,de(d.fotos,i.dataset.pf))};
+    let ya=memoria.lee('th-puesto');if(ya)try{pon(JSON.parse(ya))}catch{ya=null}
+    bd('textos_pagina').then(d=>{const n=JSON.stringify(d);if(n===ya||!ya&&n==='{"textos":{},"fotos":{}}')return;pon(d);memoria.pon('th-puesto',n)}).catch(()=>{});
+  }
   // ---------- Barra de ayudas, y a quién escribir según el tema ----------
   function utiles(){
     const u=nodo('div',null,'utiles'),b=(t,hacer)=>{const x=nodo('button',t);x.type='button';x.addEventListener('click',()=>hacer(x));u.append(x);return x};
@@ -84,7 +105,7 @@ const TH=(()=>{
     // En el computador sigue abierto al pasar de una página a otra
     try{if(innerWidth>=900&&JSON.parse(sessionStorage.getItem('th-chat'))?.abierto)abre(false)}catch{/* no había charla */}
   }
-  if(ahorra())guardarFotos();utiles();extrana();asistente();
+  if(ahorra())guardarFotos();puesto();utiles();extrana();asistente();
   if(!$('.novedades'))setTimeout(()=>novedades().catch(()=>{}),2500);
   return {$,RAIZ,nodo,enlace,wa,plano,memoria,bd,contenido,dia,plata,foto,comparar,ahorra};
 })();

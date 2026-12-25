@@ -1,7 +1,7 @@
 // Comodidad: deshacer, guardar mientras escribe, gestos, atajos, favoritos, avisos a su gusto, cambios a varias órdenes, ver como otro cargo y estado del sistema
 const APARATO=(()=>{try{return JSON.parse(leeLocal('th-gusto'))||{}}catch{return {}}})();
 const guardarGusto=d=>{Object.assign(APARATO,d);guardaLocal('th-gusto',JSON.stringify(APARATO))};
-const vibrar=n=>{if(!APARATO.quieto)navigator.vibrate?.(n)};
+const vibrar=n=>{if(!APARATO.quieto&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate?.(n)};
 
 // ---------- Deshacer lo último: se guarda cómo estaba cada fila antes de cambiarla ----------
 const SIN_DESHACER=['jornada','accidente','gastofijo','fallaapp','turno'],BANDEJA_FILAS={ordenes:()=>ordenes,visitas:()=>visitas,fichas:()=>fichas};

@@ -7,7 +7,7 @@ const TH=(()=>{
   const wa=(t,texto,clase)=>enlace(t,WA+encodeURIComponent(texto),clase),plano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const memoria={lee(k){try{return localStorage.getItem(k)}catch{return null}},pon(k,v){try{localStorage.setItem(k,v)}catch{/* el celular no deja guardar */}}};
   async function bd(funcion,datos={}){
-    const r=await fetch(`${BD}/rest/v1/rpc/${funcion}`,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(12000)}),t=await r.json();
+    const r=await fetch(`${BD}/rest/v1/rpc/${funcion}`,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(12000)}),t=r.status===204?null:await r.json();
     if(!r.ok)throw new Error(t.message);return t;
   }
   let pedido;const contenido=()=>pedido??=bd('contenido_pagina');

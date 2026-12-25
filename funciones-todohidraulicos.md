@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **335**
-- Pendientes: **154**
+- Hechas: **357**
+- Pendientes: **132**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -234,8 +234,8 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 193. Buzón de ideas: propuestas del equipo para mejorar.
 
 ## Administración y aplicación
-- [ ] 194. Armar su propio inicio: usted escoge las tarjetas que quiere ver.
-- [ ] 195. Botones favoritos: las cinco opciones que más usa, de primeras.
+- [x] 194. Armar su propio inicio: usted escoge las tarjetas que quiere ver.
+- [x] 195. Botones favoritos: las cinco opciones que más usa, de primeras.
 - [x] 196. Resumen de cierre del día: ventas, equipos y pendientes en una pantalla.
 - [ ] 197. Recordatorios personales: con fecha, hora y aviso.
 - [ ] 198. Campos propios: agregar un dato que necesite, sin programar.
@@ -360,7 +360,7 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 297. Copia mensual en Google Drive.
 - [x] 298. Datos personales: atiende las solicitudes de los clientes, según la ley.
 - [x] 299. Ocultar los valores: tapa el dinero al mostrar la pantalla.
-- [ ] 300. Estado del sistema: muestra si todo está funcionando.
+- [x] 300. Estado del sistema: muestra si todo está funcionando.
 
 ## Página web
 - [x] 301. Cambiar moneda: ver precios en dólares.
@@ -567,27 +567,27 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 478. Fumigación y aseo del local.
 
 ## Aplicación
-- [ ] 479. Deshacer lo último.
-- [ ] 480. Guardar mientras escribe.
-- [ ] 481. Buscar dentro de una orden.
-- [ ] 482. Mantener presionado: opciones rápidas.
-- [ ] 483. Deslizar para llamar o escribir.
-- [ ] 484. Vibración al guardar.
-- [ ] 485. Escoger el color de los botones.
+- [x] 479. Deshacer lo último.
+- [x] 480. Guardar mientras escribe.
+- [x] 481. Buscar dentro de una orden.
+- [x] 482. Mantener presionado: opciones rápidas.
+- [x] 483. Deslizar para llamar o escribir.
+- [x] 484. Vibración al guardar.
+- [x] 485. Escoger el color de los botones.
 - [ ] 486. Accesos directos en el icono: recibir equipo o vender.
 - [ ] 487. Tarjeta en la pantalla del celular: ventas y pendientes.
-- [ ] 488. Atajos de teclado en el computador.
-- [ ] 489. Dos pantallas a la vez: orden e inventario.
+- [x] 488. Atajos de teclado en el computador.
+- [x] 489. Dos pantallas a la vez: orden e inventario.
 - [ ] 490. Compartir una foto hacia la aplicación.
-- [ ] 491. Escoger qué avisos recibir.
-- [ ] 492. Silenciar avisos por horas.
-- [ ] 493. Bandeja de avisos anteriores.
-- [ ] 494. Medir el espacio usado.
+- [x] 491. Escoger qué avisos recibir.
+- [x] 492. Silenciar avisos por horas.
+- [x] 493. Bandeja de avisos anteriores.
+- [x] 494. Medir el espacio usado.
 
 ## Control
-- [ ] 495. Transferir pendientes: cuando alguien sale a vacaciones.
-- [ ] 496. Ver como otro cargo: para revisar qué puede mirar.
-- [ ] 497. Cambios masivos: varias órdenes a la vez.
-- [ ] 498. Archivar lo antiguo: sin borrar nada.
-- [ ] 499. Aviso de contraseña vieja.
-- [ ] 500. Reporte de una falla: desde la aplicación y con captura.
+- [x] 495. Transferir pendientes: cuando alguien sale a vacaciones.
+- [x] 496. Ver como otro cargo: para revisar qué puede mirar.
+- [x] 497. Cambios masivos: varias órdenes a la vez.
+- [x] 498. Archivar lo antiguo: sin borrar nada.
+- [x] 499. Aviso de contraseña vieja.
+- [x] 500. Reporte de una falla: desde la aplicación y con captura.

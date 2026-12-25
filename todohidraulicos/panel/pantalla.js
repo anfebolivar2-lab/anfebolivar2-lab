@@ -26,3 +26,15 @@
   addEventListener('resize',medir);
   addEventListener('beforeprint',()=>poner(1));addEventListener('afterprint',medir);
 })();
+// Si un programa no alcanza a bajar, la pantalla quedaría sin funcionar: se intenta otra vez sola y, si no, se avisa
+addEventListener('error',e=>{
+  if(e.target.localName!=='script')return;
+  let antes=0;try{antes=+sessionStorage.getItem('th-reintento');sessionStorage.setItem('th-reintento',Date.now())}catch{antes=Date.now()}
+  if(Date.now()-antes>60000){setTimeout(()=>location.reload(),1500);return}
+  const avisa=()=>{
+    const c=document.createElement('div'),t=document.createElement('p'),b=document.createElement('button');
+    c.className='nocargo';c.setAttribute('role','alert');t.textContent='El panel no alcanzó a cargar completo. Revise el internet e intente de nuevo.';
+    b.className='fuerte';b.textContent='Intentar de nuevo';b.onclick=()=>location.reload();c.append(t,b);document.body.prepend(c);
+  };
+  if(document.body)avisa();else addEventListener('DOMContentLoaded',avisa);
+},true);

@@ -326,3 +326,4 @@ input.sino:checked::after{content:"Sí";inset:0 auto 0 12px;color:#11151b}
 @media(max-width:480px){#partes{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.sw,.sw::before,.sw svg,.sw svg *{transition:none!important}.sw.brilla::after{display:none}}
 @media(forced-colors:active){.sw::before{background:ButtonText!important}:is(input.sw:checked,[aria-checked=true]>.sw){background:Highlight!important;forced-color-adjust:none}}
+.nocargo{display:grid;gap:14px;justify-items:center;max-width:420px;margin:18vh auto 0;padding:24px;text-align:center}.nocargo p{margin:0}

@@ -197,7 +197,7 @@ function abrirCotiza(base=null,como=''){
 }
 const traerFotosCz=c=>api('GET',`/rest/v1/cotizaciones_fotos?select=*&cotizacion_id=eq.${c.id}&order=renglon.nullslast,creada_en`);
 const bytesDe=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-async function fotoChica(archivo){
+async function fotoCotiza(archivo){
   for(const [ancho,q] of [[800,.7],[640,.6],[480,.5],[360,.4]]){const t=(await dibujar(archivo,ancho)).toDataURL('image/jpeg',q).split(',')[1];if(t.length<=120000)return t}
   throw noVale('Esa foto pesa mucho. Pruebe con otra.');
 }
@@ -214,7 +214,7 @@ $('#agregarfotocz').addEventListener('click',()=>$('#fotocz').click());
 $('#renglones').addEventListener('change',e=>{if(e.target.matches('.d')&&fotosZ.length)pintarFotosZ()});
 $('#fotocz').addEventListener('change',async e=>{
   const a=FZ.querySelector('.error'),l=[...e.target.files].slice(0,4-fotosZ.length);e.target.value='';a.textContent='';
-  try{for(const f of l)fotosZ.push({renglon:null,texto:null,imagen:await fotoChica(f)})}catch(x){a.textContent=x.texto||'No se pudo abrir esa foto. Pruebe con otra.'}
+  try{for(const f of l)fotosZ.push({renglon:null,texto:null,imagen:await fotoCotiza(f)})}catch(x){a.textContent=x.texto||'No se pudo abrir esa foto. Pruebe con otra.'}
   pintarFotosZ();
 });
 function guardarCotiza(o,items){
@@ -296,7 +296,7 @@ async function pdfTraslado(f){
   const {P,H,fin}=await documento('Comprobante de traslado de dinero',fechaDia(f.fecha),[['Sale de',mayus(nombreCuenta(f.datos.de))],['Entra a',mayus(nombreCuenta(f.datos.a))],['Valor',pesos(f.datos.valor)],['N.º de la consignación',f.datos.soporte],['Lo anotó',nombreDe(f.creado_por)]]);
   if(f.datos.nota){H.titulo('Nota');H.parrafo(f.datos.nota)}firmas(P,H,['Entrega','Recibe'],[suFirma(f.creado_por)]);return fin('Traslado-'+f.fecha);
 }
-function pintarCuentas(){
+function pintarCuentasDinero(){
   if(rol==='tecnico'||!tiene('gastos'))return;
   const l=cuentasDinero(),t=deTipo('trasladodinero').sort((a,b)=>a.creado_en<b.creado_en?1:-1);
   $('#nuevacuenta').hidden=!jefe();$('#notacuentas').textContent=jefe()?l.length?'El saldo sale de lo anotado aquí. Compárelo con el extracto del banco.':'Agregue sus bancos y la caja menor para ver cuánto hay en cada uno.':'El saldo solo lo ve la administración.';
@@ -307,7 +307,7 @@ function pintarCuentas(){
   }));
   $('#ltraslados').replaceChildren(...t.length?t.slice(0,30).map(f=>fichita(mayus(nombreCuenta(f.datos.de))+' → '+nombreCuenta(f.datos.a),pesos(f.datos.valor),[fechaDia(f.fecha)+' · '+nombreDe(f.creado_por),f.datos.soporte?'Soporte '+f.datos.soporte:'Sin número de soporte',f.datos.nota],boton('PDF',()=>crearArchivo(()=>pdfTraslado(f),$('#fallo'))),...jefe()?[boton('Anular',()=>confirm('¿Anular este traslado? No se borra: queda guardado como anulado.')&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Anulado.'),'peligro')]:[])):[vacio('Todavía no se ha pasado dinero.')]);
 }
-MODULOS.push([pintarCuentas,[]]);
+MODULOS.push([pintarCuentasDinero,[]]);
 $('#pasardinero').addEventListener('click',()=>pasarDinero());$('#nuevacuenta').addEventListener('click',()=>pedirFicha('cuentadinero'));
 
 // ---------- La firma de quien vende: es personal y solo sale en lo que esa persona hizo ----------

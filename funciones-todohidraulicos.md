@@ -1,7 +1,7 @@
 # Las 500 funciones de TODOHIDRAULICOS
 
-- Hechas: **238**
-- Pendientes: **251**
+- Hechas: **286**
+- Pendientes: **203**
 - Necesitan un equipo o un servicio pago (💲): **11**
 
 Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al llegar a cada una.
@@ -22,16 +22,16 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [x] 11. Promociones con fecha: aparecen y se quitan solas.
 - [ ] 12. Editar los textos desde el panel: sin pedir ayuda.
 - [ ] 13. Cambiar las fotos desde el panel: portada, trabajos y sedes.
-- [ ] 14. Conozca al equipo: foto y cargo de cada persona.
-- [ ] 15. Historia de la empresa: los años y logros más importantes.
-- [ ] 16. Recorrido por el taller: fotos de cada área.
-- [ ] 17. Comparar antes y después: deslizando el dedo sobre la foto.
-- [ ] 18. Contador de trabajos: equipos reparados, con datos reales.
-- [ ] 19. Diccionario hidráulico: palabras técnicas explicadas fácil.
-- [ ] 20. Buscador general: encuentra servicios, productos y consejos.
-- [ ] 21. Consultar precios por volumen: para empresas que compran bastante.
-- [ ] 22. Compartir un producto: con su foto, por WhatsApp.
-- [ ] 23. Lista de favoritos: el cliente guarda repuestos para después.
+- [x] 14. Conozca al equipo: foto y cargo de cada persona.
+- [x] 15. Historia de la empresa: los años y logros más importantes.
+- [x] 16. Recorrido por el taller: fotos de cada área.
+- [x] 17. Comparar antes y después: deslizando el dedo sobre la foto.
+- [x] 18. Contador de trabajos: equipos reparados, con datos reales.
+- [x] 19. Diccionario hidráulico: palabras técnicas explicadas fácil.
+- [x] 20. Buscador general: encuentra servicios, productos y consejos.
+- [x] 21. Consultar precios por volumen: para empresas que compran bastante.
+- [x] 22. Compartir un producto: con su foto, por WhatsApp.
+- [x] 23. Lista de favoritos: el cliente guarda repuestos para después.
 - [ ] 24. Avíseme cuando llegue: para productos agotados.
 - [ ] 25. Visitas de la página: cuántas personas entran y qué miran.
 
@@ -125,20 +125,20 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 100. GPS en las camionetas. 💲
 
 ## Página web
-- [ ] 101. Descargar fichas técnicas: de los servicios, en PDF.
-- [ ] 102. Casos de éxito: el problema, la solución y el resultado.
-- [ ] 103. Página para cada municipio: ayuda a salir en Google cuando buscan cerca.
-- [ ] 104. Página para cada tipo de máquina: retroexcavadora, volqueta, montacargas y grúa.
-- [ ] 105. Pedir que lo llamen: el cliente deja su número y la hora.
+- [x] 101. Descargar fichas técnicas: de los servicios, en PDF.
+- [x] 102. Casos de éxito: el problema, la solución y el resultado.
+- [x] 103. Página para cada municipio: ayuda a salir en Google cuando buscan cerca.
+- [x] 104. Página para cada tipo de máquina: retroexcavadora, volqueta, montacargas y grúa.
+- [x] 105. Pedir que lo llamen: el cliente deja su número y la hora.
 - [ ] 106. Boletín por correo: consejos y novedades para quien se inscriba. 💲
 - [x] 107. Noticias de la empresa: ferias, máquinas nuevas y logros.
-- [ ] 108. Preguntas de los clientes: las responde usted y quedan publicadas.
-- [ ] 109. Leer la página en voz alta: para quien no puede leer bien.
-- [ ] 110. Tarjeta de contacto: el cliente guarda sus teléfonos con un toque.
-- [ ] 111. QR para la fachada y los carros: lleva directo a la página.
-- [ ] 112. Registro de proveedores: quien quiera venderle deja sus datos.
-- [ ] 113. Convenios con empresas: solicitud de crédito o contrato.
-- [ ] 114. Reservar un repuesto: se guarda por unas horas para recogerlo.
+- [x] 108. Preguntas de los clientes: las responde usted y quedan publicadas.
+- [x] 109. Leer la página en voz alta: para quien no puede leer bien.
+- [x] 110. Tarjeta de contacto: el cliente guarda sus teléfonos con un toque.
+- [x] 111. QR para la fachada y los carros: lleva directo a la página.
+- [x] 112. Registro de proveedores: quien quiera venderle deja sus datos.
+- [x] 113. Convenios con empresas: solicitud de crédito o contrato.
+- [x] 114. Reservar un repuesto: se guarda por unas horas para recogerlo.
 
 ## Emergencias y campo
 - [x] 115. Turnos de emergencia: quién contesta de noche y los domingos.
@@ -243,18 +243,18 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 200. Modo de práctica: datos de mentira para enseñar a los empleados.
 
 ## Página web
-- [ ] 201. Calculadora de pérdida por parada: cuánto pierde el cliente con la máquina quieta.
-- [ ] 202. Calculadora de caudal y velocidad: para saber qué tan rápido sube un cilindro.
-- [ ] 203. Calculadora de potencia: motor que necesita una bomba.
-- [ ] 204. Símbolos hidráulicos: qué significa cada dibujo de un plano.
-- [ ] 205. Prueba de conocimientos: un juego corto para operadores.
-- [ ] 206. Listas para imprimir: revisión diaria de cada máquina.
-- [ ] 207. Inscripción a capacitaciones: cupos, fecha y asistentes.
-- [ ] 208. Constancia de capacitación: con código para verificarla.
-- [ ] 209. Verificar un documento: confirma si un recibo o informe es suyo.
-- [ ] 210. Bolsa de máquinas: clientes que venden o buscan equipos usados.
-- [ ] 211. Marcas que atienden: con lo que hacen para cada una.
-- [ ] 212. Ventana de novedades: muestra lo último que se agregó.
+- [x] 201. Calculadora de pérdida por parada: cuánto pierde el cliente con la máquina quieta.
+- [x] 202. Calculadora de caudal y velocidad: para saber qué tan rápido sube un cilindro.
+- [x] 203. Calculadora de potencia: motor que necesita una bomba.
+- [x] 204. Símbolos hidráulicos: qué significa cada dibujo de un plano.
+- [x] 205. Prueba de conocimientos: un juego corto para operadores.
+- [x] 206. Listas para imprimir: revisión diaria de cada máquina.
+- [x] 207. Inscripción a capacitaciones: cupos, fecha y asistentes.
+- [x] 208. Constancia de capacitación: con código para verificarla.
+- [x] 209. Verificar un documento: confirma si un recibo o informe es suyo.
+- [x] 210. Bolsa de máquinas: clientes que venden o buscan equipos usados.
+- [x] 211. Marcas que atienden: con lo que hacen para cada una.
+- [x] 212. Ventana de novedades: muestra lo último que se agregó.
 
 ## Cliente y empresas grandes
 - [ ] 213. Tablero de flota: qué máquinas están trabajando, paradas o en taller.
@@ -363,20 +363,20 @@ Algunas pendientes pueden existir ya en el panel con otro nombre. Se revisan al 
 - [ ] 300. Estado del sistema: muestra si todo está funcionando.
 
 ## Página web
-- [ ] 301. Cambiar moneda: ver precios en dólares.
-- [ ] 302. Modo de bajo consumo: menos imágenes para señal lenta.
-- [ ] 303. Página de garantías: qué cubre y qué no.
-- [ ] 304. Cómo empacar una pieza: para enviarla sin daños.
-- [ ] 305. Cómo trabajamos: los pasos, desde que llega el equipo.
-- [ ] 306. Línea de atención por tema: ventas, taller o pagos.
-- [ ] 307. Temporada de lluvias o cosecha: consejos según el mes.
-- [ ] 308. Comparador de productos: dos aceites lado a lado.
-- [ ] 309. Productos vistos hace poco.
-- [ ] 310. Ofertas de repuestos quietos: para sacarlos.
-- [ ] 311. Pedido mínimo y envío: calculado antes de escribir.
-- [ ] 312. Página de aliados: talleres y transportadores.
-- [ ] 313. Letrero de feria: invita a su puesto en un evento.
-- [ ] 314. Página de error útil: guía a quien abre un enlace viejo.
+- [x] 301. Cambiar moneda: ver precios en dólares.
+- [x] 302. Modo de bajo consumo: menos imágenes para señal lenta.
+- [x] 303. Página de garantías: qué cubre y qué no.
+- [x] 304. Cómo empacar una pieza: para enviarla sin daños.
+- [x] 305. Cómo trabajamos: los pasos, desde que llega el equipo.
+- [x] 306. Línea de atención por tema: ventas, taller o pagos.
+- [x] 307. Temporada de lluvias o cosecha: consejos según el mes.
+- [x] 308. Comparador de productos: dos aceites lado a lado.
+- [x] 309. Productos vistos hace poco.
+- [x] 310. Ofertas de repuestos quietos: para sacarlos.
+- [x] 311. Pedido mínimo y envío: calculado antes de escribir.
+- [x] 312. Página de aliados: talleres y transportadores.
+- [x] 313. Letrero de feria: invita a su puesto en un evento.
+- [x] 314. Página de error útil: guía a quien abre un enlace viejo.
 
 ## Cuenta del cliente
 - [ ] 315. Elegir cómo avisarle: WhatsApp, llamada o correo.

@@ -2,7 +2,7 @@
 'use strict';
 const $=s=>document.querySelector(s),F=$('#escribir'),C=$('#consultar'),R=$('.respuesta');
 const FALLO={demasiadas_solicitudes:'Ya recibimos varios mensajes. Intente más tarde o llámenos.',demasiadas_consultas:'Hizo muchas consultas. Intente en una hora.',datos_invalidos:'Revise los datos: el teléfono, el correo y el mensaje.',falta_autorizacion:'Marque la autorización para poder guardar su mensaje.'};
-const CLASE={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Solicitud de trabajo'},ESTADO={nueva:'Recibida',proceso:'La estamos revisando',cerrada:'Respondida'};
+const CLASE={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Solicitud de trabajo',llamada:'Llamada pedida',pregunta:'Pregunta',volumen:'Precio por volumen',reserva:'Repuesto por separar',capacitacion:'Inscripción',convenio:'Convenio',proveedor:'Registro de proveedor',maquina:'Máquina usada'},ESTADO={nueva:'Recibida',proceso:'La estamos revisando',cerrada:'Respondida'};
 async function bd(funcion,datos){
   const r=await fetch(`${BD}/rest/v1/rpc/${funcion}`,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(12000)}),t=await r.json();
   if(!r.ok)throw new Error(t.message);return t;

@@ -233,6 +233,7 @@ async function pdfCotizacion(c,o){
   const co=condicionesDe(c);if(co.length||c.nota){H.titulo('Condiciones');if(co.length)H.pares(co);if(c.nota)H.parrafo(c.nota)}
   await fotosEnPdf(P,H,c);
   pdfCuentas(H);
+  pieCodigo(H,'C',c.id);
   H.parrafo('Esta cotización no es una factura. Para aceptarla, respóndanos por WhatsApp.',{t:8.5,c:GRIS});
   firmaPropia(P,H,c.creada_por,'Preparada por');
   return fin(`${cz(c)}-TODOHIDRAULICOS`);
@@ -244,6 +245,7 @@ async function pdfRecibo(o){
   seccionActas(H,suya.filter(a=>a.tipo==='revision'));
   H.parrafo(`Consulte el estado con su número de orden y su teléfono en ${location.origin}/#orden`,{t:9,c:GRIS});
   const q=codigoQR(`${location.origin}/?orden=${o.numero}#orden`),t=2.4;H.cabe(100);const y=H.y;P.caja(M,y,q.length*t+16,q.length*t+16,'#ffffff');q.forEach((f,i)=>f.forEach((v,j)=>v&&P.caja(M+8+j*t,y+8+i*t,t+.05,t+.05,'#000000')));P.texto('Lea este código con la cámara del celular',M+108,y+40,{t:9.5});P.texto('para ver cómo va su equipo.',M+108,y+54,{t:9.5});H.y+=100;
+  pieCodigo(H,'O',o.id);
   firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[firmaDe(suya,'recibe')]);
   const des=firmaDe(suya,'desarme');if(des){H.y+=30;H.titulo('Autorización para desarmar',130);H.parrafo('El cliente autorizó desarmar el equipo para revisarlo.');firmas(P,H,['Firma del cliente'],[des])}
   return fin(`${ot(o)}-recibo-TODOHIDRAULICOS`);
@@ -256,6 +258,7 @@ async function pdfPago(p){
   H.tabla([{t:'Concepto',w:365},{t:'Valor',w:150,a:'d',n:true}],[...o.valor==null?[]:[['Valor del trabajo',pesos(o.valor)]],...abonado>p.valor?[['Pagos anteriores',pesos(abonado-p.valor)]]:[],['Este pago',pesos(p.valor)],{total:saldo==null?['Total abonado',pesos(abonado)]:['Saldo pendiente',pesos(saldo)]}]);
   if(saldo===0)H.parrafo('Trabajo pagado por completo. Gracias por su confianza.');
   if(p.nota){H.titulo('Nota');H.parrafo(p.nota)}
+  pieCodigo(H,'R',p.id);
   H.parrafo('Este recibo no es una factura.'+(o.factura?` Factura electrónica: ${o.factura}.`:''),{t:8.5,c:GRIS});
   firmas(P,H,['Firma del cliente','Recibe por TODOHIDRAULICOS'],[null,suFirma(p.creado_por)]);
   return fin(`${ot(o)}-pago-${n}-TODOHIDRAULICOS`);
@@ -272,6 +275,7 @@ async function pdfTecnico(o){
     const fotos=await Promise.all(l.map(async f=>{const c=await dibujar(await api('GET',`/storage/v1/object/authenticated/equipos/${o.id}/${f.name}`),900);return {w:c.width,h:c.height,lado:LADOS[parseInt(f.name)-1]||'Otra foto',datos:new Uint8Array(await (await new Promise(s=>c.toBlob(s,'image/jpeg',.8))).arrayBuffer())}}));
     fotos.forEach((f,i)=>{if(i%2===0)H.cabe(196);const X=M+(i%2)*263,k=Math.min(252/f.w,170/f.h);P.caja(X,H.y,252,170,'#f3f1ea');P.imagen(f,X+(252-f.w*k)/2,H.y+(170-f.h*k)/2,f.w*k,f.h*k);P.texto(f.lado,X,H.y+182,{t:8,c:GRIS});if(i%2||i===fotos.length-1)H.y+=196});
   }
+  pieCodigo(H,'O',o.id);
   firmas(P,H,['Técnico responsable','Recibe el cliente'],[null,firmaDe(suya,'entrega')]);
   return fin(`${ot(o)}-informe-tecnico-TODOHIDRAULICOS`);
 }

@@ -132,6 +132,7 @@ async function pdfVenta(l){
   H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],[...l.map(x=>[x,producto(x.producto_id)]).map(([x,p])=>[rotulo(p),cuanto(x.cantidad,p),pesos(x.valor)]),{total:['Total','',pesos(total(l))]}]);
   const dv=retornos().filter(r=>l.some(x=>x.id===r.venta_id));
   if(dv.length){H.titulo('Devoluciones');H.tabla([{t:'Descripción',w:315},{t:'Cantidad',w:100,a:'d'},{t:'Valor',w:100,a:'d',n:true}],dv.map(r=>[`${rotulo(producto(r.producto_id))}. ${r.nota}`,cuanto(r.cantidad,producto(r.producto_id)),conSigno(-r.valor)]))}
+  pieCodigo(H,'V',m.grupo||m.id);
   H.parrafo('Este comprobante no es una factura.',{t:8.5,c:GRIS});
   firmaPropia(P,H,m.creado_por,'Vendido por');
   return fin(`Venta-${enBogota(m.creado_en)}-TODOHIDRAULICOS`);

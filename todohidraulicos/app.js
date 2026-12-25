@@ -337,16 +337,7 @@ async function verOpiniones(){
   }catch{/* sin conexión no se muestran */}
 }
 async function verAntes(){
-  try{
-    const l=await bd('trabajos_publicados',{});if(!l.length)return;
-    const foto=async(r,t)=>{const x=await fetch(`${BD}/storage/v1/object/public/trabajos/${r}`);if(!x.ok)throw 0;const b=await createImageBitmap(await x.blob()),k=Math.min(1,900/b.width),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);c.setAttribute('role','img');c.setAttribute('aria-label',t);return c};
-    const f=(await Promise.all(l.map(async o=>{try{
-      const e=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('div');h.textContent=o.titulo;p.className='pareja';
-      for(const [n,t] of [['antes','Antes'],['despues','Después']]){const g=document.createElement('figure'),d=document.createElement('figcaption');d.textContent=t;g.append(await foto(o[n],`${t}: ${o.titulo}`),d);p.append(g)}
-      e.append(p,h);return e;
-    }catch{return null}}))).filter(Boolean);
-    if(f.length){document.querySelector('.comparados').replaceChildren(...f);document.querySelector('#antes').hidden=false}
-  }catch{/* sin conexión no se muestran */}
+  try{if(await TH.comparar(document.querySelector('.comparados')))document.querySelector('#antes').hidden=false}catch{/* sin conexión no se muestran */}
 }
 if('IntersectionObserver' in window){const o=new IntersectionObserver(v=>{if(v[0].isIntersecting){o.disconnect();verOpiniones();verAntes()}},{rootMargin:'900px'});o.observe(consulta)}else{verOpiniones();verAntes()}
 

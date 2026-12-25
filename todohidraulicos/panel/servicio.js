@@ -1,14 +1,15 @@
-// Lo que llega de la página: quejas, solicitudes de trabajo y la tienda de repuestos
+// Lo que llega de la página: quejas, solicitudes y la tienda de repuestos
 let pqr=[];
-const CLASEPQR={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Quiere trabajar aquí'},ESTADOPQR={nueva:'Sin responder',proceso:'En revisión',cerrada:'Respondida'};
+const CLASEPQR={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Quiere trabajar aquí',llamada:'Pide que lo llamen',pregunta:'Pregunta para la página',volumen:'Precio por volumen',reserva:'Separar un repuesto',capacitacion:'Inscripción a capacitación',convenio:'Convenio para empresa',proveedor:'Quiere ser proveedor',maquina:'Máquina usada'},ESTADOPQR={nueva:'Sin responder',proceso:'En revisión',cerrada:'Respondida'};
+const DEPQR=['peticion','queja','reclamo','sugerencia'];
 const responderPqr=q=>formulario(`${CLASEPQR[q.clase]} número ${q.numero}`,[['estado','Cómo va','lista',{de:ESTADOPQR,valor:q.estado==='nueva'?'proceso':q.estado}],['respuesta','Respuesta para la persona','largo',{max:2000,valor:q.respuesta||''}]],async d=>{
   if(d.estado==='cerrada'&&!d.respuesta)throw Object.assign(new Error('falta_respuesta'),{estado:400});
-  const n=await cambiarFila('pqr',q.id,{estado:d.estado,respuesta:d.respuesta||null});pqr=pqr.map(y=>y.id===n.id?n:y);
+  const n=await cambiarFila('pqr',q.id,{estado:d.estado,respuesta:d.respuesta||null,...q.publicado&&d.estado!=='cerrada'&&{publicado:false}});pqr=pqr.map(y=>y.id===n.id?n:y);
 },{nota:'La persona ve esta respuesta en la página con su número y su teléfono.'});
 function pintarServicio(){
   if(rol==='tecnico')return;
-  const v=$('#verbuzon').value,l=pqr.filter(q=>v==='trabajo'?q.clase==='trabajo':v==='cerrada'?q.estado==='cerrada'&&q.clase!=='trabajo':q.estado!=='cerrada'&&q.clase!=='trabajo'),cual=q=>`${CLASEPQR[q.clase]} número ${q.numero}`;
-  $('#lbuzon').replaceChildren(...l.length?l.slice(0,100).map(q=>fichita(q.nombre,`N.º ${q.numero}`,[`${CLASEPQR[q.clase]} · ${ESTADOPQR[q.estado]} · ${momento(q.creada_en)}`,[q.telefono,q.correo,q.orden&&'Orden '+q.orden].filter(Boolean).join(' · '),q.mensaje,q.respuesta&&'Respuesta: '+q.respuesta],boton(q.respuesta?'Cambiar respuesta':'Responder',()=>responderPqr(q)),wa(q.telefono,`Hola, ${q.nombre}. Le escribimos de TODOHIDRAULICOS por su mensaje: ${cual(q)}.${q.respuesta?' '+q.respuesta:''}`))):[vacio(v==='trabajo'?'Nadie ha enviado su solicitud todavía.':v==='cerrada'?'Todavía no hay respuestas.':'No hay quejas ni reclamos sin responder.')]);
+  const v=$('#verbuzon').value,l=pqr.filter(q=>v==='abiertas'?q.estado!=='cerrada'&&q.clase!=='trabajo':v==='cerrada'?q.estado==='cerrada'&&q.clase!=='trabajo':v==='quejas'?DEPQR.includes(q.clase):q.clase===v),cual=q=>`${CLASEPQR[q.clase]} número ${q.numero}`;
+  $('#lbuzon').replaceChildren(...l.length?l.slice(0,100).map(q=>fichita(q.nombre,`N.º ${q.numero}`,[`${CLASEPQR[q.clase]} · ${ESTADOPQR[q.estado]} · ${momento(q.creada_en)}`,[q.telefono,q.correo,q.orden&&'Orden '+q.orden].filter(Boolean).join(' · '),q.mensaje,...datosPqr(q),q.publicado&&'Está a la vista en la página',q.respuesta&&'Respuesta: '+q.respuesta],boton(q.respuesta?'Cambiar respuesta':'Responder',()=>responderPqr(q)),...botonesPqr(q),wa(q.telefono,`Hola, ${q.nombre}. Le escribimos de TODOHIDRAULICOS por su mensaje: ${cual(q)}.${q.respuesta?' '+q.respuesta:''}`))):[vacio(v==='cerrada'?'Todavía no hay respuestas.':v==='abiertas'?'No hay mensajes sin responder.':'Nadie ha escrito por esto todavía.')]);
 }
 $('#verbuzon').addEventListener('input',pintarServicio);
 

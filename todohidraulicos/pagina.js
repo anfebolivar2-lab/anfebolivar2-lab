@@ -1,0 +1,65 @@
+// Lo que comparten las páginas públicas: leer en voz alta, ahorrar datos, hablar con cada área, novedades, y los datos que publica la empresa
+'use strict';
+const TH=(()=>{
+  const $=(s,d=document)=>d.querySelector(s),RAIZ='/todohidraulicos',WA='https://wa.me/573158540467?text=';
+  const nodo=(t,texto,clase='',...h)=>{const e=document.createElement(t);if(texto!=null)e.textContent=texto;if(clase)e.className=clase;e.append(...h.filter(Boolean));return e};
+  const enlace=(t,href,clase='btn')=>{const a=nodo('a',t,clase);a.href=href;if(/^https/.test(href)){a.target='_blank';a.rel='noopener noreferrer'}return a};
+  const wa=(t,texto,clase)=>enlace(t,WA+encodeURIComponent(texto),clase),plano=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const memoria={lee(k){try{return localStorage.getItem(k)}catch{return null}},pon(k,v){try{localStorage.setItem(k,v)}catch{/* el celular no deja guardar */}}};
+  async function bd(funcion,datos={}){
+    const r=await fetch(`${BD}/rest/v1/rpc/${funcion}`,{method:'POST',headers:{apikey:CLAVE_PUBLICA,'Content-Type':'application/json'},body:JSON.stringify(datos),signal:AbortSignal.timeout(12000)}),t=await r.json();
+    if(!r.ok)throw new Error(t.message);return t;
+  }
+  let pedido;const contenido=()=>pedido??=bd('contenido_pagina');
+  const dia=f=>fecha(new Date(f.slice(0,10)),{day:'numeric',month:'long',year:'numeric'}),plata=n=>'$ '+Math.round(n).toLocaleString('es-CO');
+  // Las fotos que sube la empresa se pintan en un lienzo: la página no carga imágenes de afuera
+  async function foto(cajon,nombre,de,ancho=900){
+    if(!/^[0-9a-f-]{36}\.jpg$/.test(nombre||''))throw 0;const r=await fetch(`${BD}/storage/v1/object/public/${cajon}/${nombre}`);if(!r.ok)throw 0;
+    const b=await createImageBitmap(await r.blob()),k=Math.min(1,ancho/b.width),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();c.setAttribute('role','img');c.setAttribute('aria-label',de);return c;
+  }
+  // Antes y después: una foto encima de la otra y una barra que se desliza
+  async function comparar(caja){
+    const l=await bd('trabajos_publicados');
+    const f=(await Promise.all(l.map(async o=>{try{
+      const [a,d]=await Promise.all([foto('trabajos',o.antes,'Antes: '+o.titulo),foto('trabajos',o.despues,'Después: '+o.titulo)]),m=nodo('div',null,'desliza'),r=document.createElement('input');
+      r.type='range';r.min=0;r.max=100;r.value=50;r.setAttribute('aria-label','Deslice para comparar el antes y el después de '+o.titulo);const corte=nodo('i'),mueve=()=>{d.style.clipPath=`inset(0 0 0 ${r.value}%)`;corte.style.left=r.value+'%'};
+      r.addEventListener('input',mueve);d.className='sobre';m.append(a,d,corte,nodo('span','Antes','rotulo'),nodo('span','Después','rotulo der'),r);mueve();return nodo('article',null,'',m,nodo('h3',o.titulo));
+    }catch{return null}}))).filter(Boolean);
+    caja.replaceChildren(...f);return f.length;
+  }
+
+  // ---------- Leer en voz alta ----------
+  const voz=window.speechSynthesis;let leyendo=null;
+  function callar(b){leyendo=null;voz.cancel();b.textContent='Escuchar la página';b.setAttribute('aria-pressed','false')}
+  function leer(b){
+    if(leyendo)return callar(b);
+    const partes=[...$('main').querySelectorAll('h1,h2,h3,p,li,dt,dd,summary,legend')].filter(e=>e.getClientRects().length&&!e.closest('form,.utiles,.saltos,[aria-hidden=true]')&&!e.querySelector('p,li')).map(e=>e.innerText.trim()).filter(Boolean);
+    const es=voz.getVoices().filter(v=>/^es/i.test(v.lang)),v=es.find(x=>/CO|419|MX|US/.test(x.lang))||es[0],turno=leyendo={};b.textContent='Callar';b.setAttribute('aria-pressed','true');
+    // Por partes: los celulares cortan los textos largos
+    const sigue=i=>{if(leyendo!==turno)return;if(i>=partes.length)return callar(b);const u=new SpeechSynthesisUtterance(partes[i].slice(0,600));u.lang=v?.lang||'es-CO';if(v)u.voice=v;u.onend=()=>sigue(i+1);u.onerror=()=>leyendo===turno&&callar(b);voz.speak(u)};
+    voz.cancel();sigue(0);
+  }
+  // ---------- Ahorro de datos: las fotos que faltan no se bajan hasta tocarlas ----------
+  const ahorra=()=>memoria.lee('th-ahorro')==='1';
+  function guardarFotos(){for(const i of document.querySelectorAll('main img[loading=lazy]')){if(i.complete&&i.naturalWidth)continue;
+    const src=i.getAttribute('src'),ss=i.getAttribute('srcset');i.removeAttribute('srcset');i.removeAttribute('src');const b=nodo('button','Ver foto'+(i.alt?': '+i.alt:''),'verfoto');b.type='button';if(i.closest('button,a')){i.hidden=true;continue}
+    i.hidden=true;i.before(b);b.addEventListener('click',()=>{if(ss)i.srcset=ss;i.src=src;i.loading='eager';i.hidden=false;b.remove()})}}
+  // ---------- Barra de ayudas, y a quién escribir según el tema ----------
+  function utiles(){
+    const u=nodo('div',null,'utiles'),b=(t,hacer)=>{const x=nodo('button',t);x.type='button';x.addEventListener('click',()=>hacer(x));u.append(x);return x};
+    if(voz){b('Escuchar la página',leer).setAttribute('aria-pressed','false');addEventListener('pagehide',()=>voz.cancel())}
+    b(ahorra()?'Mostrar todas las fotos':'Ahorrar datos',()=>{memoria.pon('th-ahorro',ahorra()?'0':'1');location.reload()});
+    const d=nodo('details',null,'temas',nodo('summary','Hablar con…'));for(const [t,x] of [['Ventas','Quiero hablar con ventas: '],['Taller','Quiero preguntar por un equipo en el taller: '],['Pagos','Quiero preguntar por un pago: ']])d.append(wa(t,'Hola, TODOHIDRAULICOS. '+x,''));u.append(d);
+    const p=$('[data-utiles]');if(p)p.replaceWith(u);else $('main').prepend(u);
+  }
+  // ---------- Novedades: se abre una sola vez por cada aviso nuevo ----------
+  async function novedades(){
+    if(sessionStorage.getItem('th-nov'))return;const l=await bd('novedades_pagina');sessionStorage.setItem('th-nov','1');if(!l.length)return;
+    const n=l.find(x=>x.clase==='Feria o evento')||l[0],k=n.titulo+n.hasta;if(memoria.lee('th-vista')===k||document.querySelector('dialog[open]'))return;
+    const v=nodo('aside',null,'novedad'+(n.clase==='Feria o evento'?' feria':''),nodo('small',n.clase==='Feria o evento'?'Lo esperamos':n.clase),nodo('b',n.titulo),nodo('p',n.texto)),c=nodo('button','Cerrar');c.type='button';v.setAttribute('aria-label','Novedad');
+    c.addEventListener('click',()=>{memoria.pon('th-vista',k);v.remove()});v.append(nodo('div',null,'',wa('Preguntar',`Hola, TODOHIDRAULICOS. Vi esto en la página: ${n.titulo}.`,''),c));document.body.append(v);
+  }
+  if(ahorra())guardarFotos();utiles();
+  if(!$('.novedades'))setTimeout(()=>novedades().catch(()=>{}),2500);
+  return {$,RAIZ,nodo,enlace,wa,plano,memoria,bd,contenido,dia,plata,foto,comparar,ahorra};
+})();

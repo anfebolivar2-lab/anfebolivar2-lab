@@ -131,8 +131,18 @@ const LIBRO={
   ['hotel','L',null,'Hotel recomendado','Hoteles recomendados','titulo:Hotel*|lugar:Municipio*|telefono:Teléfono|valor:Precio por noche:$|nota:Qué tal es:T',{llama:1}],
   ['telefonoayuda','L',null,'Teléfono de emergencia','Teléfonos de emergencia','titulo:Hospital, bomberos o policía*|lugar:Municipio*|telefono:Teléfono*',{llama:1}]],
 'Página web y sistema':[
-  ['avisoweb','J',null,'Aviso en la página','Avisos y promociones en la página','clase:Qué es:[Aviso,Promoción,Horario especial,Noticia]|titulo:Título*|texto:Texto corto*:T|fecha:Se muestra desde:f*|hasta:Se quita el:f*',{nota:'Sale arriba en la página web y se quita solo cuando pasa la fecha. No escriba datos de clientes.',x:(d,f)=>f.fecha>HOY()?'Todavía no sale':f.hasta<HOY()?'Ya se quitó de la página':'Está en la página'}],
-  ['recordatorio','P',null,'Recordatorio','Mis recordatorios','titulo:Qué debe recordar*|hasta:Qué día:f*|entra:Hora:h|nota:Nota:T',{aviso:0,mio:1,fin:'Ya lo hice'}]]
+  ['avisoweb','J',null,'Aviso en la página','Avisos y promociones en la página','clase:Qué es:[Aviso,Promoción,Horario especial,Noticia,Feria o evento]|titulo:Título*|texto:Texto corto*:T|fecha:Se muestra desde:f*|hasta:Se quita el:f*',{nota:'Sale arriba en la página web y se quita solo cuando pasa la fecha. No escriba datos de clientes.',x:(d,f)=>f.fecha>HOY()?'Todavía no sale':f.hasta<HOY()?'Ya se quitó de la página':'Está en la página'}],
+  ['recordatorio','P',null,'Recordatorio','Mis recordatorios','titulo:Qué debe recordar*|hasta:Qué día:f*|entra:Hora:h|nota:Nota:T',{aviso:0,mio:1,fin:'Ya lo hice'}]],
+'La página web':[
+  ['personaweb','J',null,'Persona del equipo','Equipo que sale en la página','titulo:Nombre*|cargo:Cargo*',{nota:'Sale en «La empresa». Pida permiso a cada persona antes de publicar su nombre y su foto.',botones:f=>jefe()?[boton(f.datos.foto?'Cambiar foto':'Poner foto',()=>fotoPersona(f))]:[],x:d=>d.foto?'Con foto':'Sin foto'}],
+  ['hitoweb','J',null,'Momento de la historia','Historia de la empresa','ano:Año*:n|titulo:Qué pasó*|texto:Cuéntelo en pocas palabras:T',{revisa:d=>d.ano<1950||d.ano>+HOY().slice(0,4)||d.ano%1?'Revise el año.':'',nota:'Sale en orden de año en «La empresa».'}],
+  ['casoweb','J',null,'Caso de éxito','Casos de éxito','titulo:Título*|problema:El problema*:T|solucion:La solución*:T|resultado:El resultado*:T',{nota:'Sale en la página. No escriba el nombre del cliente sin su permiso.'}],
+  ['marcaweb','J',null,'Marca que atienden','Marcas que atienden','titulo:Marca*|texto:Qué hacen para esa marca*:T',{nota:'Sale en la página.'}],
+  ['aliadoweb','J',null,'Aliado','Talleres y transportadores aliados','titulo:Nombre*|que:Qué hace*|ciudad:Ciudad',{nota:'Sale en la página. Pídale permiso antes de publicarlo.'}],
+  ['cursoweb','O',null,'Capacitación','Capacitaciones abiertas al público','titulo:Curso*|hasta:Qué día es:f*|entra:Hora:h|lugar:Lugar*|cupos:Cupos:n|texto:De qué trata:T',{aviso:3,fin:'Ya se dictó',nota:'La gente se inscribe en la página hasta que se llenen los cupos.',revisa:d=>d.cupos!=null&&(d.cupos<1||d.cupos>9999||d.cupos%1)?'Los cupos van en números enteros.':'',x:(d,f)=>{const n=inscritos(f.id);return `Inscritos: ${n}${d.cupos?' de '+d.cupos:''}`}}],
+  ['constancia','O',null,'Constancia','Constancias de capacitación','titulo:Nombre de quien asistió*|curso:Curso*|horas:Cuántas horas:n|fecha:Fecha del curso:f*',{nota:'Cada constancia lleva un código. Cualquiera puede confirmarlo en la página, en «Verificar un documento».',botones:f=>f.estado==='activa'?[boton('Constancia en PDF',()=>crearArchivo(()=>pdfConstancia(f),$('#fallo')))]:[]}],
+  ['ofertaweb','O','inventario','Oferta','Ofertas de un producto','titulo:Producto*:P|porcentaje:Descuento en %*:n|hasta:Se acaba el:f*',{aviso:2,fin:'Terminar oferta',nota:'Baja el precio solo en la tienda de la página. El producto debe estar publicado en la tienda.',revisa:d=>!elegido(d.titulo)?'Elija el producto de la lista.':!(d.porcentaje>=.5&&d.porcentaje<=90)?'El descuento va de 0,5 a 90.':'',x:(d,f)=>{const p=elegido(f.titulo),v=p&&preciosDe(p.id);return p&&v.precio?`Queda en ${pesos(Math.round(v.precio*(1-d.porcentaje/100)))}${v.costo&&v.precio*(1-d.porcentaje/100)<v.costo?'. Está por debajo del costo':''}${p.publicado?'':'. No sale: falta publicarlo en la tienda'}`:''}}],
+  ['enviozona','O','pedidos','Envío','Valor del envío por ciudad','titulo:Ciudad*|valor:Valor del envío:$|minimo:Pedido mínimo:$|demora:Cuánto se demora',{nota:'Sale en la tienda. Si deja el valor vacío, dice que se confirma por WhatsApp.'}]]
 };
 // ---------- De cada renglón sale una libreta con su formulario, su lista y sus avisos ----------
 const noVale=t=>Object.assign(new Error(t),{texto:t});
@@ -167,6 +177,7 @@ function botonesLibro(f){
   }
   if(!abierta&&escribe(f.tipo)&&!(x.aprueba&&f.estado==='cerrada'))l.push(boton('Volver a abrir',()=>intentar(()=>guardarFicha(f,{estado:'activa',datos:{...d,como:null,cuando:null}}),'Quedó abierto otra vez.')));
   if(d.telefono&&/\d{7}/.test(String(d.telefono).replace(/\D/g,''))){if(x.llama)l.push(ir('Llamar','tel:'+String(d.telefono).replace(/[^\d+]/g,'')));if(x.wa&&abierta)l.push(wa(d.telefono,x.wa(f,d)))}
+  if(x.botones)l.push(...x.botones(f));
   if(x.mensaje)l.push(ir('Abrir en WhatsApp','https://wa.me/?text='+encodeURIComponent(d.texto)),boton('Copiar',()=>navigator.clipboard.writeText(d.texto).then(()=>tostar('Copiado.'),()=>tostar('No se pudo copiar.'))));
   if(/^https:\/\/[^\s<>"]+$/.test(d.enlace||''))l.push(ir('Abrir archivo',d.enlace));
   return l;
@@ -180,7 +191,7 @@ function verLibro(f){
 for(const [area,l] of Object.entries(LIBRO))for(const [t0,quien,modulo,uno,otros,texto,x={}] of l){
   const t=t0.toLowerCase(),p=preguntasDe(texto),dinero=p.find(q=>q.tipo==='$')?.k;
   REGLA[t]={area,quien,modulo,p,x7:x,dinero};
-  FICHA[t]={uno,otros,nueva:'Agregar',nota:x.nota,campos:f=>p.map(q=>campoLibro(q,f)),ver:verLibro,mas:botonesLibro,propia:botonesLibro,
+  FICHA[t]={uno,otros,nueva:'Agregar',nota:x.nota,campos:(f,e)=>p.map(q=>campoLibro(q,f||e)),ver:verLibro,mas:botonesLibro,propia:botonesLibro,
     arma:(d,f)=>{for(const q of p)if(q.tipo==='e'&&d[q.k]&&!/^https:\/\/[^\s<>"]+$/.test(d[q.k]))throw noVale('El enlace debe empezar por https://');const no=x.revisa?.(d,f);if(no)throw noVale(no);return t==='gastofijo'?{...d,dia:+d.hasta.slice(8)}:quien==='M'||quien==='P'?{...d,persona_id:f?.persona_id||miId}:d}};
 }
 const libroPuede=t=>{const g=REGLA[t];return g&&(!g.modulo||tiene(g.modulo))&&(jefe()||!(g.quien==='J'||g.quien==='O'&&rol!=='recepcion'))};

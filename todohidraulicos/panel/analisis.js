@@ -49,7 +49,7 @@ const ANALISIS={
   }],
   quietos:['Productos quietos','Con existencia y sin ninguna salida en 90 días.',()=>{
     const m=consumo(),lim=suma(HOY(),-90),l=productos.filter(p=>p.activo&&p.existencia>0&&!(m.get(p.id)>0)&&enBogota(p.creado_en)<lim).map(p=>({p,v:p.existencia*(preciosDe(p.id).costo||0),u:movimientos.find(x=>x.producto_id===p.id&&['venta','salida'].includes(x.tipo)&&!x.anulado_en)})).sort((a,b)=>b.v-a.v);
-    return {cifras:[[l.length,'Productos quietos'],[corto(l.reduce((a,x)=>a+x.v,0)),'Dinero quieto a costo']],lista:l.map(x=>fichita(x.p.nombre,pesos(x.v),['Hay '+cuanto(x.p.existencia,x.p),x.u?'Última salida: '+fechaDia(enBogota(x.u.creado_en)):'Nunca ha salido'])),tabla:[['Producto','Hay','Valor a costo'],l.map(x=>[rotulo(x.p),cuanto(x.p.existencia,x.p),pesos(x.v)])],nada:'No hay productos quietos.',fijo:true};
+    return {cifras:[[l.length,'Productos quietos'],[corto(l.reduce((a,x)=>a+x.v,0)),'Dinero quieto a costo']],lista:l.map(x=>fichita(x.p.nombre,pesos(x.v),['Hay '+cuanto(x.p.existencia,x.p),x.u?'Última salida: '+fechaDia(enBogota(x.u.creado_en)):'Nunca ha salido'],...x.p.publicado&&libroEscribe('ofertaweb')?[boton('Poner en oferta',()=>pedirFicha('ofertaweb',null,{titulo:rotulo(x.p),datos:{}}))]:[])),tabla:[['Producto','Hay','Valor a costo'],l.map(x=>[rotulo(x.p),cuanto(x.p.existencia,x.p),pesos(x.v)])],nada:'No hay productos quietos.',fijo:true};
   }],
   costos:['Costos que subieron','Cambios de costo guardados en el historial.',([i,z])=>{
     const l=cambios.filter(c=>c.tabla==='productos_precios'&&c.antes?.costo>0&&c.despues?.costo>c.antes.costo&&enBogota(c.en)>=i&&enBogota(c.en)<=z).map(c=>({c,k:Math.round((c.despues.costo/c.antes.costo-1)*100)})).sort((a,b)=>b.k-a.k);

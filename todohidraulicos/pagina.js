@@ -41,7 +41,7 @@ const TH=(()=>{
   }
   // ---------- La pestaña lo extraña: al irse cambian el título y el icono y la voz se pausa; al volver, todo sigue y sale un saludo ----------
   function extrana(){
-    const icono=$('link[rel=icon]'),bueno=icono?.getAttribute('href'),triste=RAIZ+'/img/icono-triste.png';let titulo='',seFue=0,reloj;
+    const icono=$('link[rel=icon]'),bueno=icono?.getAttribute('href'),triste=RAIZ+'/img/icono-triste.png?2';let titulo='',seFue=0,reloj;
     const conPedido=()=>{try{return JSON.parse(memoria.lee('th-pedido')||'[]').length>0}catch{return false}};
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden){

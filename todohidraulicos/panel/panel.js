@@ -55,7 +55,7 @@ const AVISOS={falta_aprobar:'Es una compra grande: primero la debe aprobar la ad
 const mensaje=e=>e.texto||AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  borrarTarjeta();quitarDias();viendoComo=practica=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
+  borrarTarjeta();quitarDias();quitarCampana();viendoComo=practica=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
   guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol=cargo='';permisos=null;abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());

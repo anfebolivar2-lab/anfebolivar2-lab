@@ -4,7 +4,7 @@ const deTipo=t=>fichas.filter(f=>f.tipo===t&&f.estado==='activa');
 const porFecha=(a,b)=>(a.fecha||a.hasta||'9')<(b.fecha||b.hasta||'9')?-1:1;
 const wa=(tel,t)=>ir('WhatsApp',`https://wa.me/${celular(tel)}?text=`+encodeURIComponent(t));
 const faltanDias=f=>Math.round((new Date(f)-new Date(HOY()))/DIA);
-const cuando=f=>{const n=faltanDias(f);return n<0?`Venció hace ${-n} ${n===-1?'día':'días'}`:n===0?'Es hoy':`Faltan ${n} ${n===1?'día':'días'}`};
+const cuando=f=>{const n=faltanDias(f);return n<0?`Venció hace ${-n} ${n===-1?'día':'días'}`:n===0?'Es hoy':n===1?'Falta 1 día':`Faltan ${n} días`};
 const TURNO={turno:'Turno',descanso:'Descanso',permiso:'Permiso',vacaciones:'Vacaciones',incapacidad:'Incapacidad'};
 const mesDicho=f=>mayus(fecha(new Date(f),{month:'long',year:'numeric'}));
 const CADA={1:'Cada mes',2:'Cada 2 meses',3:'Cada 3 meses',6:'Cada 6 meses',12:'Cada año'};

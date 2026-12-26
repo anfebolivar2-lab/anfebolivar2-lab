@@ -4,7 +4,7 @@
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 const RAIZ=new URL('../todohidraulicos/',import.meta.url),SALE=new URL('panel/todo.js',RAIZ);
 // El orden importa: cada archivo usa lo de los anteriores, y sinred.js va de último
-const ARCHIVOS=['comun.js','qr.js',...'tablero robot panel calendario recepcion exportar gestion inventario inicio modulos asistente actas videos fichas extras datos analisis negocio proteccion grupos servicio calculos orden bodegas listasmas listas automatico sedes recibir ventas web mipagina portal agenda ayudas oficio almacen gente negocio2 comodo charlas aplicacion sinred'.split(' ').map(n=>`panel/${n}.js`)];
+const ARCHIVOS=['comun.js','qr.js',...'tablero robot panel calendario recepcion exportar gestion inventario inicio modulos asistente actas videos fichas extras datos analisis negocio proteccion grupos servicio calculos orden bodegas listasmas listas automatico sedes recibir ventas web mipagina portal agenda ayudas oficio almacen gente negocio2 comodo charlas aplicacion campana sinred'.split(' ').map(n=>`panel/${n}.js`)];
 const todo='// Archivo armado por scripts/unir-panel.mjs. No lo cambie a mano: cambie los originales\n'+ARCHIVOS.map(a=>`// ===== ${a}\n${readFileSync(new URL(a,RAIZ),'utf8').trimEnd()}\n;`).join('\n')+'\n';
 // Dos archivos no pueden usar el mismo nombre: el último taparía al primero sin avisar
 const de=new Map();

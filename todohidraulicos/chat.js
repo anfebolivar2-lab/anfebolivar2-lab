@@ -1,9 +1,10 @@
 // Asistente de la página. Lo de siempre (orden, repuestos, fallas, botones) lo responde el celular; lo demás lo contesta la IA de /api/asistente
+// Los trámites (agendar, cotizar, quejas) están en tramites.js
 // Si la IA no está, responde con lo escrito aquí. También deja hablar con una persona que tenga el panel abierto
 'use strict';
 const CHAT=(()=>{
   const {$,RAIZ,nodo,enlace,wa,plano,bd,contenido,plata}=TH,TEL='tel:+573158540467';
-  const p=t=>RAIZ+t,ir=(t,u)=>[t,p(u)],LLAMAR=['Llamar',TEL],AGENDAR=ir('Agendar visita','#visita'),COTIZAR=ir('Cotizar por pasos','/ayuda#cotizador');
+  const p=t=>RAIZ+t,ir=(t,u)=>[t,p(u)],LLAMAR=['Llamar',TEL],AGENDAR=['Agendar visita','tramite:agendar'],COTIZAR=['Cotizar aquí','tramite:cotizar'],LLAMENME=['Que me llamen','tramite:llamada'];
   const HORA='Lunes a viernes de 8 a. m. a 6 p. m. y sábados de 8 a. m. a 1 p. m. Domingos y festivos no abrimos.';
 
   // Fallas: lo mismo que dice la Ayuda técnica
@@ -22,11 +23,11 @@ const CHAT=(()=>{
     ['gracias','gracias! listo ok vale perfecto chao adios','Con gusto. Aquí estoy si necesita algo más.',[],[]],
     ['horario','horario! hora horas abren! abre! abierto! cierran! cierra atienden sabado! domingo! festivo! festivos! hoy',()=>`${horario().texto} ${HORA}`,[LLAMAR,AGENDAR]],
     ['sedes','sede! sedes! direccion! ubicacion! ubicados! ubicado donde queda quedan llegar mapa neiva sur',`Tenemos dos sedes en Neiva, con el mismo horario y el mismo teléfono:\n• Calle 2 No. 3-06 Esquina\n• Sede Sur: Calle 4 Sur N.º 3A-07, Zona Industrial del Sur`,[ir('Ver los mapas','#sedes'),LLAMAR]],
-    ['telefono','telefono! numero celular! llamar! contacto! contactar whatsapp! correo! email!','Llame o escriba al 315 854 0467. También puede escribir a gerencia@todohidraulicos.com.',[LLAMAR,['WhatsApp','wa']]],
+    ['telefono','telefono! numero celular! llamar! contacto! contactar whatsapp! correo! email!','Llame o escriba al 315 854 0467. También puede escribir a gerencia@todohidraulicos.com.',[LLAMAR,['WhatsApp','wa'],LLAMENME]],
     ['persona','persona! humano! alguien asesor! asesora! empleado! vendedor hablar',null],
     ['orden','orden! ot estado! equipo listo lista mi arreglado reparado consultar entregan recoger',null],
-    ['visita','visita! visitas! agendar! agenda! cita! domicilio! van vienen venir ir finca obra campo pitalito! garzon! campoalegre! rivera! aipe! plata! municipio! fuera huila tecnico','Sí vamos hasta donde está la máquina. Escoja el día y la hora, y le confirmamos por WhatsApp o por teléfono.',[AGENDAR,LLAMAR]],
-    ['cambiar','cambiar! cancelar! mover aplazar visita cita codigo','Puede cambiar o cancelar la visita hasta el día anterior. Tenga a la mano el código que le dimos al agendar.',[ir('Cambiar mi visita','#cambiar')]],
+    ['visita','visita! visitas! agendar! agenda! cita! domicilio! van vienen venir ir finca obra campo pitalito! garzon! campoalegre! rivera! aipe! plata! municipio! fuera huila tecnico','Sí vamos hasta donde está la máquina. Escoja aquí mismo el día y la hora, y le confirmamos por WhatsApp o por teléfono.',[AGENDAR,LLAMAR],['Ver o cambiar mi visita']],
+    ['cambiar','cambiar! cancelar! mover aplazar visita cita codigo','Puede cambiar o cancelar la visita hasta el día anterior. Tenga a la mano el código que le dimos al agendar.',[['Ver o cambiar mi visita','tramite:visita']]],
     ['cotizar','cotizar! cotizacion! cotice cuanto! vale! cuesta! cobran! precio! precios! presupuesto! valor tarifa','El precio depende del equipo y de la falla: por aquí no le puedo dar un valor. La cotización sale en menos de 24 horas.',[COTIZAR,['Pedirla por WhatsApp','wa']]],
     ['repuestos','repuesto! repuestos! comprar! venden! tienda! sello! sellos! empaque! empaques! manguera filtro aceite! toma disponible',null],
     ['emergencia','emergencia! urgente! urgencia! varada! varado! parada! parado! ayuda ya','Llámenos ya al 315 854 0467 y diga que es una emergencia. También puede enviarnos por WhatsApp dónde está la máquina.',[LLAMAR,['WhatsApp de emergencia','wa','EMERGENCIA. Hola, TODOHIDRAULICOS. Tengo una máquina parada y necesito ayuda.']]],
@@ -40,13 +41,20 @@ const CHAT=(()=>{
     ['neumatico','neumatico! neumaticos! neumatica! martillo! martillos! compresor! aire','Sí, atendemos martillos, bombas neumáticas y equipos de aire comprimido.',[ir('Sistemas neumáticos','/servicios/sistemas-neumaticos'),COTIZAR]],
     ['petroleo','oil gas petroleo! petrolero! pozo! pozos! coiled! tubing! wireline! slickline! flush! testing! well!','Sí, atendemos equipos del sector Oil & Gas: Coiled Tubing, Well Testing, Wireline, Slickline y Flush By.',[ir('Oil & Gas','/servicios/oil-gas'),['WhatsApp','wa']]],
     ['falla','falla! fallas! fallando! dano danada! danado! dano! problema! revisar pasa malo mala funciona',null],
-    ['queja','queja! quejas! reclamo! reclamos! peticion! sugerencia! inconforme molesto','Lamentamos el inconveniente. Cuéntenos qué pasó: queda con un número para ver la respuesta.',[ir('Poner la queja','/escribanos')]],
-    ['empleo','empleo! trabajo! trabajar! vacante! vacantes! hoja vida! curriculum!','Puede enviarnos sus datos en «Quiero trabajar con ustedes».',[ir('Enviar mis datos','/escribanos')]],
+    ['queja','queja! quejas! reclamo! reclamos! peticion! sugerencia! inconforme molesto','Lamentamos el inconveniente. Cuéntenos qué pasó: queda con un número para ver la respuesta.',[['Poner la queja','tramite:queja'],['Ver la respuesta','tramite:respuesta']]],
+    ['empleo','empleo! trabajo! trabajar! vacante! vacantes! hoja vida! curriculum!','Puede enviarnos sus datos aquí mismo.',[['Enviar mis datos','tramite:trabajo']]],
     ['empresa','empresa quienes historia! anos experiencia! certificado! certificados! certificacion! iso! nit rut portafolio!','Somos TODOHIDRAULICOS S.A.S., de Neiva, Huila. Trabajamos en mantenimiento de maquinaria pesada y estacionaria desde enero del 2000.',[ir('Conocer la empresa','/empresa'),ir('Ver el portafolio','#portafolio')]],
-    ['cursos','curso! cursos! capacitacion! capacitaciones! aprender ensenan','Las próximas capacitaciones están en la página de solicitudes.',[ir('Ver capacitaciones','/solicitudes')]],
+    ['cursos','curso! cursos! capacitacion! capacitaciones! aprender ensenan','Puede ver los cursos abiertos e inscribirse aquí mismo.',[['Ver capacitaciones','tramite:capacitacion']]],
     ['datos','datos! privacidad! robot! ia! inteligencia! chatgpt! real',()=>`Soy un programa, no una persona.${ia?' Uso inteligencia artificial y puedo equivocarme. A la IA le llega su pregunta sin teléfonos ni correos. Si manda una nota de voz, le llega el audio.':' Respondo con la información de la empresa.'} No escriba claves ni datos de tarjetas.`,[],['Hablar con una persona']],
   ];
-  const INICIO=['Mi máquina falla','Cómo va mi orden','Cotizar','Horario','Sedes','Buscar un repuesto','Hablar con una persona'];
+  const TODO='Todo lo que puedo hacer',INICIO=['Agendar visita','Mi máquina falla','Cómo va mi orden','Cotizar','Buscar un repuesto',TODO,'Hablar con una persona'],MENU=new Map(TRAMITES.LISTA.flatMap(g=>g[1]));
+  // Pedir un trámite con sus palabras lo abre de una vez. Una pregunta no: esa se contesta y el botón queda debajo
+  const PIDEN=[['visita',/\b(cancel|cambi|muev|mover|aplaz|reprogram|corr)\w*\b.*\b(cita|visita)\b/],['agendar',/\b(agend|program|apart|reserv|pid|ped|quier|necesit|sac|solicit|dese)\w*\b.*\b(cita|visita)\b|\b(quiero|necesito) que (me )?(vengan|venga|visiten)\b|^(agendar|agendame|una cita|cita)\b/],
+    ['respuesta',/\brespuesta\b.*\b(queja|solicitud|reclamo|peticion|pregunta)\b/],['queja',/\b(pon|hac|teng|quier|present|dej)\w*\b.*\b(queja|reclamo|sugerencia)\b|^(queja|reclamo)$/],['llamada',/\b(me (llamen|llame|devuelvan la llamada)|llamenme|llameme)\b/],
+    ['reserva',/\b(separ|guard|apart)\w*\b.*\b(repuestos?|sellos?|filtros?|mangueras?|aceites?|empaques?|kit)\b/],['avisame',/\bavis(eme|ame|enme|en)\b.*\blleg/],['volumen',/\bpor (mayor|volumen)\b/],['trabajo',/\b(quiero|busco|necesito) (un )?(trabajo|trabajar|empleo)\b/],['proveedor',/\bser proveedor\b/],['convenio',/\b(quiero|necesito|hacer)\b.*\bconvenio\b/],
+    ['maquina',/\b(vendo|quiero vender|busco comprar)\b.*\b(maquina|retro\w*|excavadora|montacargas?|volqueta|motoniveladora|tractor|bulldozer)\b/],['capacitacion',/\binscrib\w*\b/],['llegada',/\b(voy|vamos) (en camino|para alla|llegando|llevando)\b/],['calificar',/\bcalifi(car|co|que)\b/],['documento',/\b(verificar|revisar|validar)\b.*\b(documento|recibo|certificado)\b/],['cotizar',/\b(quiero|necesito|hacer|haga\w*|pedir|deseo|puede\w*)\b.*\bcoti[zc]\w*|^coti[zc]\w*$/]];
+  const CORTES=/\b(me|nos) (pueden?|podrian?|regalan?|ayudan?)\b/;
+  const pideTramite=t=>{const x=plano(t).replace(/[¿?¡!.,]/g,' ').replace(/\s+/g,' ').trim(),duda=/[¿?]/.test(t)||/^(puedo|se puede|cuanto|cuando|como|donde|cual|que pasa|van|vienen|hacen)\b/.test(x);return duda&&!CORTES.test(x)?null:PIDEN.find(p=>p[1].test(x))?.[0]};
   const VACIAS=new Set('de la el los las un una unos unas y o a en que con por para es son se me mi su del al lo le les no si como cual tiene tienen hay puedo quiero necesito ustedes hacen hace esta este muy favor'.split(' '));
   const raiz=w=>w.length>4?w.replace(/(es|s)$/,''):w,palabras=t=>plano(t).replace(/[^a-z0-9ñ ]+/g,' ').split(/\s+/).filter(Boolean);
   // Una letra de diferencia no importa en palabras largas: «retroescavadora» también vale
@@ -56,7 +64,7 @@ const CHAT=(()=>{
   }
   const puntos=(q,claves)=>claves.split(' ').reduce((s,c)=>{const w=raiz(plano(c).replace('!',''));return s+(q.some(x=>parecida(x,w))?c.endsWith('!')?2:1:0)},0);
 
-  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,voz=false,micro=null,viva=null,calificado=false,turno=0;const habladas=[];
+  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,voz=false,micro=null,viva=null,calificado=false,turno=0,tram=null;const habladas=[];
   const quieto=matchMedia('(prefers-reduced-motion:reduce)'),espera=ms=>new Promise(r=>setTimeout(r,ms));
   const boto=(t,hacer,clase='')=>{const b=nodo('button',t,clase);b.type='button';b.addEventListener('click',()=>hacer(b));return b};
   const guardar=()=>{try{sessionStorage.setItem('th-chat',JSON.stringify({abierto:!caja.hidden,charla:charla.slice(-24),viva:viva&&{llave:viva.llave,ultimo:viva.ultimo},calificado}))}catch{/* el celular no deja guardar */}};
@@ -69,17 +77,26 @@ const CHAT=(()=>{
     if(quieto.matches){ponTexto(b,texto);return}
     const l=texto.split(/(?<=\s)/),paso=Math.max(1,Math.ceil(l.length/45));b.classList.add('escribiendo');for(let i=paso;i<l.length+paso;i+=paso){ponTexto(b,l.slice(0,i).join(''));abajo(b);await espera(22)}b.classList.remove('escribiendo');
   }
-  function remata(b,{links=[],tarjeta,tema}){
+  function remata(b,{links=[],tarjeta,tema,menu}){
+    if(menu)b.append(nodo('div',null,'menutramites',...TRAMITES.LISTA.map(([g,l])=>nodo('div',null,'',nodo('b',g),nodo('div',null,'chatlinks',...l.map(([t,k])=>boto(t,()=>k?abre(k):manda(t),'tecla')))))));
     if(tarjeta)b.append(tarjetaOrden(tarjeta));
-    if(links.length){const f=nodo('div',null,'chatlinks');for(const [t,u,m] of links){const a=u==='wa'?wa(t,m||'Hola, TODOHIDRAULICOS. '):enlace(t,u,'');a.className='';if(u.startsWith(RAIZ))a.addEventListener('click',()=>{if(innerWidth<900)cerrar(false)});f.append(a)}b.append(f)}
+    if(links.length){const f=nodo('div',null,'chatlinks');for(const [t,u,m] of links){if(u.startsWith('tramite:')){f.append(boto(t,()=>abre(u.slice(8)),'tecla'));continue}const a=u==='wa'?wa(t,m||'Hola, TODOHIDRAULICOS. '):enlace(t,u,'');a.className='';if(u.startsWith(RAIZ))a.addEventListener('click',()=>{if(innerWidth<900)cerrar(false)});f.append(a)}b.append(f)}
     if(tema){const f=nodo('div',null,'sirvio',nodo('span','¿Le sirvió?')),di=v=>{bd('chat_calificar',{p_clase:'util',p_valor:v,p_tema:tema}).catch(()=>{});f.replaceChildren(nodo('span',v?'Gracias por contarnos.':'Gracias. Una persona le puede ayudar mejor.'));if(!v)pistas(['Hablar con una persona'])};f.append(boto('Sí',()=>di(1)),boto('No',()=>di(0)));b.append(f)}
   }
   function pinta(m){const b=burbuja(m.de,m.quien);ponTexto(b,m.texto);remata(b,{...m,tema:null});pistas(m.sigue||[]);return b}
   // Los teléfonos y las órdenes que escribe el cliente no quedan guardados ni en su celular
-  const anota=(m,secreto)=>{if(!secreto){const {de,texto,links,sigue}=m;charla.push({de,texto,links,sigue});guardar()}};
-  async function dice(texto,links=[],sigue=[],{secreto,tarjeta,tema}={}){
-    const m={de:'el',texto,links,sigue,tarjeta,tema};pistas([]);lista.querySelector('.pensando')?.remove();lista.setAttribute('aria-busy','true');const b=burbuja('el');anota(m,secreto);await escribe(b,texto);remata(b,m);pistas(sigue);lista.setAttribute('aria-busy','false');abajo(b);
+  const anota=(m,secreto)=>{if(!secreto){const {de,texto,links,sigue,menu}=m;charla.push({de,texto,links,sigue,menu});guardar()}};
+  async function dice(texto,links=[],sigue=[],{secreto,tarjeta,tema,menu}={}){
+    const m={de:'el',texto,links,sigue,tarjeta,tema,menu};pistas([]);lista.querySelector('.pensando')?.remove();lista.setAttribute('aria-busy','true');const b=burbuja('el');anota(m,secreto);await escribe(b,texto);remata(b,m);pistas(sigue);lista.setAttribute('aria-busy','false');abajo(b);return b;
   }
+  // ---------- Trámites: se llenan con lo que el cliente ya contó en la charla ----------
+  const NOMBRES=[['Retroexcavadora',/\bretro\w*/],['Motoniveladora',/\bmotoniveladora/],['Minicargador',/\bminicargador/],['Excavadora',/\bexcavadora/],['Bulldózer',/\bbull?dozer/],['Montacargas',/\bmontacarga/],['Volqueta',/\bvolqueta/],['Tractor',/\btractor/],['Grúa',/\bgrua/],['Martillo neumático',/\bmartillo/],['Bomba o cilindro hidráulico',/\b(cilindro|bomba)/]];
+  function contado(){
+    const dijo=charla.filter(m=>m.de==='yo'&&m.texto!==TODO&&!MENU.has(m.texto)).slice(-8).map(m=>m.texto).reverse(),que=dijo.map(t=>NOMBRES.find(n=>n[1].test(plano(t)))?.[0]).find(Boolean);
+    const falla=dijo.find(t=>FALLAS.some(f=>f[0]===t)||!pideTramite(t)&&!/[¿?]/.test(t)&&t.length>8&&FALLAS.some(f=>puntos(palabras(t).filter(w=>!VACIAS.has(w)).map(raiz),f[1])));
+    const u=plano(dijo[0]),n=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'].findIndex(d=>new RegExp(`\\b${d}\\b`).test(u));return {equipo:que,falla,dia:n>0?n:null};
+  }
+  async function abre(k){paso=null;lista.querySelector('.pensando')?.remove();try{await tram.abrir(k,contado())}catch{await dice('No pude consultar en este momento. Revise su internet o llámenos.',[LLAMAR,['WhatsApp','wa']],INICIO.slice(0,4))}}
 
   // ---------- La orden dentro del chat: una línea con las etapas y la máquina en la que va ----------
   function tarjetaOrden(o){
@@ -110,7 +127,7 @@ const CHAT=(()=>{
     if(l.length){await dice(`Encontré ${l.length===1?'este producto':l.length+' productos'}:\n`+l.slice(0,4).map(x=>`• ${[x.nombre,x.marca].filter(Boolean).join(' · ')}: ${x.precio?plata(x.precio):'precio por WhatsApp'}, ${x.hay?'disponible':'agotado'}`).join('\n'),[['Verlo en la tienda',p('/tienda?q='+encodeURIComponent(l[0].nombre))]],['Buscar otro repuesto']);return}
     await dice('No lo veo en la tienda de la página, pero en el almacén puede haber más. Pregunte por WhatsApp con una foto de la placa o de la pieza.',[['Preguntar por WhatsApp','wa',`Hola, TODOHIDRAULICOS. Busco este repuesto: ${t}`],ir('Ver la tienda','/tienda')],['Buscar otro repuesto']);
   }
-  const verFalla=([t,,c,cuida])=>dice(`${t}. Puede ser: ${c}.\nMientras tanto: ${cuida}\nLa causa definitiva se conoce al revisar el equipo.`,[['Cotizar esta falla','wa',`Hola, TODOHIDRAULICOS. Mi máquina tiene esta falla: ${t}. Quiero una cotización.`],AGENDAR,ir('Ver todas las fallas','/ayuda#fallas')],[],{tema:'falla'});
+  const verFalla=([t,,c,cuida])=>dice(`${t}. Puede ser: ${c}.\nMientras tanto: ${cuida}\nLa causa definitiva se conoce al revisar el equipo.`,[['Cotizar esta falla','tramite:cotizar'],AGENDAR,ir('Ver todas las fallas','/ayuda#fallas')],[],{tema:'falla'});
 
   // ---------- IA: manda la charla y va pintando lo que llega ----------
   async function conIA(t){
@@ -135,10 +152,13 @@ const CHAT=(()=>{
     if(/^(dejarlo asi|cancelar|salir)$/.test(plano(t).trim())){paso=null;return dice('Listo. ¿Le ayudo con otra cosa?',[],INICIO)}
     if(/^buscar (un|otro) repuesto$/i.test(t)){paso=null;return repuesto('')}
     if(/^hablar con una persona$/i.test(t)){paso=null;return persona()}
+    if(MENU.get(t))return abre(MENU.get(t));
+    if(t===TODO){paso=null;return dice('Todo esto lo puede hacer aquí mismo. Toque lo que necesite.',[],[],{menu:true})}
     const q=palabras(t).filter(w=>!VACIAS.has(w)).map(raiz),todas=palabras(t).map(raiz);
     const f=FALLAS.map(x=>[puntos(q,x[1])*2,x]).sort((a,b)=>b[0]-a[0])[0],temas=TEMAS.map(x=>[puntos(todas,x[1]),x]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]),mejor=temas[0],herida=temas.find(x=>x[1][0]==='herida');
     // Una herida va antes que todo, también en medio de otra pregunta
     if(herida&&herida[0]>=2&&(f[0]||/aceite|presion|sangr|duele|chorro|entro|hirio|queme|accident/.test(plano(t)))){paso=null;const h=herida[1];return dice(h[2],h[3])}
+    if(!(mejor?.[1][0]==='emergencia'&&mejor[0]>=2)){const k=pideTramite(t);if(k)return abre(k)}
     if(paso?.que==='orden')return /\d/.test(t)||!mejor||mejor[0]<2?orden(t):(paso=null,responde(t));
     if(paso?.que==='repuesto')return repuesto(t);
     const ot=/\bot[\s-]*0*(\d{1,7})\b/i.exec(t);if(ot){paso={que:'orden',numero:+ot[1]};return dice('Escriba el teléfono que dejó al entregar el equipo.',[],['Dejarlo así'])}
@@ -149,7 +169,7 @@ const CHAT=(()=>{
     if(q.length>1&&tienda?.some(x=>{const d=plano([x.nombre,x.marca,x.codigo].join(' '));return q.every(w=>d.includes(w))}))return repuesto(t);
     if(mejor?.[1][0]==='persona'&&mejor[0]>=2)return persona();
     // Los botones, la orden y las emergencias no esperan a la IA
-    const fijo=INICIO.includes(t)||FALLAS.some(x=>x[0]===t)||/^(emergencia|orden)$/.test(mejor?.[1][0])&&mejor[0]>=2;
+    const fijo=INICIO.includes(t)||MENU.has(t)||FALLAS.some(x=>x[0]===t)||/^(emergencia|orden)$/.test(mejor?.[1][0])&&mejor[0]>=2;
     if(!fijo&&await conIA(t))return;
     // Nombrar la máquina o el sistema no le gana a la falla: «mi volqueta no levanta» pregunta por la falla
     const rival=temas.find(x=>!/^(maquinas|motores|hidraulico|neumatico|saludo)$/.test(x[1][0]));
@@ -157,7 +177,7 @@ const CHAT=(()=>{
     // Una sola palabra floja en una pregunta larga no alcanza para responder
     if(!mejor||mejor[0]<2&&q.length>2){
       if(t.trim().length>2){try{tienda??=await bd('tienda');if(q.length&&tienda.some(x=>{const d=plano([x.nombre,x.marca,x.codigo].join(' '));return q.every(w=>w.length>2&&d.includes(w))}))return repuesto(t)}catch{/* sin conexión: sigue con la respuesta de siempre */}}
-      return dice('Eso no lo sé responder. Una persona del taller sí le puede ayudar.',[['Preguntar por WhatsApp','wa','Hola, TODOHIDRAULICOS. '+t.slice(0,300)],LLAMAR,ir('Hacer la pregunta en la página','/solicitudes')],['Hablar con una persona',...INICIO.slice(0,4)]);
+      return dice('Eso no lo sé responder. Una persona del taller sí le puede ayudar.',[['Preguntar por WhatsApp','wa','Hola, TODOHIDRAULICOS. '+t.slice(0,300)],LLAMAR,['Dejar la pregunta','tramite:pregunta']],['Hablar con una persona',...INICIO.slice(0,4)]);
     }
     const [,[k,,r,links=[],sigue=[]]]=mejor;
     if(k==='orden'){paso={que:'orden'};return dice('Escriba el número de la orden. Está en el recibo que le dimos: OT-0001.',[],['Dejarlo así'])}
@@ -167,7 +187,7 @@ const CHAT=(()=>{
     return dice(typeof r==='function'?r():r,links,sigue,{tema:/^(saludo|gracias)$/.test(k)?null:k});
   }
   // ---------- Hablar con una persona: nombre, fila y conversación ----------
-  const SINGENTE=()=>dice(`En este momento no hay nadie del taller conectado en el chat. ${horario().texto}`,[['Escribir por WhatsApp','wa'],LLAMAR,ir('Dejar un mensaje','/solicitudes')],INICIO.slice(0,4));
+  const SINGENTE=()=>dice(`En este momento no hay nadie del taller conectado en el chat. ${horario().texto}`,[['Escribir por WhatsApp','wa'],LLAMAR,LLAMENME],INICIO.slice(0,4));
   function persona(){
     lista.querySelector('.pensando')?.remove();pistas([]);const f=nodo('form',null,'burbuja el pidepersona'),c=(t,n,max,g)=>{const i=document.createElement('input');i.name=n;i.required=true;i.maxLength=max;i.autocomplete=n==='nombre'?'given-name':'off';i.placeholder=g;return nodo('label',t,'',i)};
     const si=document.createElement('input');si.type='checkbox';si.required=true;si.name='si';const nota=nodo('p',null,'avisochat');nota.setAttribute('role','alert');const ok=nodo('button','Entrar a la fila');ok.type='submit';
@@ -185,7 +205,7 @@ const CHAT=(()=>{
     pone(b.children[0],e.puesto===1?'Sigue usted':`Es el número ${e.puesto} en la fila`);pone(b.children[1],e.hay?'No cierre esta página. Puede escribir mientras tanto.':'La persona se desconectó. Si tarda, escríbanos por WhatsApp.');
   }
   async function enVivo(){
-    const mio=++turno;pistas([]);campo.placeholder='Escriba su mensaje';let antes='';
+    const mio=++turno;tram.quita();pistas([]);campo.placeholder='Escriba su mensaje';let antes='';
     while(viva&&mio===turno){
       try{
         const e=await bd('chat_ver',{p_llave:viva.llave,p_desde:viva.ultimo});if(!viva||mio!==turno)return;
@@ -254,7 +274,7 @@ const CHAT=(()=>{
     const logo=nodo('span',null,'chatlogo'),im=document.createElement('img');im.src=RAIZ+'/img/mini.webp';im.alt='';im.width=192;im.height=144;logo.append(im);
     const t=nodo('h2','Asistente');t.id='chattitulo';titulo=t;const x=boto('×',alCerrar,'chatcerrar');x.setAttribute('aria-label','Cerrar el asistente');subtitulo=nodo('small','Respuestas automáticas');
     const cab=nodo('div',null,'chatcab',logo,nodo('div',null,'',t,subtitulo),x);
-    lista=nodo('div',null,'charla');lista.setAttribute('role','log');lista.setAttribute('aria-label','Conversación');lista.tabIndex=0;pista=nodo('div',null,'pistas');
+    lista=nodo('div',null,'charla');lista.setAttribute('role','log');lista.setAttribute('aria-label','Conversación');lista.tabIndex=0;pista=nodo('div',null,'pistas');tram=TRAMITES.crear({lista,dice,abajo,pistas,INICIO});
     const f=nodo('form',null,'escribe'),l=nodo('label','Escriba su pregunta','oculto');campo=document.createElement('input');campo.id='chatcampo';campo.maxLength=300;campo.autocomplete='off';campo.enterKeyHint='send';campo.placeholder='Escriba su pregunta';l.htmlFor='chatcampo';
     const m=nodo('button','Enviar');m.type='submit';f.addEventListener('submit',e=>{e.preventDefault();if(ocupado||micro.graba())return;const v=campo.value;campo.value='';verMicro();manda(v)});
     micro=VOZ.microfono({capa:caja,barra:f,modo:()=>VOZ.modo(voz),antes:puedeHablar,fin:hablada,aviso});f.append(l,campo,m,micro.boton);campo.addEventListener('input',verMicro);verMicro();

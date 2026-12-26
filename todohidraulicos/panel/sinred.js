@@ -252,9 +252,10 @@ FVR.addEventListener('submit',async e=>{
 const SIN_LLAVE='No hay internet. Para guardar sin internet, salga y entre una vez con internet en este celular.';
 function pintarVentas(){
   if(rol==='tecnico')return;
-  const m=new Map();for(const x of ventas())if(!x.pedido_id&&enBogota(x.creado_en)===HOY()){const k=x.grupo||x.id;m.set(k,[...m.get(k)||[],x])}
+  const m=new Map(),r=diasDe.venta;$('#titulolventas').textContent=r?'Ventas':'Ventas de hoy';
+  for(const x of porDias('venta',ventas().filter(x=>!x.pedido_id),x=>x.creado_en))if(r||enBogota(x.creado_en)===HOY()){const k=x.grupo||x.id;m.set(k,[...m.get(k)||[],x])}
   const l=[...m.values()];$('#totalhoy').textContent=l.length?`${l.length} ${l.length===1?'venta':'ventas'} · ${pesos(total(l.flat()))}`:'';
-  $('#lventas').replaceChildren(...l.length?l.map(v=>fichita(v[0].cliente||'Venta de mostrador',pesos(total(v)),[v.map(detalleVenta).filter(Boolean).join(' · '),`${momento(v[0].creado_en)} · ${medioDicho(v)}`,devueltoDe(v)&&'Devuelto: '+pesos(devueltoDe(v)),v[0].porsubir&&'Por subir: está guardada en este celular'],boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(v),$('#fallo'))),...v[0].porsubir||!v.some(x=>porDevolver(x)>0)?[]:[boton('Devolver o cambiar',()=>devolverVenta(v))])):[vacio('Hoy no hay ventas de mostrador.')]);
+  $('#lventas').replaceChildren(...l.length?l.slice(0,100).map(v=>fichita(v[0].cliente||'Venta de mostrador',pesos(total(v)),[v.map(detalleVenta).filter(Boolean).join(' · '),`${momento(v[0].creado_en)} · ${medioDicho(v)}`,devueltoDe(v)&&'Devuelto: '+pesos(devueltoDe(v)),v[0].porsubir&&'Por subir: está guardada en este celular'],boton('Comprobante PDF',()=>crearArchivo(()=>pdfVenta(v),$('#fallo'))),...v[0].porsubir||!v.some(x=>porDevolver(x)>0)?[]:[boton('Devolver o cambiar',()=>devolverVenta(v))],...rol==='administrador'&&!v[0].porsubir&&!devueltoDe(v)?[boton('Anular venta',()=>anularTodaVenta(v))]:[])):[nadaPorDias('venta','Hoy no hay ventas de mostrador.')]);
 }
 MODULOS.push([pintarVentas,[]]);otraV();totalV();
 

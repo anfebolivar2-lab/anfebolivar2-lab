@@ -55,8 +55,8 @@ function pintarGrupo(g){
   opciones(s,Object.fromEntries(l.map(k=>[k,`${FICHA[k].otros} (${deTipo(k).length})`])));s.value=t;
   const c=FICHA[t],b=g.querySelector('.fuerte');b.textContent=c.nueva;b.hidden=!crea(t);
   g.querySelector('.nota').textContent=c.nota||'';g.querySelector('.nota').hidden=!c.nota;
-  const f=deTipo(t).sort(['charla','accidente','dotacion','anticipo'].includes(t)?(a,b)=>a.fecha<b.fecha?1:-1:(a,b)=>(a.hasta||a.fecha||'9')<(b.hasta||b.fecha||'9')?-1:1);
-  g.querySelector('.lista').replaceChildren(...f.length?f.slice(0,80).map(x=>{const y=filaFicha(x),a=c.abre?.(x)||[];if(a.length){let p=y.querySelector('.par');if(!p)y.append(p=el('div',{className:'par'}));p.prepend(...a)}return y}):[vacio('No hay nada en esta lista.')]);
+  const f=[...porDias(g.closest('section').id,deTipo(t),fechasFicha,'grupo')].sort(['charla','accidente','dotacion','anticipo'].includes(t)?(a,b)=>a.fecha<b.fecha?1:-1:(a,b)=>(a.hasta||a.fecha||'9')<(b.hasta||b.fecha||'9')?-1:1);
+  g.querySelector('.lista').replaceChildren(...f.length?f.slice(0,80).map(x=>{const y=filaFicha(x),a=c.abre?.(x)||[];if(a.length){let p=y.querySelector('.par');if(!p)y.append(p=el('div',{className:'par'}));p.prepend(...a)}return y}):[nadaPorDias(g.closest('section').id,'No hay nada en esta lista.')]);
 }
 document.querySelectorAll('.grupo').forEach(g=>{
   g.querySelector('select').addEventListener('change',()=>pintarGrupo(g));

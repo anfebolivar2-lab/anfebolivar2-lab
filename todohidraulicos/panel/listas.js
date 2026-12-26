@@ -219,14 +219,14 @@ function pintarListas(){
     $('#temaslistas').replaceChildren(...grupos.length?grupos.map(([a,l])=>el('details',{className:'li-tema',open:!!$('#buscarlista').value.trim()||abiertas.has(a),ontoggle:e=>{if($('#buscarlista').value.trim())return;abiertas[e.target.open?'add':'delete'](a)}},el('summary',{textContent:`${a} (${l.length})`}),el('div',{className:'li-botones'},...l.map(t=>{const n=deTipo(t).length,b=boton(FICHA[t].otros,()=>abrirLista(t));if(n)b.append(el('span',{className:'li-cuenta',textContent:n}));return b})))):halla.length?[]:[vacio('No hay listas con ese nombre.')]);
     return;
   }
-  const c=FICHA[listaDe],g=REGLA[listaDe],e=estadoL.value,l=fichas.filter(f=>f.tipo===listaDe&&f.estado===e&&(g.quien!=='P'||suyaLibro(f))&&(!q||textoFicha(f).includes(q))).sort(g.x7.aviso!=null&&e==='activa'?(a,b)=>(a.hasta||'9')<(b.hasta||'9')?-1:1:(a,b)=>(a.fecha||a.creado_en)<(b.fecha||b.creado_en)?1:-1);
+  const c=FICHA[listaDe],g=REGLA[listaDe],e=estadoL.value,l=porDias('listas',fichas.filter(f=>f.tipo===listaDe&&f.estado===e),fechasFicha).filter(f=>(g.quien!=='P'||suyaLibro(f))&&(!q||textoFicha(f).includes(q))).sort(g.x7.aviso!=null&&e==='activa'?(a,b)=>(a.hasta||'9')<(b.hasta||'9')?-1:1:(a,b)=>(a.fecha||a.creado_en)<(b.fecha||b.creado_en)?1:-1);
   $('#nombrelista').textContent=c.otros;$('#notalista').textContent=c.nota||'';$('#notalista').hidden=!c.nota;$('#agregarlista').hidden=!libroCrea(listaDe);$('#pdflista').hidden=!l.length;
   const s=g.x7.suma,k=g.x7.cuenta,n=k?[...l.reduce((m,f)=>m.set(f.datos[k],(m.get(f.datos[k])||0)+1),new Map())].sort((a,b)=>b[1]-a[1]).slice(0,3):[];
   cifras('#cifraslista',[[l.length,l.length===1?'Anotado':'Anotados'],...s&&l.length?[[g.p.find(q=>q.k===s).tipo==='$'?corto(total(l,f=>+f.datos[s]||0)):numero(total(l,f=>+f.datos[s]||0)),'En total']]:[],...n.filter(x=>x[0]).map(([t,v])=>[v,t])].slice(0,4));
-  $('#llistas').replaceChildren(...l.length?l.slice(0,100).map(filaFicha):[vacio(q?'No hay nada con esas palabras.':e==='activa'?'No hay nada anotado todavía.':'No hay nada aquí.')]);
+  $('#llistas').replaceChildren(...l.length?l.slice(0,100).map(filaFicha):[nadaPorDias('listas',q?'No hay nada con esas palabras.':e==='activa'?'No hay nada anotado todavía.':'No hay nada aquí.')]);
   ultimaLista={c,l};
 }
-function abrirLista(t){listaDe=t;buscaL.value='';estadoL.value='activa';ver('listas');scrollTo(0,0);$('#nombrelista').focus()}
+function abrirLista(t){listaDe=t;buscaL.value='';estadoL.value='activa';delete diasDe.listas;pintarBarraDias('listas');ver('listas');scrollTo(0,0);$('#nombrelista').focus()}
 $('#volverlistas').addEventListener('click',()=>{listaDe='';buscaL.value='';pintarListas();scrollTo(0,0)});
 $('#agregarlista').addEventListener('click',()=>pedirFicha(listaDe));
 buscaL.addEventListener('input',pintarListas);estadoL.addEventListener('change',pintarListas);

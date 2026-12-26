@@ -55,7 +55,7 @@ const AVISOS={falta_aprobar:'Es una compra grande: primero la debe aprobar la ad
 const mensaje=e=>e.texto||AVISOS[e.message]||AVISOS[e.codigo]||(e.codigo==='23505'?'Esa hora ya está ocupada.':e.estado?'No se pudo guardar el cambio. Intente de nuevo.':'No hay conexión. Revise internet e intente de nuevo.');
 
 function cerrarSesion(texto=''){
-  borrarTarjeta();viendoComo=practica=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
+  borrarTarjeta();quitarDias();viendoComo=practica=null;$('#cinta').hidden=true;quitarDeshacer();escritos=[];eligiendo=false;elegidas.clear();
   guardar(null);visitas=[];bloqueos=[];ordenes=[];pagos=[];cotizas=[];equipo=[];productos=[];precios=[];movimientos=[];rol=cargo='';permisos=null;abierta=null;tab.informe=null;vistas=null;document.title='Panel · TODOHIDRAULICOS';
   document.querySelectorAll('.alta').forEach(f=>f.reset());limpiarFotos();faltan.clear();
   document.querySelectorAll('dialog[open]').forEach(d=>d.close());
@@ -202,7 +202,7 @@ function pintarDia(){
 const plano=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function buscar(){
   const q=plano($('#buscar').value.trim()),n=q.replace(/\D/g,''),e=$('#estado').value;
-  llenar('#resultados',visitas.filter(v=>(!e||v.estado===e)&&(!q||plano([v.nombre,v.equipo,v.codigo,v.lugar,v.correo,v.falla].join(' ')).includes(q)||n.length>3&&v.telefono.replace(/\D/g,'').includes(n))),'No hay visitas con esos datos.');
+  llenar('#resultados',porDias('todas',visitas,v=>v.fecha).filter(v=>(!e||v.estado===e)&&(!q||plano([v.nombre,v.equipo,v.codigo,v.lugar,v.correo,v.falla].join(' ')).includes(q)||n.length>3&&v.telefono.replace(/\D/g,'').includes(n))),diasDe.todas?'No hay visitas en esas fechas.':'No hay visitas con esos datos.');
 }
 $('#buscar').addEventListener('input',buscar);
 $('#estado').addEventListener('change',buscar);
@@ -331,8 +331,8 @@ const tarjetaOrden=o=>el('button',{type:'button',className:'tarjeta','data-orden
 function buscarOrden(){
   const q=plano($('#buscarorden').value.trim()),n=q.replace(/\D/g,''),e=$('#estadoorden').value;
   const s=$('#sedetaller').value,mia=o=>enSede(o)===miSede()?0:1,fija=o=>o.datos?.fijada&&enTaller(o)?0:1,peso=o=>enTaller(o)?['emergencia','urgente'].indexOf(o.prioridad)>>>0:9;
-  const l=ordenes.filter(o=>(e==='archivada'?o.archivada:!o.archivada||q)&&(!s||enSede(o)===s)&&(e==='todos'||e==='archivada'||(e==='atrasada'?atrasada(o):e==='cortos'?esCorto(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla,o.datos?.ref,o.datos?.etiqueta].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>fija(a)-fija(b)||Math.min(peso(a),8)-Math.min(peso(b),8)||mia(a)-mia(b));
-  $('#ordenes').replaceChildren(...l.length?l.map(tarjetaOrden):[vacio(ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
+  const l=porDias('taller',ordenes,o=>o.creada_en).filter(o=>(e==='archivada'?o.archivada:!o.archivada||q)&&(!s||enSede(o)===s)&&(e==='todos'||e==='archivada'||(e==='atrasada'?atrasada(o):e==='cortos'?esCorto(o):e?o.estado===e:enTaller(o)))&&(!q||plano([ot(o),o.nombre,o.equipo,o.marca,o.modelo,o.ubicacion,o.serie,o.falla,o.datos?.ref,o.datos?.etiqueta].join(' ')).includes(q)||n.length>3&&o.telefono.replace(/\D/g,'').includes(n))).sort((a,b)=>fija(a)-fija(b)||Math.min(peso(a),8)-Math.min(peso(b),8)||mia(a)-mia(b));
+  $('#ordenes').replaceChildren(...l.length?l.map(tarjetaOrden):[nadaPorDias('taller',ordenes.length?'No hay equipos para mostrar.':'Todavía no hay equipos en el taller.')]);
 }
 const momento=t=>new Date(t).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'medium',timeStyle:'short'});
 $('#buscarorden').addEventListener('input',buscarOrden);

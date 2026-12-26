@@ -62,14 +62,17 @@ function rendimiento(r,s){
 const plazo=x=>x.atraso?`${x.atraso} ${x.atraso===1?'día':'días'} de atraso`:'Al día';
 const cobrar=c=>`https://wa.me/${celular(c.telefono)}?text=`+encodeURIComponent(`Hola, ${c.nombre}. Le escribimos de TODOHIDRAULICOS. Le recordamos el saldo pendiente de ${pesos(c.saldo)} (${c.lista.map(x=>ot(x.o)).join(', ')}). ¿Nos confirma cuándo puede hacer el pago? Si ya pagó, envíenos el comprobante. Gracias.`);
 function fichita(titulo,monto,detalle,...botones){
-  return el('div',{className:'fichita'},el('div',{className:'cabeza'},el('b',{textContent:titulo}),el('span',{className:'monto',textContent:monto})),...[].concat(detalle).filter(Boolean).map(t=>el('small',{textContent:t})),...botones.length?[el('div',{className:'par'},...botones)]:[]);
+  // Lo que sirve para quitar va siempre en el mismo sitio: una × en la esquina
+  const x=botones.find(b=>b.tagName==='BUTTON'&&ES_QUITAR.test(b.textContent)),l=botones.filter(b=>b!==x);
+  if(x){x.className='equis';x.title=x.textContent;x.setAttribute('aria-label',`${x.textContent}: ${titulo}`)}
+  return el('div',{className:x?'fichita conequis':'fichita'},el('div',{className:'cabeza'},el('b',{textContent:titulo}),el('span',{className:'monto',textContent:monto})),...[].concat(detalle).filter(Boolean).map(t=>el('small',{textContent:t})),...l.length?[el('div',{className:'par'},...l)]:[],...x?[x]:[]);
 }
 function pintarCartera(){
   if(rol!=='administrador')return;
   const l=deudas(),c=porCliente(l),mes=HOY().slice(0,7),suma=x=>x.reduce((a,y)=>a+(y.saldo??y.valor),0);
   $('#cifrascartera').replaceChildren(...[[corto(suma(l)),'Por cobrar'],[corto(suma(l.filter(x=>x.atraso))),'Vencido'],[c.length,'Clientes que deben'],[corto(suma(ingresos().filter(p=>enBogota(p.creado_en).slice(0,7)===mes))),'Recibido este mes']].map(([n,t])=>el('div',{},el('b',{textContent:n}),t)));
   $('#deudores').replaceChildren(...c.length?c.map(x=>fichita(x.nombre,pesos(x.saldo),plazo(x),...x.lista.map(y=>boton(ot(y.o),()=>fichaOrden(y.o.id))),ir('Cobrar por WhatsApp',cobrar(x)),boton('Estado de cuenta',()=>crearArchivo(()=>pdfCuenta(x))),boton('Recibir un pago',()=>pagarVarias(x.telefono)))):[vacio('Nadie debe nada.')]);
-  $('#ultimospagos').replaceChildren(...pagos.length?pagos.slice(0,8).map(pagoFila):[vacio('Todavía no hay pagos.')]);
+  $('#ultimospagos').replaceChildren(...porDias('cartera',pagos,p=>p.creado_en).slice(0,diasDe.cartera?100:8).map(pagoFila),...porDias('cartera',pagos,p=>p.creado_en).length?[]:[nadaPorDias('cartera','Todavía no hay pagos.')]);
 }
 function pagoFila(p){
   const o=ordenes.find(x=>x.id===p.orden_id),f=fichita(MEDIOS[p.medio]+(p.anulado_en?' (anulado)':''),pesos(p.valor),[(o?`${ot(o)} · ${o.nombre} · `:'')+momento(p.creado_en),p.referencia&&'Comprobante '+p.referencia,p.nota],...o&&!p.anulado_en?[boton('Recibo PDF',()=>crearArchivo(()=>pdfPago(p)))]:[],...rol==='administrador'&&!p.anulado_en?[boton('Anular pago',()=>confirm('¿Anular este pago? No se borra: queda guardado como anulado.')&&anularPago(p.id),'peligro')]:[]);
@@ -130,7 +133,7 @@ $('#pagar').addEventListener('submit',async e=>{
 // Cotización por renglones
 const Z=$('#cotizacion'),FZ=Z.querySelector('form');
 function renglon(){
-  const r=el('div',{className:'renglon'},el('label',{},'Descripción',el('input',{className:'d',maxLength:160,required:true,autocomplete:'off',list:'lproductos'})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'9999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'0',max:'999999999',step:'1',required:true})),boton('×',()=>{if($('#renglones').children.length>1)r.remove();totalZ()}));
+  const r=el('div',{className:'renglon'},el('label',{},'Descripción',el('input',{className:'d',maxLength:160,required:true,autocomplete:'off',list:'lproductos'})),el('label',{},'Cant.',el('input',{className:'c',type:'number',min:'0.01',max:'9999',step:'0.01',value:'1',required:true})),el('label',{},'Valor c/u',el('input',{className:'v',type:'number',inputMode:'numeric',min:'0',max:'999999999',step:'1',required:true})),boton('×',()=>quitarRenglon(r,totalZ)));
   r.lastChild.setAttribute('aria-label','Quitar renglón');$('#renglones').append(r);return r;
 }
 const itemsZ=()=>[...$('#renglones').children].map(r=>({d:r.querySelector('.d').value.trim(),c:+r.querySelector('.c').value,v:+r.querySelector('.v').value}));

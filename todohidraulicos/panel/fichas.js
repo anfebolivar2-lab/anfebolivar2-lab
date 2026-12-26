@@ -62,8 +62,8 @@ function filaFicha(f){
 }
 function pintarFichas(){
   document.querySelectorAll('[data-fichas]').forEach(caja=>{
-    const t=caja.dataset.fichas,c=FICHA[t],q=c.busca?plano($('#buscarcompatible').value.trim()):'',l=deTipo(t).filter(f=>!c.oculta?.(f)&&(!q||plano(f.titulo+' '+f.datos.producto).includes(q)));
-    l.sort(t==='caja'||t==='meta'?(a,b)=>a.creado_en<b.creado_en?1:-1:porFecha);caja.replaceChildren(...l.length?l.slice(0,60).map(filaFicha):[vacio('No hay nada en esta lista.')]);
+    const t=caja.dataset.fichas,c=FICHA[t],q=c.busca?plano($('#buscarcompatible').value.trim()):'',l=porDias(caja.closest('section').id,deTipo(t),fechasFicha,t).filter(f=>!c.oculta?.(f)&&(!q||plano(f.titulo+' '+f.datos.producto).includes(q)));
+    l.sort(t==='caja'||t==='meta'?(a,b)=>a.creado_en<b.creado_en?1:-1:porFecha);caja.replaceChildren(...l.length?l.slice(0,60).map(filaFicha):[nadaPorDias(caja.closest('section').id,'No hay nada en esta lista.')]);
   });
   document.querySelectorAll('[data-crea]').forEach(b=>{b.hidden=!crea(b.dataset.crea)});
   $('#lproveedores').replaceChildren(...deTipo('proveedor').map(p=>el('option',{value:p.titulo})));
@@ -118,8 +118,8 @@ function porVencer(){
 }
 function pintarPendientes(){
   if(rol==='tecnico')return;
-  const l=porVencer(),lim=suma(HOY(),-180),n=losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller));
-  $('#lvencer').replaceChildren(...l.length?[...l.slice(0,200).map(x=>fichita(x.t,cuando(x.f),x.d,...x.b)),...l.length>200?[vacio(`Hay ${l.length-200} más. Resuelva estos primero.`)]:[]]:[vacio('No hay nada por vencer.')]);
+  const l=porDias('porvencer',porVencer(),x=>x.f,'vence'),lim=suma(HOY(),-180),n=losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller));
+  $('#lvencer').replaceChildren(...l.length?[...l.slice(0,200).map(x=>fichita(x.t,cuando(x.f),x.d,...x.b)),...l.length>200?[vacio(`Hay ${l.length-200} más. Resuelva estos primero.`)]:[]]:[nadaPorDias('porvencer','No hay nada por vencer.')]);
   $('#lvolver').replaceChildren(...n.length?n.slice(0,30).map(c=>fichita(c.nombre,'',[c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo))],wa(c.telefono,`Hola, ${c.nombre}. Le escribimos de TODOHIDRAULICOS. Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`))):[vacio('Todos los clientes han vuelto en los últimos 6 meses.')]);
 }
 function losClientesTodos(){const b=$('#buscarcliente'),v=b.value;b.value='';const l=losClientes();b.value=v;return l}
@@ -128,16 +128,17 @@ function losClientesTodos(){const b=$('#buscarcliente'),v=b.value;b.value='';con
 function pintarOpiniones(){
   if(rol==='tecnico')return;
   const n=calificaciones.length,p=n?calificaciones.reduce((a,c)=>a+c.estrellas,0)/n:0;
+  const l=porDias('opiniones',calificaciones,c=>c.creado_en);
   $('#promedio').textContent=n?`Promedio: ${numero(p)} de 5, con ${n} ${n===1?'opinión':'opiniones'}.`:'';
-  $('#lopiniones').replaceChildren(...n?calificaciones.map(c=>{const o=ordenes.find(x=>x.id===c.orden_id);return fichita(o?.nombre||'Cliente',c.estrellas+' de 5',[c.comentario,o&&`${ot(o)} · ${o.equipo}`,c.autoriza?c.visible?'Sale en la página':'El cliente permite publicarla':'El cliente no autorizó publicarla'],...jefe()&&c.autoriza&&c.comentario?[boton(c.visible?'Quitar de la página':'Publicar en la página',()=>intentar(async()=>{const x=await cambiarFila('calificaciones',c.id,{visible:!c.visible});calificaciones=calificaciones.map(y=>y.id===x.id?x:y)},c.visible?'Ya no sale en la página.':'Publicada en la página.'))]:[])}):[vacio('Todavía no hay opiniones. El cliente califica en la página, en «Mi orden», cuando ya recibió su equipo.')]);
+  $('#lopiniones').replaceChildren(...l.length?l.map(c=>{const o=ordenes.find(x=>x.id===c.orden_id);return fichita(o?.nombre||'Cliente',c.estrellas+' de 5',[c.comentario,o&&`${ot(o)} · ${o.equipo}`,c.autoriza?c.visible?'Sale en la página':'El cliente permite publicarla':'El cliente no autorizó publicarla'],...jefe()&&c.autoriza&&c.comentario?[boton(c.visible?'Quitar de la página':'Publicar en la página',()=>intentar(async()=>{const x=await cambiarFila('calificaciones',c.id,{visible:!c.visible});calificaciones=calificaciones.map(y=>y.id===x.id?x:y)},c.visible?'Ya no sale en la página.':'Publicada en la página.'))]:[])}):[nadaPorDias('opiniones','Todavía no hay opiniones. El cliente califica en la página, en «Mi orden», cuando ya recibió su equipo.')]);
 }
 const TABLA={ordenes:'Orden',visitas:'Visita',cotizaciones:'Cotización',pagos:'Pago',pedidos:'Pedido',productos:'Producto',productos_precios:'Precio',gastos:'Gasto',cuentas_pago:'Cuenta de pago',fichas:'Ficha',pqr:'Queja o solicitud',administradores:'Empleado'};
 const PALABRA={tecnico_id:'técnico',responsable_id:'responsable',persona_id:'empleado',anulado_en:'anulado',entregada_en:'entregada',entregado_en:'entregado',prometida:'entrega prometida',vence:'plazo de pago',ubicacion:'ubicación',diagnostico:'diagnóstico',solucion:'solución',horometro:'horómetro',respondida_en:'respondida',respondida_por:'respondió',minimo:'mínimo',activo:'activo',rol:'perfil'};
 const valorDe=(k,v)=>v==null||v===''?'nada':typeof v==='boolean'?v?'sí':'no':/_id$/.test(k)?nombreDe(v)||'otro':/_en$/.test(k)?momento(v):['valor','total','costo','precio'].includes(k)?pesos(v):typeof v==='object'?'datos nuevos':(TALLER[v]||NOMBRES[v]||String(v)).slice(0,80);
 function pintarCambios(){
   if(!jefe())return;
-  const q=plano($('#buscarcambio').value.trim()),l=cambios.map(c=>({c,q:nombreDe(c.quien)||(c.quien?'Usuario retirado':'El cliente o el sistema'),t:`${TABLA[c.tabla]||c.tabla} ${c.cual||''}`})).filter(x=>!q||plano(x.t+' '+x.q).includes(q));
-  $('#lcambios').replaceChildren(...l.length?l.slice(0,80).map(({c,q,t})=>fichita(t,q,[momento(c.en),...Object.entries(c.despues).map(([k,v])=>`${mayus(PALABRA[k]||k.replace(/_/g,' '))}: de ${valorDe(k,c.antes?.[k])} a ${valorDe(k,v)}`)])):[vacio('No hay cambios para mostrar.')]);
+  const q=plano($('#buscarcambio').value.trim()),l=porDias('cambios',cambios,c=>c.en).map(c=>({c,q:nombreDe(c.quien)||(c.quien?'Usuario retirado':'El cliente o el sistema'),t:`${TABLA[c.tabla]||c.tabla} ${c.cual||''}`})).filter(x=>!q||plano(x.t+' '+x.q).includes(q));
+  $('#lcambios').replaceChildren(...l.length?l.slice(0,80).map(({c,q,t})=>fichita(t,q,[momento(c.en),...Object.entries(c.despues).map(([k,v])=>`${mayus(PALABRA[k]||k.replace(/_/g,' '))}: de ${valorDe(k,c.antes?.[k])} a ${valorDe(k,v)}`)])):[nadaPorDias('cambios','No hay cambios para mostrar.')]);
 }
 $('#buscarcambio').addEventListener('input',pintarCambios);
 

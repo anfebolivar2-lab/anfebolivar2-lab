@@ -345,3 +345,12 @@ input.sino:checked::after{content:"Sí";inset:0 auto 0 12px;color:#11151b}
 .ay-mapa{width:100%;height:auto;background:var(--hueco);border-radius:10px;margin:12px 0}.ay-mapa circle{fill:var(--oro);cursor:pointer;stroke:#11151b;stroke-width:1.5}
 #grande{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:clamp(20px,4vw,64px);box-sizing:border-box;overflow:auto}#grande[open]{display:grid;grid-template-rows:auto 1fr auto;gap:18px}#grande>p{margin:0;color:var(--oro);font-weight:700}#grande h2{font-size:clamp(26px,5vw,60px);margin:0 0 18px}#grande img{width:150px;height:auto}#grcuerpo{align-self:center;font-size:clamp(16px,2vw,26px)}.ay-enorme{display:block;font-size:clamp(40px,11vw,150px);line-height:1.1;overflow-wrap:anywhere}.ay-barra{display:block;width:100%;height:34px;margin:18px 0;border-radius:17px}.ay-barra rect{fill:var(--oro)}.ay-barra .fondo{fill:var(--line)}
 #dcuerpo:not(:empty){margin-top:10px}#dcuerpo>:is(label,.lista)+.lista{margin-top:12px}
+/* Ver por fecha y la × para quitar */
+.verdias{display:flex;gap:8px;margin:0 0 14px}.verdias button:first-child{display:inline-flex;align-items:center;gap:9px;min-height:44px}.verdias svg{flex:none;fill:none;stroke:var(--oro);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.verdias .con{border-color:var(--yellow);font-weight:700}
+.verdias button+button,.renglon>button,.equis{width:44px;min-height:44px;padding:0;border-color:#e5746d;color:var(--rojo);font-size:24px;line-height:1}
+.verdias [hidden]{display:none}#venta .verdias{margin-top:10px}
+#calendario .mesbar{margin-top:16px}#datajos{flex-wrap:wrap;clear:both;padding-top:12px}#datajos button{flex:1 1 auto;min-height:44px;padding:8px 12px}
+#ddias button{position:relative;min-height:46px;padding:2px;border-color:transparent}#ddias .eshoy{border-color:var(--yellow)}#ddias [aria-pressed=true]{background:var(--elige)}#ddias .punta{background:var(--yellow)!important;color:#11151b;font-weight:700}
+#ddias .hay::after{content:"";position:absolute;left:50%;bottom:5px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--oro)}#ddias .punta::after{background:#11151b}#dver{width:100%}
+.conequis{position:relative}.conequis .cabeza{min-height:36px;padding-right:48px;align-items:center}.equis{position:absolute;top:8px;right:8px;font-size:0}.equis::before{content:"×";content:"×"/"";font-size:24px}
+input[type=date]{cursor:pointer}

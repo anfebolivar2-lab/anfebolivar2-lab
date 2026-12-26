@@ -41,8 +41,8 @@ function pintarAuto(){
     return fichita(m.nombre,'',[m.porque,m.texto],a,boton('No enviar',()=>listo()))})))));
   $('#tareasauto').hidden=!jefe();if(!jefe())return;
   $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);return fichita(t,off?'Apagada':'Encendida',d,boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
-  const b=fichas.filter(f=>f.tipo==='bitacora').slice(0,8);
-  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`])):[vacio('Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
+  const b=porDias('automatico',fichas.filter(f=>f.tipo==='bitacora'),f=>f.fecha).slice(0,diasDe.automatico?60:8);
+  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
 }
 MODULOS.push([pintarAuto,[]]);
 for(const [s,t] of [['#irgastofijo','gastofijo'],['#irplantillas','mensajewa']])$(s).addEventListener('click',()=>abrirLista(t));

@@ -1,5 +1,7 @@
 // Piloto automático: mensajes ya escritos, tareas que hace el servidor y el asistente que entiende órdenes habladas o escritas
-const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.']};
+const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.'],extrano:['Decirles «lo extrañamos» a los clientes','']};
+// Cuántos días sin venir para escribirle. Lo cambia la administración
+const reglaDias=()=>fichas.find(f=>f.tipo==='regla'&&f.titulo==='extrano_dias'&&f.estado==='activa'),diasSinVenir=()=>Math.min(730,Math.max(30,+reglaDias()?.datos.dias||90));
 const apagadaAuto=k=>fichas.find(f=>f.tipo==='regla'&&f.titulo===k&&f.estado==='activa'&&f.datos.activa===false);
 const yaEnviado=(k,dias)=>fichas.some(f=>f.tipo==='enviado'&&f.titulo===k&&f.fecha>suma(HOY(),-dias));
 function mensajesListos(){
@@ -15,7 +17,7 @@ function mensajesListos(){
   }
   if(tiene('equipos'))for(const f of deTipo('preventivo'))if(f.fecha<=suma(h,15))pon('prev:'+f.id,15,'Mantenimientos que tocan',f.datos.cliente,f.datos.telefono,`${f.titulo} · ${fechaDia(f.fecha)}`,`Hola, ${f.datos.cliente}. ${T} El ${fechaDia(f.fecha)} le toca mantenimiento a su máquina: ${f.titulo}. ¿Le agendamos la visita? ${location.origin}/#visita`);
   for(const f of fichas){const g=REGLA[f.tipo];if(g?.x7.wa&&g.x7.aviso!=null&&f.estado==='activa'&&f.hasta&&f.hasta<=suma(h,g.x7.aviso)&&libroPuede(f.tipo))pon('libro:'+f.id,5,FICHA[f.tipo].otros,f.datos.cliente||f.titulo,f.datos.telefono,fechaDia(f.hasta),g.x7.wa(f,f.datos))}
-  if(tiene('clientes')){const lim=suma(h,-180);for(const c of losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller)).slice(0,20))pon('volver:'+celular(c.telefono),120,'Clientes que no han vuelto',c.nombre,c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo)),`Hola, ${c.nombre}. ${T} Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`)}
+  if(tiene('clientes')){const lim=suma(h,-diasSinVenir());for(const c of losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller)).slice(0,20))pon('volver:'+celular(c.telefono),120,'Clientes que no han vuelto',c.nombre,c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo)),`Hola, ${c.nombre}. Lo extrañamos en TODOHIDRAULICOS. Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`)}
   return l;
 }
 // Lo más importante, en frases cortas que también se pueden escuchar
@@ -40,9 +42,9 @@ function pintarAuto(){
     const a=wa(m.tel,m.texto);a.textContent='Enviar';a.classList.add('fuerte');const listo=()=>intentar(()=>guardarFicha(null,{tipo:'enviado',titulo:m.k,fecha:HOY(),datos:{}}),'');a.addEventListener('click',()=>{listo()});
     return fichita(m.nombre,'',[m.porque,m.texto],a,boton('No enviar',()=>listo()))})))));
   $('#tareasauto').hidden=!jefe();if(!jefe())return;
-  $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);return fichita(t,off?'Apagada':'Encendida',d,boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
+  $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);const x=k==='extrano';return fichita(t,off?'Apagada':'Encendida',x?`Si pasan ${diasSinVenir()} días sin venir, el celular del cliente recibe un aviso, una sola vez. Llega a quien prendió los avisos en su cuenta en línea. Para los demás queda el mensaje de WhatsApp listo aquí arriba.`:d,...x?[boton('Cambiar los días',()=>formulario('Clientes que dejan de venir',[['dias','Avisarles después de cuántos días sin venir','numero',{req:true,min:30,max:730,paso:1,valor:diasSinVenir()}]],async v=>{const r=reglaDias(),datos={dias:Math.round(v.dias)};await guardarFicha(r||null,r?{datos}:{tipo:'regla',titulo:'extrano_dias',datos})}))]:[],boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
   const b=porDias('automatico',fichas.filter(f=>f.tipo==='bitacora'),f=>f.fecha).slice(0,diasDe.automatico?60:8);
-  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
+  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
 }
 MODULOS.push([pintarAuto,[]]);
 for(const [s,t] of [['#irgastofijo','gastofijo'],['#irplantillas','mensajewa']])$(s).addEventListener('click',()=>abrirLista(t));

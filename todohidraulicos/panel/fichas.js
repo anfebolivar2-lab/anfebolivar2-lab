@@ -129,7 +129,8 @@ function pintarOpiniones(){
   if(rol==='tecnico')return;
   const n=calificaciones.length,p=n?calificaciones.reduce((a,c)=>a+c.estrellas,0)/n:0;
   const l=porDias('opiniones',calificaciones,c=>c.creado_en);
-  $('#promedio').textContent=n?`Promedio: ${numero(p)} de 5, con ${n} ${n===1?'opinión':'opiniones'}.`:'';
+  const barras=[5,4,3,2,1].map(k=>{const v=calificaciones.filter(c=>c.estrellas===k).length,b=el('i',{},el('i'));b.firstChild.style.setProperty('--lleva',n?v/n:0);return el('li',{ariaLabel:`${k} estrellas: ${v}`},el('span',{textContent:k+' ★'}),b,el('span',{textContent:n?Math.round(v/n*100)+' %':''}))});
+  $('#promedio').hidden=!n;$('#promedio').replaceChildren(...n?[el('p',{},el('b',{textContent:p.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1})}),el('span',{textContent:`de 5, con ${n} ${n===1?'calificación':'calificaciones'}`})),el('ul',{},...barras)]:[]);
   $('#lopiniones').replaceChildren(...l.length?l.map(c=>{const o=ordenes.find(x=>x.id===c.orden_id);return fichita(o?.nombre||'Cliente',c.estrellas+' de 5',[c.comentario,o&&`${ot(o)} · ${o.equipo}`,c.autoriza?c.visible?'Sale en la página':'El cliente permite publicarla':'El cliente no autorizó publicarla'],...jefe()&&c.autoriza&&c.comentario?[boton(c.visible?'Quitar de la página':'Publicar en la página',()=>intentar(async()=>{const x=await cambiarFila('calificaciones',c.id,{visible:!c.visible});calificaciones=calificaciones.map(y=>y.id===x.id?x:y)},c.visible?'Ya no sale en la página.':'Publicada en la página.'))]:[])}):[nadaPorDias('opiniones','Todavía no hay opiniones. El cliente califica en la página, en «Mi orden», cuando ya recibió su equipo.')]);
 }
 const TABLA={ordenes:'Orden',visitas:'Visita',cotizaciones:'Cotización',pagos:'Pago',pedidos:'Pedido',productos:'Producto',productos_precios:'Precio',gastos:'Gasto',cuentas_pago:'Cuenta de pago',fichas:'Ficha',pqr:'Queja o solicitud',administradores:'Empleado'};

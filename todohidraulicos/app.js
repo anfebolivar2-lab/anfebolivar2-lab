@@ -266,6 +266,7 @@ califica.addEventListener('submit',async e=>{
   b.disabled=true;nota.textContent='Enviando…';
   try{
     const r=await bd('calificar',{...deOrden,p_estrellas:+d.get('estrellas'),p_comentario:d.get('comentario').trim()||null,p_autoriza:d.has('autoriza')});
+    if(r==='ok')verOpiniones(true);
     nota.textContent={ok:'¡Gracias por su calificación!',ya_califico:'Ya había calificado este trabajo. ¡Gracias!'}[r]||'No se pudo guardar la calificación.';b.hidden=r==='ok'||r==='ya_califico';
   }catch{nota.textContent='No se pudo enviar. Revise internet e intente de nuevo.'}
   b.disabled=false;
@@ -339,8 +340,29 @@ busca.addEventListener('submit',e=>{e.preventDefault();citada={p_codigo:busca.el
 mueve.addEventListener('submit',e=>{e.preventDefault();gestionar('mover',{p_fecha:mueve.elements.dia.value,p_hora:mueve.elements.hora.value},'Listo: cambiamos su visita. Le confirmamos la nueva hora.')});
 document.querySelector('#cancelarvisita').addEventListener('click',()=>{if(confirm('¿Cancelar la visita?'))gestionar('cancelar',{},'Su visita quedó cancelada.')});
 
-// Opiniones: solo las que el cliente autorizó y la empresa aprobó. Si no hay, la sección no sale
-async function verOpiniones(){
+// Resumen de calificaciones: cuenta todas, también las bajas. Las barras crecen al llegar a ellas y se mueven solas cuando alguien califica
+const resumen=document.querySelector('.resumenop');
+resumen.querySelector('ul').append(...[5,4,3,2,1].map(n=>{const f=document.createElement('li'),a=document.createElement('span'),b=document.createElement('i'),c=document.createElement('span');a.textContent=n+' ★';a.setAttribute('aria-hidden','true');b.append(document.createElement('i'));c.setAttribute('aria-hidden','true');f.append(a,b,c);return f}));
+resumen.querySelector('button').addEventListener('click',()=>TH.tramite('calificar'));
+let notaVista=0;
+function pintarResumen(notas){
+  const total=notas.reduce((a,n)=>a+n,0),media=total?notas.reduce((a,n,i)=>a+n*(5-i),0)/total:0,cifra=resumen.querySelector('.notamedia b'),es=v=>v.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1}),pon=v=>{cifra.textContent=total?es(v):'–'};
+  const e=resumen.querySelector('.puestas');e.textContent='★★★★★';e.style.setProperty('--llena',media/5*100+'%');e.setAttribute('aria-label',total?`${es(media)} de 5 estrellas`:'Sin calificaciones todavía');
+  resumen.querySelector('.cuantasop').textContent=total?`${total.toLocaleString('es-CO')} ${total===1?'calificación':'calificaciones'}`:'Todavía no hay calificaciones. La primera puede ser la suya.';
+  [...resumen.querySelectorAll('li')].forEach((f,i)=>{const p=total?Math.round(notas[i]/total*100):0;f.querySelector('i i').style.setProperty('--lleva',total?notas[i]/total:0);f.lastChild.textContent=p+' %';f.setAttribute('aria-label',`${5-i} ${i===4?'estrella':'estrellas'}: ${p} %`)});
+  const de=notaVista,quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;notaVista=media;if(quieto||de===media)return pon(media);
+  const t0=performance.now();(function paso(t){const x=Math.min(1,Math.max(0,(t-t0)/900));pon(de+(media-de)*(1-(1-x)**3));if(x<1)requestAnimationFrame(paso)})(t0);
+}
+async function verResumen(ya){
+  const notas=await bd('resumen_opiniones',{});if(!Array.isArray(notas)||notas.length!==5)return;
+  document.querySelector('#opiniones').hidden=false;
+  if(ya||!('IntersectionObserver' in window))return pintarResumen(notas);
+  pintarResumen([0,0,0,0,0]);const o=new IntersectionObserver(v=>{if(v[0].isIntersecting){o.disconnect();pintarResumen(notas)}},{threshold:.35});o.observe(resumen);
+}
+addEventListener('calificado',()=>verResumen(true).catch(()=>{}));
+// Opiniones: solo las que el cliente autorizó y la empresa aprobó
+async function verOpiniones(ya){
+  verResumen(ya).catch(()=>{});
   try{
     const l=await bd('opiniones',{});if(!l.length)return;
     document.querySelector('.opiniones').replaceChildren(...l.map(o=>{

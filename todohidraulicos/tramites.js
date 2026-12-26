@@ -170,7 +170,7 @@ const TRAMITES=(()=>{
       forma('Calificar el servicio',[[campo('numero','Número de la orden',{req:1,max:12,forma:'(OT|ot|Ot)?[ \\-]*\\d{1,7}',ayuda:'Está en el recibo: OT-0001'}),elTelefono(suyo.telefono,'Teléfono que dejó'),estrellas,campo('comentario','Cómo le fue',{largo:1,max:400}),casilla('publica','Autorizo mostrar mi primer nombre y mi opinión en esta página.')]],async(v,{di})=>{
         const r=await bd('calificar',{p_numero:soloNumero(v('numero')),p_telefono:v('telefono'),p_estrellas:+v('estrellas'),p_comentario:v('comentario')||null,p_autoriza:v('publica')});
         if(r!=='ok')di({orden_no_entregada:'Solo se califican los equipos ya entregados. Revise el número y el teléfono.',ya_califico:'Esa orden ya tiene su calificación. ¡Gracias!'}[r]||FALLOS.datos_invalidos);
-        await termina()('¡Gracias por calificarnos! Su opinión nos ayuda a mejorar.',[],['Todo lo que puedo hacer'],{secreto:true});
+        dispatchEvent(new Event('calificado'));await termina()('¡Gracias por calificarnos! Su opinión nos ayuda a mejorar.',[],['Todo lo que puedo hacer'],{secreto:true});
       });
     }
     function documento(){

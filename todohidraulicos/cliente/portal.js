@@ -213,8 +213,8 @@ async function avisos(si){
   await(await caches.open('th-cuenta')).put('/enlace',new Response(enlace));
 }
 function botonAvisos(){
-  const n=nodo('p',null,'noimprime'),b=tecla('Avisarme en este celular',conFallo(async()=>{const ya=!!await suscrito().catch(()=>null);await avisos(!ya);b.textContent=ya?'Avisarme en este celular':'Quitar avisos de este celular';avisoCorto(ya?'Este celular ya no recibe avisos.':'Listo. Le avisamos cuando su equipo cambie de etapa o le respondamos.')}));
-  suscrito().then(s=>{if(s)b.textContent='Quitar avisos de este celular'}).catch(()=>{});n.append(b);return n;
+  const n=nodo('p',null,'noimprime'),b=tecla('Avisarme en este celular',conFallo(async()=>{const ya=!!await suscrito().catch(()=>null);await avisos(!ya);b.textContent=ya?'Avisarme en este celular':'Quitar avisos de este celular';avisoCorto(ya?'Este celular ya no recibe avisos.':'Listo. Este celular ya recibe avisos.')}));
+  suscrito().then(s=>{if(s)b.textContent='Quitar avisos de este celular'}).catch(()=>{});n.append(b,nodo('br'),nodo('small','Le avisamos cuando su equipo cambie de etapa, cuando le respondamos y, una sola vez, si lleva mucho tiempo sin venir. Puede quitarlos cuando quiera.'));return n;
 }
 
 // ---------- Ajustes ----------

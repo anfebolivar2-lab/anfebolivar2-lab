@@ -377,3 +377,7 @@ input[type=date]{cursor:pointer}
 @media(max-width:360px){#clasesaviso button{gap:3px;padding:0 2px;font-size:12.5px;white-space:nowrap}#clasesaviso button span{font-size:11px}}
 /* En iPhone la casilla de fecha u hora no se encogía y ensanchaba la pantalla */
 input:is([type=date],[type=time],[type=month],[type=datetime-local]){-webkit-appearance:none;appearance:none;min-width:0;max-width:100%}input::-webkit-date-and-time-value{min-height:1.4em;text-align:left}label{min-width:0}
+
+/* Resumen de calificaciones */
+#promedio:not([hidden]){display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 34px;align-items:center;max-width:640px;margin-bottom:18px}#promedio p{display:grid;margin:0}#promedio b{font-size:46px;line-height:1.1}#promedio ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}#promedio li{display:grid;grid-template-columns:34px minmax(0,1fr) 46px;gap:10px;align-items:center;white-space:nowrap}#promedio li span:last-child{text-align:right}
+#promedio li>i{height:10px;overflow:hidden;border-radius:99px;background:#8883}#promedio i i{display:block;height:100%;border-radius:99px;background:#f5b400;transform:translateX(calc((var(--lleva,0) - 1)*100%));transition:transform .7s}@media(max-width:560px){#promedio:not([hidden]){grid-template-columns:minmax(0,1fr)}}@media(prefers-reduced-motion:reduce){#promedio i i{transition:none}}

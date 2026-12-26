@@ -2759,7 +2759,8 @@ function pintarOpiniones(){
   if(rol==='tecnico')return;
   const n=calificaciones.length,p=n?calificaciones.reduce((a,c)=>a+c.estrellas,0)/n:0;
   const l=porDias('opiniones',calificaciones,c=>c.creado_en);
-  $('#promedio').textContent=n?`Promedio: ${numero(p)} de 5, con ${n} ${n===1?'opinión':'opiniones'}.`:'';
+  const barras=[5,4,3,2,1].map(k=>{const v=calificaciones.filter(c=>c.estrellas===k).length,b=el('i',{},el('i'));b.firstChild.style.setProperty('--lleva',n?v/n:0);return el('li',{ariaLabel:`${k} estrellas: ${v}`},el('span',{textContent:k+' ★'}),b,el('span',{textContent:n?Math.round(v/n*100)+' %':''}))});
+  $('#promedio').hidden=!n;$('#promedio').replaceChildren(...n?[el('p',{},el('b',{textContent:p.toLocaleString('es-CO',{minimumFractionDigits:1,maximumFractionDigits:1})}),el('span',{textContent:`de 5, con ${n} ${n===1?'calificación':'calificaciones'}`})),el('ul',{},...barras)]:[]);
   $('#lopiniones').replaceChildren(...l.length?l.map(c=>{const o=ordenes.find(x=>x.id===c.orden_id);return fichita(o?.nombre||'Cliente',c.estrellas+' de 5',[c.comentario,o&&`${ot(o)} · ${o.equipo}`,c.autoriza?c.visible?'Sale en la página':'El cliente permite publicarla':'El cliente no autorizó publicarla'],...jefe()&&c.autoriza&&c.comentario?[boton(c.visible?'Quitar de la página':'Publicar en la página',()=>intentar(async()=>{const x=await cambiarFila('calificaciones',c.id,{visible:!c.visible});calificaciones=calificaciones.map(y=>y.id===x.id?x:y)},c.visible?'Ya no sale en la página.':'Publicada en la página.'))]:[])}):[nadaPorDias('opiniones','Todavía no hay opiniones. El cliente califica en la página, en «Mi orden», cuando ya recibió su equipo.')]);
 }
 const TABLA={ordenes:'Orden',visitas:'Visita',cotizaciones:'Cotización',pagos:'Pago',pedidos:'Pedido',productos:'Producto',productos_precios:'Precio',gastos:'Gasto',cuentas_pago:'Cuenta de pago',fichas:'Ficha',pqr:'Queja o solicitud',administradores:'Empleado'};
@@ -4299,7 +4300,9 @@ MODULOS.push([pintarListas,[]]);
 ;
 // ===== panel/automatico.js
 // Piloto automático: mensajes ya escritos, tareas que hace el servidor y el asistente que entiende órdenes habladas o escritas
-const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.']};
+const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.'],extrano:['Decirles «lo extrañamos» a los clientes','']};
+// Cuántos días sin venir para escribirle. Lo cambia la administración
+const reglaDias=()=>fichas.find(f=>f.tipo==='regla'&&f.titulo==='extrano_dias'&&f.estado==='activa'),diasSinVenir=()=>Math.min(730,Math.max(30,+reglaDias()?.datos.dias||90));
 const apagadaAuto=k=>fichas.find(f=>f.tipo==='regla'&&f.titulo===k&&f.estado==='activa'&&f.datos.activa===false);
 const yaEnviado=(k,dias)=>fichas.some(f=>f.tipo==='enviado'&&f.titulo===k&&f.fecha>suma(HOY(),-dias));
 function mensajesListos(){
@@ -4315,7 +4318,7 @@ function mensajesListos(){
   }
   if(tiene('equipos'))for(const f of deTipo('preventivo'))if(f.fecha<=suma(h,15))pon('prev:'+f.id,15,'Mantenimientos que tocan',f.datos.cliente,f.datos.telefono,`${f.titulo} · ${fechaDia(f.fecha)}`,`Hola, ${f.datos.cliente}. ${T} El ${fechaDia(f.fecha)} le toca mantenimiento a su máquina: ${f.titulo}. ¿Le agendamos la visita? ${location.origin}/#visita`);
   for(const f of fichas){const g=REGLA[f.tipo];if(g?.x7.wa&&g.x7.aviso!=null&&f.estado==='activa'&&f.hasta&&f.hasta<=suma(h,g.x7.aviso)&&libroPuede(f.tipo))pon('libro:'+f.id,5,FICHA[f.tipo].otros,f.datos.cliente||f.titulo,f.datos.telefono,fechaDia(f.hasta),g.x7.wa(f,f.datos))}
-  if(tiene('clientes')){const lim=suma(h,-180);for(const c of losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller)).slice(0,20))pon('volver:'+celular(c.telefono),120,'Clientes que no han vuelto',c.nombre,c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo)),`Hola, ${c.nombre}. ${T} Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`)}
+  if(tiene('clientes')){const lim=suma(h,-diasSinVenir());for(const c of losClientesTodos().filter(c=>enBogota(c.ultimo)<lim&&!c.ordenes.some(enTaller)).slice(0,20))pon('volver:'+celular(c.telefono),120,'Clientes que no han vuelto',c.nombre,c.telefono,'Última vez: '+fechaDia(enBogota(c.ultimo)),`Hola, ${c.nombre}. Lo extrañamos en TODOHIDRAULICOS. Hace un tiempo no revisamos sus equipos. ¿Quiere que le agendemos un mantenimiento? ${location.origin}/#visita`)}
   return l;
 }
 // Lo más importante, en frases cortas que también se pueden escuchar
@@ -4340,9 +4343,9 @@ function pintarAuto(){
     const a=wa(m.tel,m.texto);a.textContent='Enviar';a.classList.add('fuerte');const listo=()=>intentar(()=>guardarFicha(null,{tipo:'enviado',titulo:m.k,fecha:HOY(),datos:{}}),'');a.addEventListener('click',()=>{listo()});
     return fichita(m.nombre,'',[m.porque,m.texto],a,boton('No enviar',()=>listo()))})))));
   $('#tareasauto').hidden=!jefe();if(!jefe())return;
-  $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);return fichita(t,off?'Apagada':'Encendida',d,boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
+  $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);const x=k==='extrano';return fichita(t,off?'Apagada':'Encendida',x?`Si pasan ${diasSinVenir()} días sin venir, el celular del cliente recibe un aviso, una sola vez. Llega a quien prendió los avisos en su cuenta en línea. Para los demás queda el mensaje de WhatsApp listo aquí arriba.`:d,...x?[boton('Cambiar los días',()=>formulario('Clientes que dejan de venir',[['dias','Avisarles después de cuántos días sin venir','numero',{req:true,min:30,max:730,paso:1,valor:diasSinVenir()}]],async v=>{const r=reglaDias(),datos={dias:Math.round(v.dias)};await guardarFicha(r||null,r?{datos}:{tipo:'regla',titulo:'extrano_dias',datos})}))]:[],boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
   const b=porDias('automatico',fichas.filter(f=>f.tipo==='bitacora'),f=>f.fecha).slice(0,diasDe.automatico?60:8);
-  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
+  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
 }
 MODULOS.push([pintarAuto,[]]);
 for(const [s,t] of [['#irgastofijo','gastofijo'],['#irplantillas','mensajewa']])$(s).addEventListener('click',()=>abrirLista(t));
@@ -6424,7 +6427,7 @@ function juntarAvisos(){
     if(puede.includes('opiniones'))for(const c of calificaciones)if(nuevo(c.creado_en)){const o=ordenes.find(x=>x.id===c.orden_id);de(c.estrellas<4?'accion':'novedad','opiniones','cal'+c.id,c.creado_en,`${o?.nombre||'Un cliente'} calificó con ${c.estrellas} de 5`,c.comentario||'Sin comentario',boton('Ver opiniones',irA1('opiniones')))}
     if(puede.includes('automatico')){
       const m=mensajesListos().length;if(m)de('auto','automatico','msj'+h,h,`${m===1?'Un mensaje listo':m+' mensajes listos'} para clientes`,'Ya están escritos. Usted solo toca «Enviar».',boton('Ver mensajes',irA1('automatico')));
-      for(const f of fichas)if(f.tipo==='bitacora'&&f.fecha>=semana)de('auto','automatico','bit'+f.id,f.creado_en,'Tareas hechas solas',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`].filter(Boolean).join(' · '),boton('Ver qué hizo',irA1('automatico')));
+      for(const f of fichas)if(f.tipo==='bitacora'&&f.fecha>=semana)de('auto','automatico','bit'+f.id,f.creado_en,'Tareas hechas solas',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`].filter(Boolean).join(' · '),boton('Ver qué hizo',irA1('automatico')));
     }
     if(tiene('inventario')){const n=pedido().length;if(n)de('auto','inventario','inv'+h,h,`${n===1?'Un producto está':n+' productos están'} por acabarse`,pedido().slice(0,3).map(p=>p.nombre).join(', ')+(n>3?' y más':''),boton('Ver cuáles',()=>{$('#estadoinv').value='pedir';irA1('inventario')();pintarInventario()}))}
   }

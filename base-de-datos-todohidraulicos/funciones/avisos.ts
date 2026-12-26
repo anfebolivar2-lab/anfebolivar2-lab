@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
       await Promise.all(destinos.map(async (d) => {
         const base = texto({ typ: 'JWT', alg: 'ES256' }) + '.' + texto({ aud: new URL(d).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: 'https://todohidraulicos.vercel.app' });
         const s = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, firma, new TextEncoder().encode(base));
-        const r = await fetch(d, { method: 'POST', headers: { TTL: '3600', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${base}.${b64(s)}, k=${k.publica}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+        const r = await fetch(d, { method: 'POST', headers: { TTL: '86400', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${base}.${b64(s)}, k=${k.publica}` }, signal: AbortSignal.timeout(8000) }).catch(() => null);
         if (r?.status === 404 || r?.status === 410) await bd.rpc('quitar_destino', { p: d });
       }));
     }

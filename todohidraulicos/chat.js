@@ -285,5 +285,7 @@ const CHAT=(()=>{
     contenido().then(c=>{preguntas=c?.preguntas||[]}).catch(()=>{});bd('tienda').then(l=>{tienda=l}).catch(()=>{});
     if(antes.viva?.llave){viva={llave:antes.viva.llave,ultimo:0};enVivo()}
   }
-  return {armar,abrir,cerrar,abierto:()=>!!caja&&!caja.hidden};
+  // Un botón de la página abre el trámite: espera a que termine el saludo
+  async function tramite(k){for(let i=0;i<50&&(ocupado||lista.getAttribute('aria-busy')==='true');i++)await espera(100);if(!viva)return abre(k)}
+  return {armar,abrir,cerrar,tramite,abierto:()=>!!caja&&!caja.hidden};
 })();

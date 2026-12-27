@@ -65,7 +65,7 @@ function preguntar(t){
   }).catch(()=>{aviso.textContent='La búsqueda con IA no está disponible en este momento.'}).finally(()=>n.scrollIntoView({block:'nearest'}));
 }
 function abrirAsistente(){
-  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?','Códigos de falla']:['¿Cómo vamos?','¿Quién debe más?','¿Qué está atrasado?','¿Qué hay por pedir?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?',...jefe()?['Salud del negocio','¿Qué debo reparar primero?']:[]];
+  const l=rol==='tecnico'?['¿Qué está atrasado?','¿Qué es urgente?','¿Cuántos equipos hay?','Códigos de falla']:['¿Cómo vamos?','¿A quién tengo que llamar?','¿Quién debe más?','¿Qué está atrasado?','¿Qué hay por pedir?','Visitas de mañana','¿Cuánto recibimos en pagos?','¿Qué está listo para entregar?',...jefe()?['Salud del negocio','¿Qué debo reparar primero?']:[]];
   $('#sugeridas').replaceChildren(...l.map(t=>boton(t,()=>preguntar(t))));A.showModal();FAs.q.focus();
 }
 FAs.addEventListener('submit',e=>{e.preventDefault();const t=FAs.q.value.trim();if(t){FAs.q.value='';preguntar(t)}});

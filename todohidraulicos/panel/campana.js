@@ -22,9 +22,10 @@ function juntarAvisos(){
     }
     if(tiene('pedidos'))for(const p of pedidos)if(p.estado==='pendiente'&&p.creado_por!==miId&&nuevo(p.creado_en))de('novedad','pedidos','ped'+p.id,p.creado_en,`Pedido nuevo: ${p.cliente}`,`${pd(p)} · ${pesos(p.total)} · para el ${fechaDia(p.fecha)}`,boton('Ver pedidos',irA1('pedidos')));
     if(puede.includes('opiniones'))for(const c of calificaciones)if(nuevo(c.creado_en)){const o=ordenes.find(x=>x.id===c.orden_id);de(c.estrellas<4?'accion':'novedad','opiniones','cal'+c.id,c.creado_en,`${o?.nombre||'Un cliente'} calificó con ${c.estrellas} de 5`,c.comentario||'Sin comentario',boton('Ver opiniones',irA1('opiniones')))}
+    if(puede.includes('arm'))for(const p of porLlamar().filter(p=>p.e!=='nuevo'&&p.interes!=='Bajo').slice(0,5))de('accion','arm','arm'+p.clave+p.para,h,`Toca hablarle a ${p.nombre}`,`${p.paso} · ${p.que||''}`,boton('Ver',irA1('arm')));
     if(puede.includes('automatico')){
       const m=mensajesListos().length;if(m)de('auto','automatico','msj'+h,h,`${m===1?'Un mensaje listo':m+' mensajes listos'} para clientes`,'Ya están escritos. Usted solo toca «Enviar».',boton('Ver mensajes',irA1('automatico')));
-      for(const f of fichas)if(f.tipo==='bitacora'&&f.fecha>=semana)de('auto','automatico','bit'+f.id,f.creado_en,'Tareas hechas solas',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`].filter(Boolean).join(' · '),boton('Ver qué hizo',irA1('automatico')));
+      for(const f of fichas)if(f.tipo==='bitacora'&&f.fecha>=semana)de('auto','automatico','bit'+f.id,f.creado_en,'Tareas hechas solas',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`,...hizoArm(f.datos)].filter(Boolean).join(' · '),boton('Ver qué hizo',irA1('automatico')));
     }
     if(tiene('inventario')){const n=pedido().length;if(n)de('auto','inventario','inv'+h,h,`${n===1?'Un producto está':n+' productos están'} por acabarse`,pedido().slice(0,3).map(p=>p.nombre).join(', ')+(n>3?' y más':''),boton('Ver cuáles',()=>{$('#estadoinv').value='pedir';irA1('inventario')();pintarInventario()}))}
   }

@@ -1,5 +1,5 @@
 // Piloto automático: mensajes ya escritos, tareas que hace el servidor y el asistente que entiende órdenes habladas o escritas
-const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.'],extrano:['Decirles «lo extrañamos» a los clientes','']};
+const TAREA_AUTO={gastos:['Anotar los gastos fijos','El día del cobro los pasa solos a Gastos.'],compras:['Pedir lo que se está acabando','Cada mañana anota en «Solicitudes de compra» lo que llegó al mínimo.'],avisos:['Avisar lo que se vence','A las 7:30 a. m. manda un aviso al celular si hay algo por vencer.'],extrano:['Decirles «lo extrañamos» a los clientes',''],arm:['Hacer seguimiento a las ventas','De lunes a viernes, a las 9 a. m. y a las 3 p. m.: le recuerda la cotización, una sola vez, al cliente que prendió los avisos en su cuenta, y le avisa al equipo si alguien lleva más de dos horas sin respuesta.']};
 // Cuántos días sin venir para escribirle. Lo cambia la administración
 const reglaDias=()=>fichas.find(f=>f.tipo==='regla'&&f.titulo==='extrano_dias'&&f.estado==='activa'),diasSinVenir=()=>Math.min(730,Math.max(30,+reglaDias()?.datos.dias||90));
 const apagadaAuto=k=>fichas.find(f=>f.tipo==='regla'&&f.titulo===k&&f.estado==='activa'&&f.datos.activa===false);
@@ -44,7 +44,7 @@ function pintarAuto(){
   $('#tareasauto').hidden=!jefe();if(!jefe())return;
   $('#ltareas').replaceChildren(...Object.entries(TAREA_AUTO).map(([k,[t,d]])=>{const off=apagadaAuto(k);const x=k==='extrano';return fichita(t,off?'Apagada':'Encendida',x?`Si pasan ${diasSinVenir()} días sin venir, el celular del cliente recibe un aviso, una sola vez. Llega a quien prendió los avisos en su cuenta en línea. Para los demás queda el mensaje de WhatsApp listo aquí arriba.`:d,...x?[boton('Cambiar los días',()=>formulario('Clientes que dejan de venir',[['dias','Avisarles después de cuántos días sin venir','numero',{req:true,min:30,max:730,paso:1,valor:diasSinVenir()}]],async v=>{const r=reglaDias(),datos={dias:Math.round(v.dias)};await guardarFicha(r||null,r?{datos}:{tipo:'regla',titulo:'extrano_dias',datos})}))]:[],boton(off?'Encender':'Apagar',()=>intentar(()=>off?guardarFicha(off,{estado:'cerrada'}):guardarFicha(null,{tipo:'regla',titulo:k,datos:{activa:false}}),off?'Quedó encendida.':'Quedó apagada.')))}));
   const b=porDias('automatico',fichas.filter(f=>f.tipo==='bitacora'),f=>f.fecha).slice(0,diasDe.automatico?60:8);
-  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
+  $('#lbitacora').replaceChildren(...b.length?b.map(f=>fichita(fechaDia(f.fecha),'',[f.datos.gastos&&`Gastos anotados: ${f.datos.gastos}`,f.datos.compras&&`Productos pedidos: ${f.datos.compras}`,f.datos.extranos&&`Clientes a los que les dijo «lo extrañamos»: ${f.datos.extranos}`,...hizoArm(f.datos)])):[nadaPorDias('automatico','Todavía no ha hecho nada. Trabaja cada mañana a las 6.')]);
 }
 MODULOS.push([pintarAuto,[]]);
 for(const [s,t] of [['#irgastofijo','gastofijo'],['#irplantillas','mensajewa']])$(s).addEventListener('click',()=>abrirLista(t));
@@ -69,7 +69,7 @@ function valorDicho(q){
 const GASTO_VOZ=[['combustible',/gasolin|acpm|diesel|tanqu|combustib/],['peajes',/peaje|parque/],['viaticos',/almuerz|comida|desayun|hotel|viatic|cena/],['nomina',/nomina|sueldo|salario/],['arriendo',/arriend/],['servicios',/\bluz\b|agua|internet|energia|telefono/],['herramienta',/herramient|broca|llave/],['repuestos',/repuest|sello|empaque|filtro|aceite|tornill|material/]];
 const cerrarA=()=>{if(A.open)A.close()};
 function ordenHablada(texto){
-  const q=plano(texto).trim(),ya=etapaHablada(texto);let m;if(ya)return ya;
+  const q=plano(texto).trim(),ya=etapaHablada(texto)||armHablado(q);let m;if(ya)return ya;
   if(m=q.match(/^(?:por favor )?(recuerdame|recordarme|recordar|recuerda|hazme acordar|haceme acordar|ponme un recordatorio)\b/)){
     const [f,resto]=fechaDicha(texto.trim().slice(m[0].length)),t=mayus(resto.replace(/\s+/g,' ').trim().replace(/^(de|que|para)\s+/i,'').replace(/[\s,.]+$/,'')).slice(0,120);
     if(t.length<2)return ['¿Qué le recuerdo? Escriba, por ejemplo: «Recuérdame llamar a Juan mañana».'];

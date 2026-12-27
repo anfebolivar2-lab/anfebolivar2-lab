@@ -156,6 +156,7 @@ async function subirUno(x){
     if(orden){nueva=n[0];ordenes=[nueva,...ordenes.filter(o=>o.id!==nueva.id)]}
   }
   const r=await leerDe('cola',x.id);
+  if(r?.archivos?.length&&sinWifi()&&!subeYa)return nueva; // las fotos esperan el wifi
   for(const a of r?.archivos||[]){
     const video=a.tipo.startsWith('video/'),b=new Blob([await romper(boveda.llave,a)],{type:a.tipo});
     try{await api('POST',video?`/storage/v1/object/videos/${x.id}/${a.nombre}.${FINES[a.tipo]}`:`/storage/v1/object/equipos/${x.id}/${a.lado}-${a.nombre}.jpg`,b)}catch(e){if(!/already exists/i.test(e.message))throw e}
@@ -163,14 +164,22 @@ async function subirUno(x){
   }
   await quitarDe('cola',x.id);return nueva;
 }
+let subeYa=false;
+// Fotos de una orden que ya existe: quedan cifradas en la misma fila
+async function fotosAEspera(id,o,lista){
+  const x=await leerDe('cola',id),sellos=x?.archivos||[];
+  for(const f of lista){const b=f.video||f.foto;sellos.push({nombre:crypto.randomUUID(),lado:f.lado||0,tipo:b.type,...await sellar(boveda.llave,await b.arrayBuffer())})}
+  await ponerEn('cola',x?{...x,archivos:sellos}:{id,de:boveda.de,en:Date.now(),guardado:true,dato:await sellarJson(boveda.llave,{clase:'orden',filas:[{id,equipo:o?.equipo||'',nombre:o?.nombre||'',telefono:o?.telefono||''}]}),archivos:sellos});
+  await leerCola();
+}
 async function subirCola(todos=false){
   if(practica||subiendo||desconectado||!sesion||!boveda||!porSubir.length)return;
-  subiendo=true;pintarSinRed();const hechas=[];let n=0;
+  subiendo=true;subeYa=todos;pintarSinRed();const hechas=[];let n=0;
   const recorrer=async()=>{
     await leerCola();
     for(const x of [...porSubir]){
       if(x.fallo&&!todos)continue;
-      try{const o=await subirUno(x);n++;if(o)hechas.push(`${provisional(o.id)} quedó como ${ot(o)}`)}
+      try{const o=await subirUno(x);if(!await leerDe('cola',x.id))n++;if(o)hechas.push(`${provisional(o.id)} quedó como ${ot(o)}`)}
       catch(e){
         if(!e.estado||e.estado===401||e.estado===429||e.estado>=500)break;
         await cambiarCola(x.id,{fallo:e.message==='sin_existencia'?'El inventario ya no tiene esa cantidad. Corrija la existencia del producto (Entrada o Conteo) y reintente.':mensaje(e)});
@@ -181,7 +190,7 @@ async function subirCola(todos=false){
     if(navigator.locks)await navigator.locks.request('th-cola',{ifAvailable:true},l=>l&&recorrer());else await recorrer();
     if(sesion){await leerCola();if(n){await traerInventario();pintar();guardarCopia().catch(()=>{});tostar(hechas.length?`Subido. ${hechas.join('. ')}.`:n===1?'Se subió 1 registro.':`Se subieron ${n} registros.`)}}
   }catch{/* se intenta en un minuto */}
-  subiendo=false;pintarSinRed();
+  subiendo=subeYa=false;pintarSinRed();
 }
 function verCola(){
   const cual=x=>x.clase==='orden'?`${provisional(x.id)} · ${x.filas[0].equipo}`:'Venta · '+pesos(total(x.filas));

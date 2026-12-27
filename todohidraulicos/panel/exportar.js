@@ -127,6 +127,8 @@ function libreta(P){
   return H;
 }
 function archivoPdf(P,titulo,nombre){
+  // Cada hoja lleva el nombre de quien la sacó
+  if(miNombre)P.paginas.forEach((_,i)=>{P.en(i);P.texto(`Descargado por ${miNombre} · ${momento(new Date().toISOString())}`,297.5,835,{t:6.5,c:'#59636f',a:'c'})});
   const partes=[],pos=[],I=P.imagenes,N=P.paginas.length,B=6+I.length;let n=0;
   const pon=x=>{const b=typeof x==='string'?bytes(x):x;partes.push(b);n+=b.length},obj=(i,...x)=>{pos[i]=n;pon(i+' 0 obj\n');x.forEach(pon);pon('\nendobj\n')};
   const hex=s=>'<FEFF'+[...s].map(l=>l.charCodeAt(0).toString(16).padStart(4,'0')).join('')+'>',fuente=b=>`<</Type/Font/Subtype/Type1/BaseFont/Helvetica${b}/Encoding/WinAnsiEncoding>>`;

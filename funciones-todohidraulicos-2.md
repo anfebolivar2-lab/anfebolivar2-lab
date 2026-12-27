@@ -1,7 +1,7 @@
 # Las 500 funciones nuevas de TODOHIDRAULICOS
 
-- Hechas: **449**
-- Pendientes: **36**
+- Hechas: **467**
+- Pendientes: **18**
 - Necesitan un equipo o un servicio pago (💲): **15**
 
 Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funciones-todohidraulicos.md`.
@@ -503,43 +503,43 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 456. Pantalla de sala de juntas: los tableros pasan solos en el televisor.
 
 ## Aplicación y comodidad
-- [ ] 457. Acciones con una mano: botones importantes al alcance del pulgar.
+- [x] 457. Acciones con una mano: botones importantes al alcance del pulgar.
 - [x] 458. Modo para guantes: botones más grandes para usar en el taller.
 - [x] 459. Modo sol: máximo contraste para trabajar afuera.
 - [x] 460. Leer la orden en voz alta: mientras el técnico tiene las manos ocupadas.
-- [ ] 461. Llenar por conversación: la aplicación pregunta y usted contesta hablando.
-- [ ] 462. Escanear sin abrir pantallas: el lector reconoce si es orden, producto o herramienta.
+- [x] 461. Llenar por conversación: la aplicación pregunta y usted contesta hablando.
+- [x] 462. Escanear sin abrir pantallas: el lector reconoce si es orden, producto o herramienta.
 - [x] 463. Últimas cosas abiertas: vuelve a las diez más recientes.
-- [ ] 464. Dejar una tarea a medias: la retoma en otro aparato en el mismo punto.
-- [ ] 465. Subir solo con wifi: las fotos y videos esperan para no gastar datos.
-- [ ] 466. Resolver cambios cruzados: si dos editan lo mismo, muestra ambos y usted escoge.
-- [ ] 467. Avisos agrupados: uno por tema, en vez de veinte seguidos.
-- [ ] 468. Responder desde la notificación: aprobar o contestar sin abrir la aplicación.
+- [x] 464. Dejar una tarea a medias: la retoma en otro aparato en el mismo punto.
+- [x] 465. Subir solo con wifi: las fotos y videos esperan para no gastar datos.
+- [x] 466. Resolver cambios cruzados: si dos editan lo mismo, muestra ambos y usted escoge.
+- [x] 467. Avisos agrupados: uno por tema, en vez de veinte seguidos.
+- [x] 468. Responder desde la notificación: aprobar o contestar sin abrir la aplicación.
 - [ ] 469. Reloj inteligente: aviso y aprobación desde la muñeca. 💲
-- [ ] 470. Tutorial por cargo: cada empleado aprende solo lo que usa.
-- [ ] 471. Pista en el campo: ejemplo de qué escribir en cada casilla.
+- [x] 470. Tutorial por cargo: cada empleado aprende solo lo que usa.
+- [x] 471. Pista en el campo: ejemplo de qué escribir en cada casilla.
 - [ ] 472. Aplicación en iPhone: publicarla en la tienda de Apple. 💲
 - [ ] 473. Aplicación en Google Play: descarga y actualización desde la tienda. 💲
-- [ ] 474. Varios idiomas en el panel: cada empleado escoge el suyo.
+- [x] 474. Varios idiomas en el panel: cada empleado escoge el suyo.
 - [x] 475. Tamaño de lista: ver más o menos renglones por pantalla.
 - [x] 476. Preguntar qué mejorar: encuesta corta cada tres meses dentro de la aplicación.
 - [x] 477. Novedades en video: treinta segundos mostrando lo que cambió.
 
 ## Seguridad digital y conexiones
 - [x] 478. Restaurar de prueba: cada mes comprueba que la copia de seguridad sí sirve.
-- [ ] 479. Dos personas para lo delicado: borrar o cambiar cuentas exige una segunda aprobación.
+- [x] 479. Dos personas para lo delicado: borrar o cambiar cuentas exige una segunda aprobación.
 - [x] 480. Acceso por horas para terceros: entra un contador o auditor y se cierra solo.
-- [ ] 481. Informe mensual de seguridad: ingresos, intentos fallidos y cambios importantes.
-- [ ] 482. Celular perdido: bloquea ese aparato y quita lo guardado sin internet.
-- [ ] 483. Marca en documentos: el PDF lleva el nombre de quien lo descargó.
-- [ ] 484. Ver quién miró un dato: registro de consultas a información sensible.
-- [ ] 485. Datos vencidos: propone qué archivar cuando ya no se necesita, y usted decide.
+- [x] 481. Informe mensual de seguridad: ingresos, intentos fallidos y cambios importantes.
+- [x] 482. Celular perdido: bloquea ese aparato y quita lo guardado sin internet.
+- [x] 483. Marca en documentos: el PDF lleva el nombre de quien lo descargó.
+- [x] 484. Ver quién miró un dato: registro de consultas a información sensible.
+- [x] 485. Datos vencidos: propone qué archivar cuando ya no se necesita, y usted decide.
 - [x] 486. Plan si se cae internet: guía con los pasos y teléfonos para seguir trabajando.
 - [x] 487. Página de estado para empleados: qué funciona y qué está fallando.
 - [x] 488. Simulacro de correo falso: enseña al personal a reconocer engaños.
 - [ ] 489. Clave del wifi por visita: acceso temporal para clientes. 💲
 - [ ] 490. Conectar con el programa contable: envía ventas y gastos sin escribirlos dos veces. 💲
-- [ ] 491. Conectar Google Calendar: las visitas aparecen en el calendario de cada técnico.
+- [x] 491. Conectar Google Calendar: las visitas aparecen en el calendario de cada técnico.
 - [ ] 492. Mensajes de texto: aviso al cliente que no usa WhatsApp. 💲
 - [ ] 493. Llamadas grabadas: con aviso previo y unidas al cliente. 💲
 - [ ] 494. Central telefónica: muestra la ficha de quien está llamando. 💲

@@ -1,65 +1,65 @@
 # Las 500 funciones nuevas de TODOHIDRAULICOS
 
-- Hechas: **371**
-- Pendientes: **114**
+- Hechas: **449**
+- Pendientes: **36**
 - Necesitan un equipo o un servicio pago (💲): **15**
 
 Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funciones-todohidraulicos.md`.
 
 ## Página web
-- [ ] 1. Saludo según la hora: la portada dice buenos días o buenas noches y muestra el servicio que más se pide a esa hora.
-- [ ] 2. Servicios más pedidos del mes: una fila que se ordena sola con los trabajos que más entraron al taller.
-- [ ] 3. Armar mi equipo: el cliente toca las partes de una retroexcavadora y ve qué le reparan en cada una.
-- [ ] 4. Precio desde: cada servicio muestra desde cuánto cuesta, solo si usted decide publicarlo.
-- [ ] 5. Tiempo promedio por servicio: cuántos días tarda cada trabajo, calculado con sus órdenes reales.
-- [ ] 6. Trabajos por marca de máquina: el cliente elige Caterpillar o Komatsu y ve fotos de trabajos en esa marca.
-- [ ] 7. Mapa de trabajos hechos: puntos por municipio donde ya han trabajado, sin nombres de clientes.
-- [ ] 8. Taller en este momento: cuántos equipos se están reparando hoy, sin mostrar de quién son.
+- [x] 1. Saludo según la hora: la portada dice buenos días o buenas noches y muestra el servicio que más se pide a esa hora.
+- [x] 2. Servicios más pedidos del mes: una fila que se ordena sola con los trabajos que más entraron al taller.
+- [x] 3. Armar mi equipo: el cliente toca las partes de una retroexcavadora y ve qué le reparan en cada una.
+- [x] 4. Precio desde: cada servicio muestra desde cuánto cuesta, solo si usted decide publicarlo.
+- [x] 5. Tiempo promedio por servicio: cuántos días tarda cada trabajo, calculado con sus órdenes reales.
+- [x] 6. Trabajos por marca de máquina: el cliente elige Caterpillar o Komatsu y ve fotos de trabajos en esa marca.
+- [x] 7. Mapa de trabajos hechos: puntos por municipio donde ya han trabajado, sin nombres de clientes.
+- [x] 8. Taller en este momento: cuántos equipos se están reparando hoy, sin mostrar de quién son.
 - [x] 9. Guía para la primera visita: cómo llegar, qué llevar, dónde parquear y por quién preguntar.
 - [x] 10. Medir una pieza con una moneda: el cliente toma la foto junto a una moneda y la página calcula el tamaño aproximado.
 - [x] 11. Identificar una manguera: tres preguntas con dibujos para saber qué manguera necesita.
 - [x] 12. Identificar un acople: dibujos de los acoples para que el cliente señale el suyo.
-- [ ] 13. Glosario con foto: cada palabra técnica muestra la pieza real del taller.
-- [ ] 14. Pregunta de la semana: una duda real de un cliente, contestada por un técnico.
-- [ ] 15. Página para estudiantes: material para colegios técnicos y solicitudes de visita al taller.
+- [x] 13. Glosario con foto: cada palabra técnica muestra la pieza real del taller.
+- [x] 14. Pregunta de la semana: una duda real de un cliente, contestada por un técnico.
+- [x] 15. Página para estudiantes: material para colegios técnicos y solicitudes de visita al taller.
 - [x] 16. Calculadora de aceite del tanque: con las medidas dice cuántos galones le caben.
 - [x] 17. Calculadora de tiempo del cilindro: cuánto demora en salir según la bomba.
 - [x] 18. Calculadora de costo por hora de máquina: suma combustible, operador y mantenimiento.
 - [x] 19. Lista de lo que hay que mandar: qué fotos y datos enviar según el servicio, para cotizar más rápido.
-- [ ] 20. Página de proveedores nacionales: las marcas que distribuyen, con su documento de respaldo.
-- [ ] 21. Certificado de visita al sitio: el cliente descarga una constancia de que el técnico fue ese día.
+- [x] 20. Página de proveedores nacionales: las marcas que distribuyen, con su documento de respaldo.
+- [x] 21. Certificado de visita al sitio: el cliente descarga una constancia de que el técnico fue ese día.
 
 ## Cuenta del cliente
-- [ ] 22. Resumen al entrar: tres renglones con lo que debe, lo que está en el taller y lo que sigue.
+- [x] 22. Resumen al entrar: tres renglones con lo que debe, lo que está en el taller y lo que sigue.
 - [x] 23. Aviso de cotización por vencer: el cliente recibe un mensaje dos días antes de que pierda el precio.
-- [ ] 24. Preguntar sobre un renglón: toca una línea de la cotización y pregunta solo por esa.
-- [ ] 25. Aceptar una parte: aprueba unos trabajos de la cotización y deja otros para después.
-- [ ] 26. Trabajos dejados para después: lista de lo que no aprobó, para retomarlo sin otra revisión.
-- [ ] 27. Comparar con la reparación pasada: qué se cambió la vez anterior y cuánto costó.
-- [ ] 28. Autorizar por un tiempo: deja que otra persona vea la orden solo hasta la fecha que elija.
-- [ ] 29. Fotos ordenadas por etapa: llegada, desarme, reparación y prueba, cada una en su carpeta.
-- [ ] 30. Pedir una foto nueva: solicita al técnico una foto de una pieza en particular.
-- [ ] 31. Pedir hora para ver el equipo: aparta un rato para ir a verlo desarmado.
-- [ ] 32. Avisar que voy a recoger: el taller recibe la hora y deja el equipo listo en la puerta.
-- [ ] 33. Lista de documentos para recoger: qué debe traer quien viene por el equipo.
-- [ ] 34. Partir el pago entre dos personas: dos dueños pagan cada uno su parte de la misma orden.
-- [ ] 35. Agradecer a un técnico: un mensaje que le llega a esa persona y queda en su historial.
-- [ ] 36. Recordar mis gustos: marca de aceite, color de pintura y forma de contacto preferida.
-- [ ] 37. Carpeta de contratos: todos los contratos firmados con la empresa en un solo lugar.
-- [ ] 38. Ver el descuento ganado: cuánto se ha ahorrado con cupones y precios especiales.
-- [ ] 39. Pasar una máquina a otro dueño: el historial sigue con la máquina cuando la vende.
-- [ ] 40. Máquina parada o trabajando: el cliente marca el estado y el taller sabe cuál urge.
-- [ ] 41. Aviso de garantía por terminar: un mensaje un mes antes, para revisar a tiempo.
-- [ ] 42. Repuestos que le conviene tener: los que más ha cambiado su máquina, para guardar uno.
-- [ ] 43. Línea de gasto por año: cuánto ha invertido en cada máquina, año por año.
-- [ ] 44. Corregir mis datos: cambia teléfono o dirección y queda pendiente de que el taller lo apruebe.
+- [x] 24. Preguntar sobre un renglón: toca una línea de la cotización y pregunta solo por esa.
+- [x] 25. Aceptar una parte: aprueba unos trabajos de la cotización y deja otros para después.
+- [x] 26. Trabajos dejados para después: lista de lo que no aprobó, para retomarlo sin otra revisión.
+- [x] 27. Comparar con la reparación pasada: qué se cambió la vez anterior y cuánto costó.
+- [x] 28. Autorizar por un tiempo: deja que otra persona vea la orden solo hasta la fecha que elija.
+- [x] 29. Fotos ordenadas por etapa: llegada, desarme, reparación y prueba, cada una en su carpeta.
+- [x] 30. Pedir una foto nueva: solicita al técnico una foto de una pieza en particular.
+- [x] 31. Pedir hora para ver el equipo: aparta un rato para ir a verlo desarmado.
+- [x] 32. Avisar que voy a recoger: el taller recibe la hora y deja el equipo listo en la puerta.
+- [x] 33. Lista de documentos para recoger: qué debe traer quien viene por el equipo.
+- [x] 34. Partir el pago entre dos personas: dos dueños pagan cada uno su parte de la misma orden.
+- [x] 35. Agradecer a un técnico: un mensaje que le llega a esa persona y queda en su historial.
+- [x] 36. Recordar mis gustos: marca de aceite, color de pintura y forma de contacto preferida.
+- [x] 37. Carpeta de contratos: todos los contratos firmados con la empresa en un solo lugar.
+- [x] 38. Ver el descuento ganado: cuánto se ha ahorrado con cupones y precios especiales.
+- [x] 39. Pasar una máquina a otro dueño: el historial sigue con la máquina cuando la vende.
+- [x] 40. Máquina parada o trabajando: el cliente marca el estado y el taller sabe cuál urge.
+- [x] 41. Aviso de garantía por terminar: un mensaje un mes antes, para revisar a tiempo.
+- [x] 42. Repuestos que le conviene tener: los que más ha cambiado su máquina, para guardar uno.
+- [x] 43. Línea de gasto por año: cuánto ha invertido en cada máquina, año por año.
+- [x] 44. Corregir mis datos: cambia teléfono o dirección y queda pendiente de que el taller lo apruebe.
 - [ ] 45. Entrar con un código al correo: sirve cuando cambió de número de celular.
 
 ## Empresas con varias máquinas
 - [x] 46. Semáforo de la flota: verde, amarillo o rojo para cada máquina según mantenimiento y fallas.
-- [ ] 47. Importar la flota desde Excel: suben la lista de máquinas de una sola vez.
-- [ ] 48. Código interno de cada máquina: la empresa la busca con el número que ella usa.
-- [ ] 49. Agrupar por proyecto: ver juntas las máquinas de una misma obra o contrato.
+- [x] 47. Importar la flota desde Excel: suben la lista de máquinas de una sola vez.
+- [x] 48. Código interno de cada máquina: la empresa la busca con el número que ella usa.
+- [x] 49. Agrupar por proyecto: ver juntas las máquinas de una misma obra o contrato.
 - [x] 50. Bolsa de horas prepagada: compran horas de taller y ven cuántas les quedan.
 - [x] 51. Horas paradas por máquina: cuánto tiempo perdió cada equipo en el año.
 - [x] 52. Disponibilidad del mes: porcentaje de días que cada máquina estuvo lista para trabajar.
@@ -72,15 +72,15 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 59. Informe para vender la máquina: resumen de reparaciones sin precios.
 - [x] 60. Acta mensual de servicio: lo que se hizo en el mes, lista para firmar.
 - [x] 61. Contactos por turno: a quién llamar de día y a quién de noche.
-- [ ] 62. Calendario compartido: mantenimientos de toda la flota en el calendario del cliente.
-- [ ] 63. Orden de trabajo del cliente: adjuntan su propio número y formato a cada servicio.
+- [x] 62. Calendario compartido: mantenimientos de toda la flota en el calendario del cliente.
+- [x] 63. Orden de trabajo del cliente: adjuntan su propio número y formato a cada servicio.
 - [x] 64. Alerta de falla repetida en la flota: avisa si la misma falla sale en dos máquinas.
 - [x] 65. Exportar para su sistema: un archivo con las órdenes para subirlo a su programa.
 - [x] 66. Tabla de precios pactados: la empresa ve los valores acordados y hasta cuándo rigen.
 - [x] 67. Encuesta del supervisor de obra: califica cada servicio atendido en el sitio.
 - [x] 68. Días de crédito por obra: cada proyecto con su propio plazo de pago.
 - [x] 69. Reunión trimestral: un informe corto con gastos, fallas y recomendaciones para revisar juntos.
-- [ ] 70. Costo por hora trabajada: divide lo gastado por las horas del horómetro.
+- [x] 70. Costo por hora trabajada: divide lo gastado por las horas del horómetro.
 
 ## Chat, asistente y agentes con IA
 - [ ] 71. Contestar notas de voz: el cliente manda un audio y el asistente lo pasa a texto y responde.
@@ -288,11 +288,11 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 259. Martillo neumático: golpes, desgaste de la punta y grasa usada.
 - [x] 260. Bomba neumática: membranas, bolas y asientos con su vida esperada.
 - [x] 261. Catálogo de racores: medidas con dibujo para no equivocarse.
-- [ ] 262. Plano neumático sencillo: arma el circuito arrastrando símbolos.
+- [x] 262. Plano neumático sencillo: arma el circuito arrastrando símbolos.
 
 ## Servicio en campo
 - [x] 263. Paquete sin señal: baja a la aplicación todo lo del cliente antes de salir.
-- [ ] 264. Hora prometida al cliente: rango de llegada que se ajusta con el recorrido.
+- [x] 264. Hora prometida al cliente: rango de llegada que se ajusta con el recorrido.
 - [x] 265. Repuestos en la camioneta: cada vehículo como una bodega con su conteo.
 - [x] 266. Reponer la camioneta: lista de lo usado para volver a llenarla.
 - [x] 267. Técnico de respaldo: quién cubre si el asignado no puede.
@@ -306,12 +306,12 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 275. Pieza que se trae al taller: recibo inmediato con foto.
 - [x] 276. Lectura del horómetro con foto: el número queda con la imagen.
 - [x] 277. Visita sin éxito: motivo, foto y si se cobra o no.
-- [ ] 278. Combinar visitas y entregas: una sola salida para las dos cosas.
+- [x] 278. Combinar visitas y entregas: una sola salida para las dos cosas.
 - [x] 279. Tiempo de manejo: avisa cuando el conductor necesita descansar.
 - [x] 280. Herramienta prestada para el viaje: sale y vuelve con conteo.
 - [x] 281. Notas para el que vuelva: lo que otro técnico debe saber de ese sitio.
 - [x] 282. Puntos de abastecimiento: dónde tanquear o comprar en cada ruta.
-- [ ] 283. Mapa de calor de servicios: dónde hay más trabajo, para planear rutas.
+- [x] 283. Mapa de calor de servicios: dónde hay más trabajo, para planear rutas.
 
 ## Inventario
 - [x] 284. Aviso antes de que se acabe: calcula el día en que faltará cada producto según lo que se vende.
@@ -319,29 +319,29 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 286. Reservado para órdenes: separa lo que ya tiene dueño de lo que se puede vender.
 - [x] 287. Conteo por riesgo: cuenta más seguido lo costoso y lo que más se pierde.
 - [x] 288. Diferencias explicadas: cada faltante exige un motivo.
-- [ ] 289. Costo promedio: recalcula el costo cuando compra a distinto precio.
+- [x] 289. Costo promedio: recalcula el costo cuando compra a distinto precio.
 - [x] 290. Producto en cuarentena: llegó dudoso y no se puede usar hasta revisarlo.
 - [x] 291. Mezcla de aceites prohibida: avisa cuáles no se deben juntar.
 - [x] 292. Trasiego de aceite: pasar de tambor a galones sin perder la cuenta.
 - [x] 293. Medir el tambor con regla: convierte centímetros en galones.
 - [x] 294. Envases retornables: cuántos tambores tiene cada cliente y proveedor.
-- [ ] 295. Sello sin nombre: busca por medidas cuando no hay referencia.
+- [x] 295. Sello sin nombre: busca por medidas cuando no hay referencia.
 - [x] 296. Repuesto con serial: sigue una pieza costosa desde la compra hasta la máquina.
 - [x] 297. Lote dañado: encuentra a quién se le instaló una pieza defectuosa.
 - [x] 298. Productos que se confunden: aviso con foto de las diferencias.
 - [x] 299. Entrada con foto de la caja: guarda cómo llegó.
 - [x] 300. Pedido entre sedes: una solicita y la otra aprueba y despacha.
-- [ ] 301. Ruta de alistamiento: orden para sacar varios productos caminando menos.
-- [ ] 302. Entregar por ventanilla: el técnico pide, el almacén alista y avisa.
+- [x] 301. Ruta de alistamiento: orden para sacar varios productos caminando menos.
+- [x] 302. Entregar por ventanilla: el técnico pide, el almacén alista y avisa.
 - [x] 303. Consumo por técnico: qué se usa más de lo normal en trabajos iguales.
-- [ ] 304. Cierre de inventario: congela un día para contar sin que cambien los números.
+- [x] 304. Cierre de inventario: congela un día para contar sin que cambien los números.
 - [x] 305. Valor asegurado: cuánto hay en bodega para comparar con el seguro.
 - [x] 306. Almacén con candado digital: ciertos productos solo salen con autorización de gerencia.
 
 ## Compras y proveedores
 - [x] 307. Comparar costo puesto en Neiva: suma flete y tiempo, no solo el precio.
 - [x] 308. Historial de precio por proveedor: gráfica de cómo ha subido cada repuesto.
-- [ ] 309. Pedir por WhatsApp con formato: arma el mensaje con referencias y cantidades.
+- [x] 309. Pedir por WhatsApp con formato: arma el mensaje con referencias y cantidades.
 - [x] 310. Fecha prometida del proveedor: avisa cuando se pasa.
 - [x] 311. Cumplimiento del proveedor: porcentaje de pedidos que llegaron completos y a tiempo.
 - [x] 312. Ahorro logrado: cuánto se ganó al comparar o negociar.
@@ -349,32 +349,32 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 314. Cotización vencida del proveedor: avisa antes de comprar con precio viejo.
 - [x] 315. Documentos del proveedor: cámara de comercio, cuenta y certificados al día.
 - [x] 316. Contacto de respaldo: a quién comprar si el principal no tiene.
-- [ ] 317. Compra autorizada desde el celular: gerencia aprueba con foto y precio delante.
-- [ ] 318. Revisar antes de pagar: compara pedido, recibido y factura.
+- [x] 317. Compra autorizada desde el celular: gerencia aprueba con foto y precio delante.
+- [x] 318. Revisar antes de pagar: compara pedido, recibido y factura.
 - [x] 319. Guía de la transportadora: número y enlace para seguir el paquete.
 - [x] 320. Fletes por pagar: control aparte de lo que se debe a transportadoras.
 - [x] 321. Reclamo al proveedor: foto, motivo, respuesta y nota de crédito.
 - [x] 322. Muestras por probar: repuesto nuevo en ensayo antes de comprar bastante.
 - [x] 323. Compra anual planeada: estimado por producto con lo del año pasado.
 - [x] 324. Proveedor bloqueado: no deja pedirle hasta resolver un problema.
-- [ ] 325. Portal del proveedor: ve sus pedidos y confirma la fecha sin llamar.
+- [x] 325. Portal del proveedor: ve sus pedidos y confirma la fecha sin llamar.
 - [x] 326. Fabricar o comprar: compara el costo del torno con el del proveedor.
 - [x] 327. Dependencia de un proveedor: avisa si casi todo se compra a uno solo.
 
 ## Ventas
 - [x] 328. Margen mínimo: avisa al vendedor si el precio deja muy poca ganancia.
-- [ ] 329. Opciones que se suman: el cliente marca adicionales y el total cambia.
-- [ ] 330. Venta con instalación: une el repuesto y el servicio en un solo valor.
+- [x] 329. Opciones que se suman: el cliente marca adicionales y el total cambia.
+- [x] 330. Venta con instalación: une el repuesto y el servicio en un solo valor.
 - [x] 331. Paquetes por horas: mantenimiento completo de 250 o 500 horas con precio fijo.
 - [x] 332. Contraoferta: el cliente propone un valor y usted acepta o responde.
 - [x] 333. Visita comercial: objetivo, resultado y siguiente paso.
 - [x] 334. Ruta del vendedor: clientes del día ordenados por importancia.
-- [ ] 335. Presentación en tableta: portafolio que se muestra sin internet.
+- [x] 335. Presentación en tableta: portafolio que se muestra sin internet.
 - [x] 336. Precio con vigencia: la oferta cambia sola al llegar la fecha.
-- [ ] 337. Reserva con anticipo: aparta un repuesto con un pago inicial.
+- [x] 337. Reserva con anticipo: aparta un repuesto con un pago inicial.
 - [x] 338. Venta a otro taller: lista de precios especial para colegas.
 - [x] 339. Motivo del descuento: queda escrito para revisar cuáles funcionan.
-- [ ] 340. Mejor hora para llamar: según cuándo ha contestado ese cliente.
+- [x] 340. Mejor hora para llamar: según cuándo ha contestado ese cliente.
 - [x] 341. Embudo de ventas: cuántas consultas llegan a cotización, aprobación y pago.
 - [x] 342. Llamada guiada: preguntas en pantalla para no olvidar nada.
 - [x] 343. Acta de entrega comercial: qué se prometió, para que el taller lo sepa.
@@ -382,13 +382,13 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 
 ## Mercadeo
 - [x] 345. Trabajo de la semana: arma la publicación con el antes, el después y un texto corto.
-- [ ] 346. Video corto automático: une las fotos de una orden con música y logo.
+- [x] 346. Video corto automático: une las fotos de una orden con música y logo.
 - [x] 347. Permiso para publicar: el cliente autoriza sus fotos con un toque.
 - [x] 348. Tapar placas y rostros: los cubre antes de publicar.
 - [x] 349. Marca de agua: pone el logo en las fotos del taller.
 - [x] 350. Plantillas para fechas especiales: Día del Trabajo, del Operador, Navidad y otras.
 - [x] 351. Banco de fotos: ordenadas por servicio, marca y calidad.
-- [ ] 352. Enlace para la biografía: una página corta con WhatsApp, cita y tienda.
+- [x] 352. Enlace para la biografía: una página corta con WhatsApp, cita y tienda.
 - [x] 353. Código por canal: un QR distinto para volante, carro y feria, para saber cuál funciona.
 - [x] 354. Costo por cliente nuevo: divide lo invertido en anuncios por los clientes que llegaron.
 - [x] 355. Audiencias: grupos como agrícola, petróleo o construcción, para hablarles distinto.
@@ -401,10 +401,10 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 362. Sorteo con reglas: inscripción, condiciones y ganador guardado.
 - [x] 363. Noticias del sector: enlaces útiles sobre maquinaria y obras del Huila.
 - [x] 364. Respuesta a comentarios: borradores amables para redes y Google.
-- [ ] 365. Publicación por voz: usted cuenta el trabajo y queda el texto listo.
-- [ ] 366. Medir WhatsApp: cuántos escribieron desde cada botón de la página.
-- [ ] 367. Catálogo imprimible por temporada: folleto con productos escogidos.
-- [ ] 368. Clientes embajadores: los que más recomiendan y cómo agradecerles.
+- [x] 365. Publicación por voz: usted cuenta el trabajo y queda el texto listo.
+- [x] 366. Medir WhatsApp: cuántos escribieron desde cada botón de la página.
+- [x] 367. Catálogo imprimible por temporada: folleto con productos escogidos.
+- [x] 368. Clientes embajadores: los que más recomiendan y cómo agradecerles.
 
 ## Dinero y contabilidad
 - [x] 369. Flujo de caja de 13 semanas: cuánto entra y sale cada semana, con aviso de faltante.
@@ -422,7 +422,7 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 381. Soportes por mes: carpeta lista para el contador sin papeles perdidos.
 - [x] 382. Revisar un gasto raro: marca los que salen de lo normal.
 - [x] 383. Fondo para imprevistos: meta y avance.
-- [ ] 384. Cierre con candado: después de cerrar el mes, los cambios quedan con permiso y motivo.
+- [x] 384. Cierre con candado: después de cerrar el mes, los cambios quedan con permiso y motivo.
 - [x] 385. Cuenta entre sedes: lo que una le debe a la otra.
 - [x] 386. Leasing y cuotas: saldo y próximas fechas de vehículos o máquinas.
 - [x] 387. Retorno de una máquina: en cuántos meses se paga con lo que produce.
@@ -437,33 +437,33 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 394. Matriz de reemplazos: quién cubre a quién en cada cargo.
 - [x] 395. Balance de carga: quién tiene demasiado y quién está libre.
 - [x] 396. Pedir ayuda a un compañero: solicitud rápida dentro del taller.
-- [ ] 397. Turnos rotativos: los reparte de forma pareja en el mes.
-- [ ] 398. Horas por orden: une la jornada con el trabajo en que se gastó.
+- [x] 397. Turnos rotativos: los reparte de forma pareja en el mes.
+- [x] 398. Horas por orden: une la jornada con el trabajo en que se gastó.
 - [x] 399. Bono por meta del equipo: avance visible para todos, sin comparar personas.
 - [x] 400. Conversación mensual: jefe y empleado anotan acuerdos y avances.
 - [x] 401. Solicitud de herramienta: qué le falta a cada persona y si se aprobó.
 - [x] 402. Herramienta personal: inventario de la que es del empleado.
 - [x] 403. Encuesta de salida: por qué se fue, para mejorar.
-- [ ] 404. Aprender inglés técnico: diez palabras de maquinaria por semana.
-- [ ] 405. Retos de seguridad: preguntas cortas con puntaje por equipo.
+- [x] 404. Aprender inglés técnico: diez palabras de maquinaria por semana.
+- [x] 405. Retos de seguridad: preguntas cortas con puntaje por equipo.
 - [x] 406. Manual por cargo: funciones, permisos y pasos de cada puesto.
-- [ ] 407. Lectura confirmada: quién ya leyó un aviso importante.
+- [x] 407. Lectura confirmada: quién ya leyó un aviso importante.
 - [x] 408. Reunión de cinco minutos: lista del día por área, con responsables.
 - [x] 409. Banco de hojas de vida: candidatos buenos para llamar después.
 - [x] 410. Entrevista con guía: mismas preguntas y nota para cada candidato.
 - [x] 411. Transporte del personal: quién va con quién al trabajo en campo.
-- [ ] 412. Calendario de descansos: evita que todos falten el mismo día.
+- [x] 412. Calendario de descansos: evita que todos falten el mismo día.
 
 ## Seguridad, ambiente y calidad
 - [x] 413. Inspección por QR: escanea una máquina y sale su lista de seguridad.
 - [x] 414. Tarjeta de parar: cualquiera puede detener un trabajo peligroso y queda registrado.
 - [x] 415. Foto del riesgo corregido: antes y después de arreglarlo.
 - [x] 416. Ruido por zona: medidas y qué protección usar.
-- [ ] 417. Calor y agua: recordatorio para tomar agua en días calientes.
+- [x] 417. Calor y agua: recordatorio para tomar agua en días calientes.
 - [x] 418. Máquina fuera de servicio: letrero digital que impide asignarla.
 - [x] 419. Permisos cerrados: confirma que el área quedó segura al terminar.
 - [x] 420. Investigar un accidente: guía de causas y acciones con responsables.
-- [ ] 421. Botón de evacuación: lista de quién está adentro y quién ya salió.
+- [x] 421. Botón de evacuación: lista de quién está adentro y quién ya salió.
 - [x] 422. Líderes de emergencia: quién apaga, quién evacúa y quién da primeros auxilios.
 - [x] 423. Productos químicos por área: cantidad, etiqueta y dónde guardarlos.
 - [x] 424. Trampa de grasas: limpieza, cantidad retirada y certificado.
@@ -474,10 +474,10 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 429. Evidencias por requisito: cada documento unido al punto que demuestra.
 - [x] 430. Quejas con causa: une el reclamo con la acción que lo corrige.
 - [x] 431. Costo de la mala calidad: repetir, garantía y material perdido.
-- [ ] 432. Punto de revisión obligatorio: la orden no avanza sin la firma de calidad.
+- [x] 432. Punto de revisión obligatorio: la orden no avanza sin la firma de calidad.
 - [x] 433. Muestreo de calidad: revisa al azar trabajos ya terminados.
 - [x] 434. Voz del cliente: temas que más se repiten en opiniones y quejas.
-- [ ] 435. Revisión por la dirección: informe anual con datos ya puestos.
+- [x] 435. Revisión por la dirección: informe anual con datos ya puestos.
 - [x] 436. Metas de seguridad y ambiente: avance mensual con responsable.
 
 ## Gerencia y análisis
@@ -496,11 +496,11 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 449. Riesgos del negocio: qué puede salir mal y qué se hará.
 - [x] 450. Comparar técnicos con justicia: tiene en cuenta la dificultad del trabajo.
 - [x] 451. Pregunta guardada: repite una consulta cada lunes sin volver a escribirla.
-- [ ] 452. Informe con su voz: graba un comentario y va junto al PDF.
+- [x] 452. Informe con su voz: graba un comentario y va junto al PDF.
 - [x] 453. Mapa del crecimiento: municipios nuevos donde llegaron clientes.
 - [x] 454. Tiempo muerto: horas en que el equipo esperó repuesto o aprobación.
 - [x] 455. Comparar con su mejor mes: qué fue distinto cuando le fue mejor.
-- [ ] 456. Pantalla de sala de juntas: los tableros pasan solos en el televisor.
+- [x] 456. Pantalla de sala de juntas: los tableros pasan solos en el televisor.
 
 ## Aplicación y comodidad
 - [ ] 457. Acciones con una mano: botones importantes al alcance del pulgar.

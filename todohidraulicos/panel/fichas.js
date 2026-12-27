@@ -57,7 +57,7 @@ function pedirFicha(tipo,f=null,extra){
 const escribe=t=>REGLA[t]?libroEscribe(t):jefe()||rol==='recepcion'&&!['tarifa','turno','curso','meta','anticipo','dotacion','accidente','jornada'].includes(t)||rol==='tecnico'&&t==='pieza';
 const crea=t=>escribe(t)||t==='accidente';
 function filaFicha(f){
-  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],...f.estado==='anulada'?[]:[boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]]:f.persona_id===miId?c.propia?.(f)||[]:[]);
+  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],...f.estado==='anulada'?[]:[boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]]:f.persona_id===miId?c.propia?.(f)||[]:c.lee?.(f)||[]);
   if(c.dibuja)x.querySelector('.cabeza').after(...c.dibuja(f));return x;
 }
 function pintarFichas(){
@@ -113,7 +113,7 @@ function porVencer(){
   for(const f of deTipo('herramienta'))if(f.datos.tiene&&f.hasta&&f.hasta<h)pon(f.hasta,'Herramienta sin devolver: '+f.titulo,'La tiene '+f.datos.tiene);
   for(const a of actas)if(a.tipo==='externo'&&!a.anulado_en&&!a.datos.volvio&&a.datos.regresa&&a.datos.regresa<=h){const o=ordenes.find(x=>x.id===a.orden_id);if(o)pon(a.datos.regresa,`${ot(o)} en otro taller: ${a.datos.taller}`,a.datos.trabajo,boton('Abrir',()=>fichaOrden(o.id)))}
   for(const c of cotizas)if(c.estado==='enviada'){const o=ordenes.find(x=>x.id===c.orden_id),f=suma(enBogota(c.creada_en),c.dias);if(o&&enTaller(o)&&f>=h&&f<=suma(h,3))pon(f,`${cz(c)} sin respuesta: ${o.nombre}`,`${pesos(c.total)} · vence el ${fechaDia(f)}`,boton('Enviar enlace',()=>enviarCotiza(c,o)))}
-  otrosPorVencer(pon,h);librosPorVencer(pon,h);masPorVencer(pon,h);
+  otrosPorVencer(pon,h);librosPorVencer(pon,h);masPorVencer(pon,h);nuevosPorVencer(pon,h);
   return l.sort((a,b)=>a.f<b.f?-1:1);
 }
 function pintarPendientes(){

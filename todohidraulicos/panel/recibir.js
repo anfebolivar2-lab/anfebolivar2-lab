@@ -120,9 +120,9 @@ MODULOS.push([pintarAyudas,[]]);
 
 // La fecha queda impresa en la foto
 async function sellarFoto(archivo,texto='TODOHIDRAULICOS'){
-  const c=await dibujar(archivo,1600),g=c.getContext('2d'),t=`${texto.slice(0,40)} · ${momento(new Date())}`,h=Math.max(16,Math.round(c.width/42));
+  const c=await dibujar(archivo,1600),movida=nitidez(c)<BORROSA,g=c.getContext('2d'),t=`${texto.slice(0,40)} · ${momento(new Date())}`,h=Math.max(16,Math.round(c.width/42));
   g.font=`600 ${h}px system-ui,sans-serif`;const w=Math.min(c.width,g.measureText(t).width+h);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(c.width-w,c.height-h*1.8,w,h*1.8);g.fillStyle='#fff';g.fillText(t,c.width-w+h/2,c.height-h*.6,w-h);
-  return reducir(await new Promise(s=>c.toBlob(s,'image/jpeg',.92)));
+  const j=await reducir(await new Promise(s=>c.toBlob(s,'image/jpeg',.92)));if(movida)borrosas.add(j);return j;
 }
 
 // ---------- Placas: partes y palabras en inglés ----------
@@ -163,7 +163,7 @@ const CALCULA={
 };
 const LISTA_CALC={AJUSTE,DENSIDAD,VELOCIDAD,FORMA:{'Barra redonda':1,'Barra cuadrada':1,'Barra hexagonal':1,'Lámina o platina':1,'Tubo redondo':1}};
 function calculadoras(cual=Object.keys(CALCULA)[0]){
-  const [campos,hacer,nota]=CALCULA[cual],s=el('select',{},...Object.keys(CALCULA).map(t=>el('option',{textContent:t,selected:t===cual}))),sale=el('dl');sale.setAttribute('aria-live','polite');
+  const [campos,hacer,nota]=CALCULA[cual],s=el('select',{},...gruposCalc(cual)),sale=el('dl');sale.setAttribute('aria-live','polite');
   const l=campos.map(c=>{const [k,t,o]=c.split(':'),e=o?el('select',{},...Object.keys(LISTA_CALC[o]).map(x=>el('option',{textContent:x}))):k==='T'?el('textarea',{rows:4,maxLength:2000}):el('input',{type:'number',inputMode:'decimal',min:'0',step:'any'});return {k,o,e,n:el('label',{},t,e)}});
   const calcula=()=>sale.replaceChildren(...hacer(Object.fromEntries(l.map(x=>[x.k,x.o||x.k==='T'?x.e.value:+x.e.value||0]))).map(([t,v])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:v}))));
   for(const x of l)x.e.addEventListener('input',calcula);s.addEventListener('change',()=>calculadoras(s.value));

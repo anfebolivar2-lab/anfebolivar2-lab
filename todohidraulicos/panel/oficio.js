@@ -80,7 +80,7 @@ async function fotoIgual(o){
     detalle('¿Con cuál foto va a comparar?',[],[],el('div',{className:'elegirfoto'},...c.map((x,i)=>{const b=el('button',{type:'button',onclick:()=>{X.close();setTimeout(()=>{x.className='ay-fantasma';camaraEn('Ponga la máquina igual a la foto',{fantasma:x,nota:'La foto anterior se ve transparente encima. Acomódese hasta que coincidan.'},async f=>subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:await sellarFoto(f),lado:9}]))},50)}},x);b.setAttribute('aria-label','Foto '+(i+1));return b})));
   }catch(e){tostar(mensaje(e))}
 }
-const fotoOrden=(o,texto)=>elegirArchivo('image/*',async l=>{const f=await sellarFoto(l[0],texto).catch(()=>null);if(f)subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:f,lado:9}]);else tostar('No se pudo leer esa foto.')});
+const fotoOrden=(o,texto)=>elegirArchivo('image/*',async l=>{const f=await sellarFoto(l[0],texto).catch(()=>null);if(f&&borrosas.has(f)&&!confirm('La foto salió borrosa. ¿Guardarla de todas formas?'))return;if(f)subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:f,lado:9}]);else tostar('No se pudo leer esa foto.')});
 // ---------- Bodegaje ----------
 function bodegajeDe(o){
   const r=deTipo('bodegaje')[0];if(!r||o.estado!=='listo')return null;
@@ -103,10 +103,11 @@ async function pdfSello(f){
 const nuevaDe=(t,o,d={})=>pedirFicha(t,null,{titulo:'',datos:{orden:o.id,...d}});
 function masDeOrden(o){
   const l=[],pon=(t,f,si=true)=>si&&l.push(boton(t,()=>f(o)));
-  pon('Buscar la falla paso a paso',x=>verArbol(x));pon('Reparaciones parecidas',verBiblioteca);pon('Pedir repuesto a almacén',x=>nuevaDe('pidealmacen',x));pon('Prueba de presión con tiempo',pruebaPresion);pon('Grabar el ruido',grabarSonido);pon('Foto igual a la de antes',fotoIgual);
+  l.push(boton('Agregar a esta orden…',()=>agregarAOrden(o),'fuerte'));pon('Buscar la falla paso a paso',x=>verArbol(x));pon('Reparaciones parecidas',verBiblioteca);pon('Pedir repuesto a almacén',x=>nuevaDe('pidealmacen',x));pon('Prueba de presión con tiempo',pruebaPresion);pon('Grabar el ruido',grabarSonido);pon('Foto igual a la de antes',fotoIgual);
   pon('Pedir segunda opinión',x=>nuevaDe('segundaopinion',x));pon('Dejar relevo',x=>nuevaDe('relevo',x));pon('Pieza por cambiar después',x=>pedirFicha('vidautil',null,{titulo:'',datos:{orden:x.id,cliente:x.nombre,telefono:x.telefono,maquina:[x.equipo,x.marca,x.modelo].filter(Boolean).join(' ')}}));
   pon('Sello de probado',x=>nuevaDe('probado',x));pon('Foto del empaque',x=>fotoOrden(x,'Empaque '+ot(x)));pon('Revisión antes de despachar',x=>pedirFicha('despacho',null,{titulo:x.equipo,datos:{orden:x.id}}));pon('Explicación al cliente',x=>pedirFicha('explicacion',null,{titulo:x.nombre,datos:{orden:x.id}}));
   pon('Video de la entrega',x=>grabar(a=>videoEnOrden(x.id,a)),o.estado==='entregado'||o.estado==='listo');pon('Bodegaje',verBodegaje,oficina()&&o.estado==='listo');pon('Pedir reseña en Google',pedirResena,oficina()&&o.estado==='entregado');pon('Paz y salvo',x=>crearArchivo(()=>pdfPazSalvo(x)),oficina()&&tiene('dinero')&&o.estado!=='anulado');
+  for(const [t,f,si] of ACCIONES_NUEVAS)pon(t,f,si?si():true);
   const v=fichas.filter(f=>f.datos.orden===o.id&&f.estado!=='anulada'&&MASDE.has(f.tipo));
   $('#ayudaorden').replaceChildren(el('div',{className:'par ajusta'},...l),el('div',{className:'lista'},...v.slice(0,20).map(f=>{const y=filaFicha(f);y.querySelector('.cabeza').before(el('small',{textContent:FICHA[f.tipo].uno}));return y})));
 }

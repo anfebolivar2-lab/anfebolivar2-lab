@@ -1,6 +1,6 @@
 // Trabajar sin internet: recepción y ventas se guardan cifradas en este celular y se suben solas.
 // La llave sale de la contraseña de la persona: sin ella nadie puede leer lo guardado
-const SIN_RED=['recepcion','venta','inventario'],DIAS_COPIA=15;
+const SIN_RED=['recepcion','venta','inventario','ayudas'],DIAS_COPIA=15;
 let boveda=null,desconectado=false,porSubir=[],contactos=[],claveCorta=null,subiendo=false,volviendo=false,hayDatos=false;
 
 const abrirBase=()=>new Promise((si,no)=>{const r=indexedDB.open('th-sin-red',1);r.onupgradeneeded=()=>{r.result.createObjectStore('llaves',{keyPath:'de'});r.result.createObjectStore('datos',{keyPath:'de'});r.result.createObjectStore('cola',{keyPath:'id'})};r.onsuccess=()=>si(r.result);r.onerror=()=>no(r.error)});

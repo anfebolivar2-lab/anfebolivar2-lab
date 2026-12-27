@@ -20,6 +20,14 @@ async function reducir(archivo){
   for(const q of [.8,.55,.3]){const j=await new Promise(s=>c.toBlob(s,'image/jpeg',q));if(j&&j.size<=2097152)return j}
   throw new Error('grande');
 }
+// Una foto movida tiene los bordes suaves: se mide cuánto cambian los puntos vecinos en el centro
+const borrosas=new WeakSet(),BORROSA=22;
+function nitidez(c){
+  const w=Math.min(700,c.width),h=Math.min(700,c.height),d=c.getContext('2d').getImageData((c.width-w)>>1,(c.height-h)>>1,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<g.length;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  let s=0,q=0,n=0;for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){const i=y*w+x,v=g[i-1]+g[i+1]+g[i-w]+g[i+w]-4*g[i];s+=v;q+=v*v;n++}
+  return q/n-(s/n)**2;
+}
 async function dibujar(foto,ancho){
   const b=await createImageBitmap(foto),k=Math.min(1,ancho/b.width),c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});
   c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
@@ -39,12 +47,13 @@ async function pintarFotos(){
 }
 function limpiarFotos(){clips=[];recepcion++;$('#avisovideo').textContent='';pintarClips();fotos=Array(LADOS.length).fill(null);paso=0;pintarFotos()}
 async function recibirFotos(archivos){
-  let mal=0;
+  let mal=0,repite=false;
   $('#paso').textContent='Preparando…';
   for(const a of archivos){
-    try{fotos[paso]=await sellarFoto(a);const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
+    try{const f=await sellarFoto(a);if(borrosas.has(f)&&confirm(`La foto «${LADOS[paso]}» salió borrosa. ¿Quiere tomarla otra vez?`)){repite=true;break}fotos[paso]=f;const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
   }
   await pintarFotos();
+  if(repite)$('#paso').textContent='Tome otra vez: '+LADOS[paso];
   if(mal)$('#paso').textContent='No se pudo leer una foto. Use JPG o PNG.';
 }
 $('#tomar').addEventListener('click',()=>$('#camara').click());
@@ -89,7 +98,7 @@ $('#masfotos').addEventListener('click',()=>$('#otras').click());
 $('#otras').addEventListener('change',async e=>{
   const id=ordenAbierta,a=[...e.target.files].slice(0,10);e.target.value='';
   if(!a.length)return;
-  const l=(await Promise.all(a.map(x=>sellarFoto(x).catch(()=>null)))).filter(Boolean).map(foto=>({foto,lado:9}));
+  const l=(await Promise.all(a.map(x=>sellarFoto(x).catch(()=>null)))).filter(f=>f&&!(borrosas.has(f)&&!confirm('Una foto salió borrosa. ¿Guardarla de todas formas?'))).map(foto=>({foto,lado:9}));
   if(l.length)subirFotos(id,[...(faltan.get(id)||[]),...l]);else T.querySelector('.error').textContent='No se pudieron leer esas fotos. Use JPG o PNG.';
 });
 $('#reintentar').addEventListener('click',()=>subirFotos(ordenAbierta,faltan.get(ordenAbierta)||[]));

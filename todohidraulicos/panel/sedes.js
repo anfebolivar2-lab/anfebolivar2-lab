@@ -39,7 +39,7 @@ TEMAS_ANALISIS.Dinero.push('sedes');
 
 // ---------- Alertas del cliente ----------
 const alertasDe=(nombre,tel)=>{const t=diez(tel),n=plano((nombre||'').trim());return deTipo('alertacliente').filter(f=>t.length>6&&diez(f.datos.telefono)===t||n&&plano(f.titulo.trim())===n).map(f=>f.datos.aviso)};
-const alertaOrden=o=>{const l=alertasDe(o.nombre,o.telefono);$('#oalerta').textContent=l.length?'Atención con este cliente: '+l.join('. ')+'.':'';$('#oalerta').hidden=!l.length};
+const alertaOrden=o=>{const l=alertasDe(o.nombre,o.telefono);const n=avisosOrden(o);$('#oalerta').textContent=[l.length&&'Atención con este cliente: '+l.join('. ')+'.',n.length&&n.join('. ')+'.'].filter(Boolean).join(' ');$('#oalerta').hidden=!l.length&&!n.length};
 for(const k of ['telefono','nombre'])FA[k].addEventListener('change',()=>{const l=alertasDe(FA.nombre.value,FA.telefono.value);$('#falerta').textContent=l.length?'Atención: '+l.join('. ')+'.':'';$('#falerta').hidden=!l.length});
 FA.addEventListener('reset',()=>{$('#falerta').hidden=true});
 

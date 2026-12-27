@@ -1,0 +1,551 @@
+# Las 500 funciones nuevas de TODOHIDRAULICOS
+
+- Hechas: **371**
+- Pendientes: **114**
+- Necesitan un equipo o un servicio pago (💲): **15**
+
+Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funciones-todohidraulicos.md`.
+
+## Página web
+- [ ] 1. Saludo según la hora: la portada dice buenos días o buenas noches y muestra el servicio que más se pide a esa hora.
+- [ ] 2. Servicios más pedidos del mes: una fila que se ordena sola con los trabajos que más entraron al taller.
+- [ ] 3. Armar mi equipo: el cliente toca las partes de una retroexcavadora y ve qué le reparan en cada una.
+- [ ] 4. Precio desde: cada servicio muestra desde cuánto cuesta, solo si usted decide publicarlo.
+- [ ] 5. Tiempo promedio por servicio: cuántos días tarda cada trabajo, calculado con sus órdenes reales.
+- [ ] 6. Trabajos por marca de máquina: el cliente elige Caterpillar o Komatsu y ve fotos de trabajos en esa marca.
+- [ ] 7. Mapa de trabajos hechos: puntos por municipio donde ya han trabajado, sin nombres de clientes.
+- [ ] 8. Taller en este momento: cuántos equipos se están reparando hoy, sin mostrar de quién son.
+- [x] 9. Guía para la primera visita: cómo llegar, qué llevar, dónde parquear y por quién preguntar.
+- [x] 10. Medir una pieza con una moneda: el cliente toma la foto junto a una moneda y la página calcula el tamaño aproximado.
+- [x] 11. Identificar una manguera: tres preguntas con dibujos para saber qué manguera necesita.
+- [x] 12. Identificar un acople: dibujos de los acoples para que el cliente señale el suyo.
+- [ ] 13. Glosario con foto: cada palabra técnica muestra la pieza real del taller.
+- [ ] 14. Pregunta de la semana: una duda real de un cliente, contestada por un técnico.
+- [ ] 15. Página para estudiantes: material para colegios técnicos y solicitudes de visita al taller.
+- [x] 16. Calculadora de aceite del tanque: con las medidas dice cuántos galones le caben.
+- [x] 17. Calculadora de tiempo del cilindro: cuánto demora en salir según la bomba.
+- [x] 18. Calculadora de costo por hora de máquina: suma combustible, operador y mantenimiento.
+- [x] 19. Lista de lo que hay que mandar: qué fotos y datos enviar según el servicio, para cotizar más rápido.
+- [ ] 20. Página de proveedores nacionales: las marcas que distribuyen, con su documento de respaldo.
+- [ ] 21. Certificado de visita al sitio: el cliente descarga una constancia de que el técnico fue ese día.
+
+## Cuenta del cliente
+- [ ] 22. Resumen al entrar: tres renglones con lo que debe, lo que está en el taller y lo que sigue.
+- [x] 23. Aviso de cotización por vencer: el cliente recibe un mensaje dos días antes de que pierda el precio.
+- [ ] 24. Preguntar sobre un renglón: toca una línea de la cotización y pregunta solo por esa.
+- [ ] 25. Aceptar una parte: aprueba unos trabajos de la cotización y deja otros para después.
+- [ ] 26. Trabajos dejados para después: lista de lo que no aprobó, para retomarlo sin otra revisión.
+- [ ] 27. Comparar con la reparación pasada: qué se cambió la vez anterior y cuánto costó.
+- [ ] 28. Autorizar por un tiempo: deja que otra persona vea la orden solo hasta la fecha que elija.
+- [ ] 29. Fotos ordenadas por etapa: llegada, desarme, reparación y prueba, cada una en su carpeta.
+- [ ] 30. Pedir una foto nueva: solicita al técnico una foto de una pieza en particular.
+- [ ] 31. Pedir hora para ver el equipo: aparta un rato para ir a verlo desarmado.
+- [ ] 32. Avisar que voy a recoger: el taller recibe la hora y deja el equipo listo en la puerta.
+- [ ] 33. Lista de documentos para recoger: qué debe traer quien viene por el equipo.
+- [ ] 34. Partir el pago entre dos personas: dos dueños pagan cada uno su parte de la misma orden.
+- [ ] 35. Agradecer a un técnico: un mensaje que le llega a esa persona y queda en su historial.
+- [ ] 36. Recordar mis gustos: marca de aceite, color de pintura y forma de contacto preferida.
+- [ ] 37. Carpeta de contratos: todos los contratos firmados con la empresa en un solo lugar.
+- [ ] 38. Ver el descuento ganado: cuánto se ha ahorrado con cupones y precios especiales.
+- [ ] 39. Pasar una máquina a otro dueño: el historial sigue con la máquina cuando la vende.
+- [ ] 40. Máquina parada o trabajando: el cliente marca el estado y el taller sabe cuál urge.
+- [ ] 41. Aviso de garantía por terminar: un mensaje un mes antes, para revisar a tiempo.
+- [ ] 42. Repuestos que le conviene tener: los que más ha cambiado su máquina, para guardar uno.
+- [ ] 43. Línea de gasto por año: cuánto ha invertido en cada máquina, año por año.
+- [ ] 44. Corregir mis datos: cambia teléfono o dirección y queda pendiente de que el taller lo apruebe.
+- [ ] 45. Entrar con un código al correo: sirve cuando cambió de número de celular.
+
+## Empresas con varias máquinas
+- [x] 46. Semáforo de la flota: verde, amarillo o rojo para cada máquina según mantenimiento y fallas.
+- [ ] 47. Importar la flota desde Excel: suben la lista de máquinas de una sola vez.
+- [ ] 48. Código interno de cada máquina: la empresa la busca con el número que ella usa.
+- [ ] 49. Agrupar por proyecto: ver juntas las máquinas de una misma obra o contrato.
+- [x] 50. Bolsa de horas prepagada: compran horas de taller y ven cuántas les quedan.
+- [x] 51. Horas paradas por máquina: cuánto tiempo perdió cada equipo en el año.
+- [x] 52. Disponibilidad del mes: porcentaje de días que cada máquina estuvo lista para trabajar.
+- [x] 53. Plan de mantenimiento por horas: tareas a las 250, 500, 1.000 y 2.000 horas.
+- [x] 54. Lista de repuestos críticos: los que la empresa no puede dejar de tener, con aviso si faltan.
+- [x] 55. Inventario del cliente guardado en el taller: repuestos de la empresa que el taller les cuida.
+- [x] 56. Comparar operadores: qué máquina falla más con cada operador, visible solo para el jefe.
+- [x] 57. Aprobación por monto: hasta cierto valor aprueba el supervisor y de ahí en adelante el gerente.
+- [x] 58. Informe para la aseguradora: fotos, fallas y costo en el orden que suelen pedir.
+- [x] 59. Informe para vender la máquina: resumen de reparaciones sin precios.
+- [x] 60. Acta mensual de servicio: lo que se hizo en el mes, lista para firmar.
+- [x] 61. Contactos por turno: a quién llamar de día y a quién de noche.
+- [ ] 62. Calendario compartido: mantenimientos de toda la flota en el calendario del cliente.
+- [ ] 63. Orden de trabajo del cliente: adjuntan su propio número y formato a cada servicio.
+- [x] 64. Alerta de falla repetida en la flota: avisa si la misma falla sale en dos máquinas.
+- [x] 65. Exportar para su sistema: un archivo con las órdenes para subirlo a su programa.
+- [x] 66. Tabla de precios pactados: la empresa ve los valores acordados y hasta cuándo rigen.
+- [x] 67. Encuesta del supervisor de obra: califica cada servicio atendido en el sitio.
+- [x] 68. Días de crédito por obra: cada proyecto con su propio plazo de pago.
+- [x] 69. Reunión trimestral: un informe corto con gastos, fallas y recomendaciones para revisar juntos.
+- [ ] 70. Costo por hora trabajada: divide lo gastado por las horas del horómetro.
+
+## Chat, asistente y agentes con IA
+- [ ] 71. Contestar notas de voz: el cliente manda un audio y el asistente lo pasa a texto y responde.
+- [ ] 72. Leer la foto de una placa: saca marca, modelo y serie, y los pone en el formulario.
+- [ ] 73. Reconocer la pieza en la foto: sugiere qué repuesto parece ser y pide confirmarlo.
+- [ ] 74. Resumen del chat para el vendedor: cinco renglones antes de tomar la conversación.
+- [ ] 75. Pasar a una persona: el asistente reconoce cuándo no sabe y llama al empleado indicado.
+- [ ] 76. Tono según el cliente: más corto para quien tiene afán y más explicado para quien pregunta.
+- [ ] 77. Detectar cliente molesto: pone la conversación de primera y avisa a gerencia.
+- [ ] 78. Preguntas sin respuesta: lista de lo que el asistente no supo, para que usted le enseñe.
+- [ ] 79. Enseñarle con documentos: sube un manual y el asistente responde con lo que dice.
+- [ ] 80. Respuestas aprobadas por usted: las delicadas quedan pendientes hasta que las autorice.
+- [ ] 81. Cotización en borrador: el asistente la arma con sus precios y una persona la envía.
+- [ ] 82. Agente que revisa fotos de avance: avisa si una orden lleva días sin foto nueva.
+- [ ] 83. Agente de agenda: propone cómo acomodar el día cuando se cancela una visita.
+- [x] 84. Agente que busca datos incompletos: teléfonos cortos, correos malos y productos sin foto.
+- [x] 85. Explicar una gráfica: toca un gráfico y el asistente dice en palabras qué pasó.
+- [x] 86. Preparar una reunión: junta lo importante de un cliente en una hoja.
+- [ ] 87. Corregir la escritura: arregla los errores de una nota antes de mandarla al cliente.
+- [ ] 88. Traducir la conversación: el cliente escribe en inglés y usted lo lee en español.
+- [x] 89. Buscar con palabras normales: «la bomba roja de Gigante» encuentra la orden correcta.
+- [ ] 90. Comparar dos cotizaciones de proveedor: lee los archivos y muestra las diferencias.
+- [ ] 91. Historial de decisiones del asistente: qué hizo, cuándo y por qué, para poder revisarlo.
+
+## Recepción y patio
+- [x] 92. Lista de espera del patio: quién sigue por descargar y cuánto falta.
+- [x] 93. Foto guiada por siluetas: la pantalla muestra el contorno donde debe quedar el equipo.
+- [x] 94. Foto borrosa: avisa en el momento para volver a tomarla.
+- [x] 95. Marcar golpes en un dibujo: se tocan los daños sobre la silueta de la máquina.
+- [x] 96. Nivel de tanque al llegar: combustible y aceite con los que entró.
+- [x] 97. Objetos olvidados: lista de lo que quedó en la cabina, con foto.
+- [x] 98. Recepción en dos pasos: la portería toma lo básico y el técnico completa.
+- [x] 99. Código en el llavero: cada llave con un código que abre su orden.
+- [x] 100. Tablero de llaves: en qué gancho está cada una y quién la tiene.
+- [x] 101. Peso máximo del puente grúa: avisa si el equipo pasa el límite.
+- [x] 102. Turno para el lavadero: orden de entrada para lavar antes de desarmar.
+- [x] 103. Equipo contaminado: marca los que traen químico o crudo y qué protección usar.
+- [x] 104. Pedir la grúa desde la orden: solicita el transporte con medidas y peso ya puestos.
+- [x] 105. Contrato de depósito: el cliente firma las condiciones de guarda al dejar el equipo.
+- [x] 106. Recibir por encomienda: registra guía, transportadora y estado de la caja.
+- [x] 107. Equipo sin dueño claro: queda en revisión hasta que alguien demuestre que es suyo.
+- [x] 108. Copia para el conductor: recibo corto para quien solo trajo el equipo.
+- [x] 109. Hora real de atención: mide cuánto esperó cada cliente en recepción.
+- [x] 110. Preguntas por tipo de equipo: a una bomba le pide unas cosas y a un cilindro otras.
+- [x] 111. Cliente en sala: el técnico sabe que la persona está esperando ahí.
+- [x] 112. Llamar por pantalla: el televisor muestra el turno que sigue.
+- [x] 113. Reasignar la zona: mover un equipo en el mapa arrastrándolo.
+- [x] 114. Aviso de patio lleno: dice cuántos espacios quedan y qué equipos se pueden entregar.
+- [x] 115. Salida con foto: imagen final del equipo subido al vehículo que se lo llevó.
+
+## Diagnóstico
+- [x] 116. Presiones de referencia por máquina: valores normales anotados por ustedes para comparar.
+- [x] 117. Plano hidráulico con puntos: toca un punto del plano y anota la presión medida ahí.
+- [x] 118. Informe de diagnóstico en una hoja: falla, causa, fotos y qué se recomienda, listo para enviar.
+- [x] 119. Probabilidad según el historial: qué fue lo más común en casos con los mismos síntomas.
+- [x] 120. Descartar causas: lista donde se tachan las que ya se revisaron.
+- [x] 121. Comparar con una pieza buena: foto de la dañada junto a una en buen estado.
+- [x] 122. Medir fugas por goteo: cuenta gotas por minuto y dice si es grave.
+- [x] 123. Video en cámara lenta: graba más despacio para ver vibraciones o fugas.
+- [x] 124. Prueba en frío y en caliente: guarda ambas lecturas y muestra la diferencia.
+- [x] 125. Medir desgaste por fases: porcentaje de vida que le queda a cada parte.
+- [x] 126. Diagnóstico eléctrico básico: voltajes y continuidad de solenoides y sensores.
+- [x] 127. Tabla de colores del aceite: compara la foto con una escala y sugiere el estado.
+- [x] 128. Partículas en el filtro: foto y tipo de material encontrado, con lo que suele significar.
+- [x] 129. Costo del diagnóstico frente al arreglo: ayuda a decidir si vale la pena seguir.
+- [x] 130. Fallas por temporada: qué daños aumentan con lluvia o con calor.
+- [x] 131. Pedir concepto a otro taller aliado: envía el caso sin el nombre del cliente.
+- [x] 132. Tiempo de diagnóstico: cuánto tarda cada técnico en encontrar la falla.
+- [x] 133. Diagnóstico equivocado: registra cuando la causa era otra, para aprender.
+- [x] 134. Preguntas al operador: qué hacía la máquina justo antes de fallar.
+- [x] 135. Vibración con el celular: usa el sensor del teléfono para comparar antes y después.
+- [ ] 136. Foto térmica: guarda la imagen de una cámara de calor en la orden. 💲
+- [x] 137. Ficha de síntomas por marca: lo que ustedes han visto en cada marca.
+- [x] 138. Riesgo de seguir trabajando: bajo, medio o alto, explicado al cliente.
+- [x] 139. Revisión gratis en temporada: campaña con lista corta y resultado para el cliente.
+- [x] 140. Archivo de casos raros: los difíciles, con lo que se probó y lo que funcionó.
+
+## Cilindros y mangueras
+- [x] 141. Ficha del cilindro: medidas, sellos, rosca y presión de prueba en una sola hoja que se reutiliza.
+- [x] 142. Dibujo con medidas: el cilindro se dibuja solo a partir de lo que se escribe.
+- [x] 143. Pandeo del vástago: calcula si aguanta el largo y la carga.
+- [x] 144. Espesor de camisa: calcula el mínimo según la presión, para que lo confirme un responsable.
+- [x] 145. Peso del cilindro armado: estimado para escoger la grúa correcta.
+- [x] 146. Kit de sellos por cilindro: guarda qué sellos llevó para pedirlos igual la próxima vez.
+- [x] 147. Orden de armado: secuencia con fotos para no dejar un sello por fuera.
+- [x] 148. Control del bruñido: medida antes y después en tres puntos del tubo.
+- [x] 149. Rectitud del vástago: lecturas por tramo con aviso si pasa la tolerancia.
+- [x] 150. Prueba de fuga interna: cuánto baja el cilindro en diez minutos.
+- [x] 151. Certificado de prueba: documento con presión, tiempo y firma de quien probó.
+- [x] 152. Cilindros listos para cambio: reparados que se entregan mientras se arregla el del cliente.
+- [x] 153. Costo de reparar o fabricar: compara las dos opciones para el mismo cilindro.
+- [x] 154. Etiqueta de la manguera: medida, presión y fecha en que se armó, con código.
+- [x] 155. Vida de la manguera: avisa cuando cumple el tiempo recomendado.
+- [x] 156. Tabla de prensado: diámetro final por manguera y terminal, según sus fabricantes.
+- [x] 157. Mangueras por máquina: el juego completo de cada equipo para hacerlo de una vez.
+- [x] 158. Ruta de la manguera: foto de por dónde pasa, para montarla sin que roce.
+- [x] 159. Desperdicio de manguera: cuánto se perdió en cortes durante el mes.
+- [x] 160. Terminales más usados: los que nunca deben faltar en el almacén.
+- [x] 161. Corte por lotes: junta varias órdenes para aprovechar el rollo.
+- [x] 162. Manguera de emergencia: armado rápido con cobro especial y tiempo prometido.
+- [x] 163. Protecciones y forros: calcula cuánto forro lleva cada manguera.
+- [x] 164. Registro de lotes: con qué rollo y qué terminal se hizo cada manguera.
+- [x] 165. Kit de mangueras para el camión: juego de repuesto que el cliente compra listo.
+
+## Bombas, motores y válvulas
+- [x] 166. Ficha de la bomba: giro, caudal, presión, eje y brida, con fotos.
+- [x] 167. Curva de prueba: caudal a varias presiones, dibujado frente al valor esperado.
+- [x] 168. Desgaste por pieza: medida de platos, pistones y piñones con su límite.
+- [x] 169. Rendimiento de la bomba: calcula qué porcentaje entrega frente a una nueva.
+- [x] 170. Piezas reutilizables: marca cuáles sirven, cuáles se rectifican y cuáles se cambian.
+- [x] 171. Equivalencias de bombas: qué otra referencia puede servir, con quién lo confirmó.
+- [x] 172. Sentido de giro: foto con flecha para no armarla al revés.
+- [x] 173. Purgado antes de arrancar: lista que se firma antes de entregar.
+- [x] 174. Causa de la cavitación: preguntas para saber si es entrada, aceite o velocidad.
+- [x] 175. Ajuste de válvula de alivio: presión inicial, final y sello puesto.
+- [x] 176. Mapa de un mando: qué hace cada palanca y qué sección se reparó.
+- [x] 177. Prueba de solenoides: resistencia y accionamiento de cada bobina.
+- [x] 178. Bloque con salidas numeradas: foto marcada para conectar todo igual.
+- [x] 179. Banco de pruebas ocupado: calendario de quién usa el banco y cuándo.
+- [x] 180. Horas del banco: avisa cuándo toca cambiarle aceite y filtros.
+- [x] 181. Plantillas de prueba: una por bomba, motor, válvula o cilindro.
+- [x] 182. Video de la prueba al cliente: se comparte directo desde el banco.
+- [x] 183. Bombas de intercambio: precio por entregar la dañada y llevarse una reparada.
+- [x] 184. Rebobinados y pulidos afuera: qué se mandó, a quién y cuándo vuelve.
+- [x] 185. Tolerancias propias: las medidas que el taller acepta, aprobadas por el jefe.
+- [x] 186. Armado con pausas: deja anotado en qué paso quedó el técnico.
+- [x] 187. Tornillos con torque confirmado: se marca cada tornillo ya apretado.
+- [x] 188. Prueba con testigo: el cliente ve la prueba por video y queda registrado.
+- [x] 189. Aceite de prueba: qué aceite se usó y en qué estado estaba.
+- [x] 190. Comparar reparada y nueva: precio, garantía y tiempo de las dos opciones.
+
+## Motores diésel y maquinado
+- [x] 191. Hoja de medidas del motor: cilindros, bancada, biela y cigüeñal en una tabla con límites.
+- [x] 192. Presión de compresión: lectura de cada cilindro con aviso del que está bajo.
+- [x] 193. Prueba de inyectores: goteo, presión y forma del chorro de cada uno.
+- [x] 194. Orden de encendido: guía por motor para armar sin equivocarse.
+- [x] 195. Calibración de válvulas: medida en frío o caliente según el motor.
+- [x] 196. Asentamiento del motor: horas de despegue y qué revisar en cada etapa.
+- [x] 197. Primer cambio de aceite: aviso al cliente cuando cumple las horas de asentamiento.
+- [x] 198. Color del humo: guía de qué puede significar el humo negro, azul o blanco.
+- [x] 199. Piezas grandes por separado: bloque, culata y cigüeñal con su propio seguimiento.
+- [x] 200. Culata por fuera: control de la que se envía a probar o rectificar.
+- [x] 201. Kit de reparación por motor: lista completa para cotizar en minutos.
+- [x] 202. Consumo de combustible: compara antes y después de la reparación.
+- [x] 203. Cola del torno: qué pieza sigue, para quién y para cuándo.
+- [x] 204. Hoja de proceso: pasos de la pieza, máquina, herramienta y tiempo de cada uno.
+- [x] 205. Plano con versión: evita fabricar con un dibujo viejo.
+- [x] 206. Medir con foto y firma: la medida final queda con la imagen del instrumento.
+- [x] 207. Primera pieza aprobada: el jefe la revisa antes de hacer las demás.
+- [x] 208. Calculadora de roscas: diámetro de broca y profundidad de cada paso.
+- [x] 209. Calculadora de conos: ángulo para el carro del torno.
+- [x] 210. Calculadora de engranajes: módulo, diámetro y número de dientes.
+- [x] 211. Ajuste por temperatura: a cuánto calentar una pieza para montarla.
+- [x] 212. Costo real de la soldadura: electrodo, gas y tiempo por trabajo.
+- [x] 213. Tratamiento térmico afuera: temperatura pedida, dureza lograda y certificado.
+- [x] 214. Programas de máquina: guarda archivos de corte por pieza y material.
+- [x] 215. Piezas que se repiten: las que conviene fabricar por cantidad.
+
+## Oil & Gas
+- [x] 216. Carpeta por pozo o plataforma: equipos, visitas y documentos de cada sitio.
+- [x] 217. Ficha de coiled tubing: inyector, carrete, consola y sus revisiones.
+- [x] 218. Ficha de wireline: tambor, cable, frenos y poleas.
+- [x] 219. Metros de cable cortados: historial de cortes y largo que queda.
+- [x] 220. Horas del inyector: controla cadenas y rodamientos por uso.
+- [x] 221. Lista antes de movilizar: equipo, documentos y personal antes de salir a campo.
+- [x] 222. Certificados por equipo: prueba, izaje y calibración con fecha de vencimiento.
+- [x] 223. Paquete para la operadora: reúne los documentos que piden, en el orden pedido.
+- [x] 224. Personal habilitado por campo: quién tiene los cursos que exige cada sitio.
+- [x] 225. Pases y carnés: avisa cuáles están por vencer.
+- [x] 226. Permiso caliente, altura o confinado: formato según la tarea, con firmas.
+- [x] 227. Análisis antes de la tarea: riesgos y controles del día, firmados por todos.
+- [x] 228. Prueba de presión de línea: gráfica en el tiempo con inicio y final.
+- [x] 229. Válvulas de seguridad: última calibración y próxima fecha.
+- [x] 230. Equipo en espera: horas en sitio sin operar, para cobrarlas si el contrato lo permite.
+- [x] 231. Reporte diario de operación: horas, avance, novedades y fotos en una hoja.
+- [x] 232. Tiempo perdido y su causa: clima, cliente, repuesto o equipo.
+- [x] 233. Base temporal: inventario de lo que está guardado en un campo.
+- [x] 234. Baterías y consumibles de campo: lo que se gasta por trabajo.
+- [x] 235. Comunicación sin señal: guarda el reporte y lo envía al llegar a cobertura.
+- [x] 236. Relevo de cuadrilla: qué queda pendiente al cambiar de personal.
+- [x] 237. Tarifas por contrato: día, hora y movilización de cada cliente.
+- [x] 238. Valorización mensual: junta los reportes aprobados para cobrar.
+- [x] 239. Lecciones de cada trabajo: qué repetir y qué evitar la próxima vez.
+
+## Agrícola y neumática
+- [x] 240. Revisión antes de cosecha: campaña para tractores y combinadas con lista y precio.
+- [x] 241. Calendario de cosechas del Huila: cuándo se mueve cada cultivo, para ofrecer a tiempo.
+- [x] 242. Ficha del tractor: levante, toma de fuerza, dirección y transmisión.
+- [x] 243. Mapa por fincas: cómo entrar, quién abre y dónde hay señal.
+- [x] 244. Jornada en vereda: agenda de un día para atender varias máquinas juntas.
+- [x] 245. Plan para asociaciones: precio especial para grupos de productores.
+- [x] 246. Toma de fuerza: medidas, revoluciones y protección revisadas.
+- [x] 247. Rastra y discos: control de desgaste y repuestos por implemento.
+- [x] 248. Guardar la máquina en temporada baja: lista para que no se dañe quieta.
+- [x] 249. Kit de finca: filtros, mangueras y aceite para tener de reserva.
+- [x] 250. Pago al vender la cosecha: fecha acordada por escrito en la orden.
+- [x] 251. Mensajes para el campo: consejos cortos en audio, fáciles de escuchar.
+- [x] 252. Ficha del compresor: presión, caudal, tanque, válvula y horas.
+- [x] 253. Fugas de aire: calcula cuánto dinero se pierde al mes.
+- [x] 254. Tamaño del compresor: qué capacidad necesita según las herramientas.
+- [x] 255. Drenar el tanque: recordatorio para los compresores propios y de clientes.
+- [x] 256. Tanques a presión: fecha de inspección y placa con foto.
+- [x] 257. Prueba de cilindro neumático: velocidad, fuga y fuerza.
+- [x] 258. Unidad de mantenimiento: cambio de filtro, regulador y lubricador.
+- [x] 259. Martillo neumático: golpes, desgaste de la punta y grasa usada.
+- [x] 260. Bomba neumática: membranas, bolas y asientos con su vida esperada.
+- [x] 261. Catálogo de racores: medidas con dibujo para no equivocarse.
+- [ ] 262. Plano neumático sencillo: arma el circuito arrastrando símbolos.
+
+## Servicio en campo
+- [x] 263. Paquete sin señal: baja a la aplicación todo lo del cliente antes de salir.
+- [ ] 264. Hora prometida al cliente: rango de llegada que se ajusta con el recorrido.
+- [x] 265. Repuestos en la camioneta: cada vehículo como una bodega con su conteo.
+- [x] 266. Reponer la camioneta: lista de lo usado para volver a llenarla.
+- [x] 267. Técnico de respaldo: quién cubre si el asignado no puede.
+- [x] 268. Foto del sitio: por dónde entrar y qué obstáculos hay.
+- [x] 269. Riesgo de la vía: notas de derrumbes, ríos y pasos difíciles.
+- [x] 270. Aviso si no llega: alerta cuando un técnico no marca llegada a tiempo.
+- [x] 271. Llegué bien: un toque al volver a casa después de un viaje largo.
+- [x] 272. Firmar con testigo: cuando el dueño no está, firma quien recibe y queda su nombre.
+- [x] 273. Cobro en el sitio: resumen del valor y medio de pago antes de irse.
+- [x] 274. Trabajo extra en campo: se cotiza y aprueba allí mismo.
+- [x] 275. Pieza que se trae al taller: recibo inmediato con foto.
+- [x] 276. Lectura del horómetro con foto: el número queda con la imagen.
+- [x] 277. Visita sin éxito: motivo, foto y si se cobra o no.
+- [ ] 278. Combinar visitas y entregas: una sola salida para las dos cosas.
+- [x] 279. Tiempo de manejo: avisa cuando el conductor necesita descansar.
+- [x] 280. Herramienta prestada para el viaje: sale y vuelve con conteo.
+- [x] 281. Notas para el que vuelva: lo que otro técnico debe saber de ese sitio.
+- [x] 282. Puntos de abastecimiento: dónde tanquear o comprar en cada ruta.
+- [ ] 283. Mapa de calor de servicios: dónde hay más trabajo, para planear rutas.
+
+## Inventario
+- [x] 284. Aviso antes de que se acabe: calcula el día en que faltará cada producto según lo que se vende.
+- [x] 285. Foto del estante: cómo debe verse ordenado, para comparar.
+- [x] 286. Reservado para órdenes: separa lo que ya tiene dueño de lo que se puede vender.
+- [x] 287. Conteo por riesgo: cuenta más seguido lo costoso y lo que más se pierde.
+- [x] 288. Diferencias explicadas: cada faltante exige un motivo.
+- [ ] 289. Costo promedio: recalcula el costo cuando compra a distinto precio.
+- [x] 290. Producto en cuarentena: llegó dudoso y no se puede usar hasta revisarlo.
+- [x] 291. Mezcla de aceites prohibida: avisa cuáles no se deben juntar.
+- [x] 292. Trasiego de aceite: pasar de tambor a galones sin perder la cuenta.
+- [x] 293. Medir el tambor con regla: convierte centímetros en galones.
+- [x] 294. Envases retornables: cuántos tambores tiene cada cliente y proveedor.
+- [ ] 295. Sello sin nombre: busca por medidas cuando no hay referencia.
+- [x] 296. Repuesto con serial: sigue una pieza costosa desde la compra hasta la máquina.
+- [x] 297. Lote dañado: encuentra a quién se le instaló una pieza defectuosa.
+- [x] 298. Productos que se confunden: aviso con foto de las diferencias.
+- [x] 299. Entrada con foto de la caja: guarda cómo llegó.
+- [x] 300. Pedido entre sedes: una solicita y la otra aprueba y despacha.
+- [ ] 301. Ruta de alistamiento: orden para sacar varios productos caminando menos.
+- [ ] 302. Entregar por ventanilla: el técnico pide, el almacén alista y avisa.
+- [x] 303. Consumo por técnico: qué se usa más de lo normal en trabajos iguales.
+- [ ] 304. Cierre de inventario: congela un día para contar sin que cambien los números.
+- [x] 305. Valor asegurado: cuánto hay en bodega para comparar con el seguro.
+- [x] 306. Almacén con candado digital: ciertos productos solo salen con autorización de gerencia.
+
+## Compras y proveedores
+- [x] 307. Comparar costo puesto en Neiva: suma flete y tiempo, no solo el precio.
+- [x] 308. Historial de precio por proveedor: gráfica de cómo ha subido cada repuesto.
+- [ ] 309. Pedir por WhatsApp con formato: arma el mensaje con referencias y cantidades.
+- [x] 310. Fecha prometida del proveedor: avisa cuando se pasa.
+- [x] 311. Cumplimiento del proveedor: porcentaje de pedidos que llegaron completos y a tiempo.
+- [x] 312. Ahorro logrado: cuánto se ganó al comparar o negociar.
+- [x] 313. Compra compartida entre sedes: un pedido para las dos y reparto al llegar.
+- [x] 314. Cotización vencida del proveedor: avisa antes de comprar con precio viejo.
+- [x] 315. Documentos del proveedor: cámara de comercio, cuenta y certificados al día.
+- [x] 316. Contacto de respaldo: a quién comprar si el principal no tiene.
+- [ ] 317. Compra autorizada desde el celular: gerencia aprueba con foto y precio delante.
+- [ ] 318. Revisar antes de pagar: compara pedido, recibido y factura.
+- [x] 319. Guía de la transportadora: número y enlace para seguir el paquete.
+- [x] 320. Fletes por pagar: control aparte de lo que se debe a transportadoras.
+- [x] 321. Reclamo al proveedor: foto, motivo, respuesta y nota de crédito.
+- [x] 322. Muestras por probar: repuesto nuevo en ensayo antes de comprar bastante.
+- [x] 323. Compra anual planeada: estimado por producto con lo del año pasado.
+- [x] 324. Proveedor bloqueado: no deja pedirle hasta resolver un problema.
+- [ ] 325. Portal del proveedor: ve sus pedidos y confirma la fecha sin llamar.
+- [x] 326. Fabricar o comprar: compara el costo del torno con el del proveedor.
+- [x] 327. Dependencia de un proveedor: avisa si casi todo se compra a uno solo.
+
+## Ventas
+- [x] 328. Margen mínimo: avisa al vendedor si el precio deja muy poca ganancia.
+- [ ] 329. Opciones que se suman: el cliente marca adicionales y el total cambia.
+- [ ] 330. Venta con instalación: une el repuesto y el servicio en un solo valor.
+- [x] 331. Paquetes por horas: mantenimiento completo de 250 o 500 horas con precio fijo.
+- [x] 332. Contraoferta: el cliente propone un valor y usted acepta o responde.
+- [x] 333. Visita comercial: objetivo, resultado y siguiente paso.
+- [x] 334. Ruta del vendedor: clientes del día ordenados por importancia.
+- [ ] 335. Presentación en tableta: portafolio que se muestra sin internet.
+- [x] 336. Precio con vigencia: la oferta cambia sola al llegar la fecha.
+- [ ] 337. Reserva con anticipo: aparta un repuesto con un pago inicial.
+- [x] 338. Venta a otro taller: lista de precios especial para colegas.
+- [x] 339. Motivo del descuento: queda escrito para revisar cuáles funcionan.
+- [ ] 340. Mejor hora para llamar: según cuándo ha contestado ese cliente.
+- [x] 341. Embudo de ventas: cuántas consultas llegan a cotización, aprobación y pago.
+- [x] 342. Llamada guiada: preguntas en pantalla para no olvidar nada.
+- [x] 343. Acta de entrega comercial: qué se prometió, para que el taller lo sepa.
+- [x] 344. Venta recuperada: marca las que se lograron después de un no.
+
+## Mercadeo
+- [x] 345. Trabajo de la semana: arma la publicación con el antes, el después y un texto corto.
+- [ ] 346. Video corto automático: une las fotos de una orden con música y logo.
+- [x] 347. Permiso para publicar: el cliente autoriza sus fotos con un toque.
+- [x] 348. Tapar placas y rostros: los cubre antes de publicar.
+- [x] 349. Marca de agua: pone el logo en las fotos del taller.
+- [x] 350. Plantillas para fechas especiales: Día del Trabajo, del Operador, Navidad y otras.
+- [x] 351. Banco de fotos: ordenadas por servicio, marca y calidad.
+- [ ] 352. Enlace para la biografía: una página corta con WhatsApp, cita y tienda.
+- [x] 353. Código por canal: un QR distinto para volante, carro y feria, para saber cuál funciona.
+- [x] 354. Costo por cliente nuevo: divide lo invertido en anuncios por los clientes que llegaron.
+- [x] 355. Audiencias: grupos como agrícola, petróleo o construcción, para hablarles distinto.
+- [x] 356. Mensaje a clientes de una marca: aviso solo para dueños de esa máquina.
+- [x] 357. Calendario de campañas: qué se anuncia cada mes y quién lo prepara.
+- [x] 358. Aniversario del cliente: saludo por los años de trabajar juntos.
+- [x] 359. Testimonio en video: enlace para que el cliente grabe desde su celular.
+- [x] 360. Kit para aliados: logos y textos para almacenes que los recomiendan.
+- [x] 361. Registro en ferias: captura datos sin internet y manda el portafolio después.
+- [x] 362. Sorteo con reglas: inscripción, condiciones y ganador guardado.
+- [x] 363. Noticias del sector: enlaces útiles sobre maquinaria y obras del Huila.
+- [x] 364. Respuesta a comentarios: borradores amables para redes y Google.
+- [ ] 365. Publicación por voz: usted cuenta el trabajo y queda el texto listo.
+- [ ] 366. Medir WhatsApp: cuántos escribieron desde cada botón de la página.
+- [ ] 367. Catálogo imprimible por temporada: folleto con productos escogidos.
+- [ ] 368. Clientes embajadores: los que más recomiendan y cómo agradecerles.
+
+## Dinero y contabilidad
+- [x] 369. Flujo de caja de 13 semanas: cuánto entra y sale cada semana, con aviso de faltante.
+- [x] 370. Caja por responsable: cada persona responde por lo que recibe y entrega.
+- [x] 371. Conciliar datáfono: compara ventas con lo que llegó al banco.
+- [x] 372. Comisión del banco: cuánto cuesta recibir por cada medio de pago.
+- [x] 373. Anticipos sin aplicar: dinero recibido que falta cruzar con una orden.
+- [x] 374. Pago identificado: ayuda a encontrar de quién es una transferencia sin nombre.
+- [x] 375. Provisiones: separa para primas, vacaciones y cesantías cada mes.
+- [x] 376. Costo real de un empleado: salario más aportes, para calcular la hora.
+- [x] 377. Reparto de gastos comunes: luz y arriendo entre sedes o áreas.
+- [x] 378. Ganancia por servicio: cilindros, bombas o motores, cuál deja más.
+- [x] 379. Órdenes con pérdida: avisa cuando el costo pasa lo cobrado.
+- [x] 380. Facturado sin cobrar y trabajo sin facturar: los dos valores juntos.
+- [x] 381. Soportes por mes: carpeta lista para el contador sin papeles perdidos.
+- [x] 382. Revisar un gasto raro: marca los que salen de lo normal.
+- [x] 383. Fondo para imprevistos: meta y avance.
+- [ ] 384. Cierre con candado: después de cerrar el mes, los cambios quedan con permiso y motivo.
+- [x] 385. Cuenta entre sedes: lo que una le debe a la otra.
+- [x] 386. Leasing y cuotas: saldo y próximas fechas de vehículos o máquinas.
+- [x] 387. Retorno de una máquina: en cuántos meses se paga con lo que produce.
+- [x] 388. Notas de crédito internas: correcciones con motivo y aprobación.
+- [x] 389. Indicadores para el banco: hoja con ventas, deuda y pago, para pedir crédito.
+
+## Personal y capacitación
+- [x] 390. Plan de carrera: qué necesita un auxiliar para llegar a técnico.
+- [x] 391. Compañero guía: asigna quién acompaña al nuevo y qué debe enseñarle.
+- [x] 392. Prueba práctica: tarea real calificada por el jefe con lista de criterios.
+- [x] 393. Biblioteca en video: clips cortos de cómo se hace cada trabajo.
+- [x] 394. Matriz de reemplazos: quién cubre a quién en cada cargo.
+- [x] 395. Balance de carga: quién tiene demasiado y quién está libre.
+- [x] 396. Pedir ayuda a un compañero: solicitud rápida dentro del taller.
+- [ ] 397. Turnos rotativos: los reparte de forma pareja en el mes.
+- [ ] 398. Horas por orden: une la jornada con el trabajo en que se gastó.
+- [x] 399. Bono por meta del equipo: avance visible para todos, sin comparar personas.
+- [x] 400. Conversación mensual: jefe y empleado anotan acuerdos y avances.
+- [x] 401. Solicitud de herramienta: qué le falta a cada persona y si se aprobó.
+- [x] 402. Herramienta personal: inventario de la que es del empleado.
+- [x] 403. Encuesta de salida: por qué se fue, para mejorar.
+- [ ] 404. Aprender inglés técnico: diez palabras de maquinaria por semana.
+- [ ] 405. Retos de seguridad: preguntas cortas con puntaje por equipo.
+- [x] 406. Manual por cargo: funciones, permisos y pasos de cada puesto.
+- [ ] 407. Lectura confirmada: quién ya leyó un aviso importante.
+- [x] 408. Reunión de cinco minutos: lista del día por área, con responsables.
+- [x] 409. Banco de hojas de vida: candidatos buenos para llamar después.
+- [x] 410. Entrevista con guía: mismas preguntas y nota para cada candidato.
+- [x] 411. Transporte del personal: quién va con quién al trabajo en campo.
+- [ ] 412. Calendario de descansos: evita que todos falten el mismo día.
+
+## Seguridad, ambiente y calidad
+- [x] 413. Inspección por QR: escanea una máquina y sale su lista de seguridad.
+- [x] 414. Tarjeta de parar: cualquiera puede detener un trabajo peligroso y queda registrado.
+- [x] 415. Foto del riesgo corregido: antes y después de arreglarlo.
+- [x] 416. Ruido por zona: medidas y qué protección usar.
+- [ ] 417. Calor y agua: recordatorio para tomar agua en días calientes.
+- [x] 418. Máquina fuera de servicio: letrero digital que impide asignarla.
+- [x] 419. Permisos cerrados: confirma que el área quedó segura al terminar.
+- [x] 420. Investigar un accidente: guía de causas y acciones con responsables.
+- [ ] 421. Botón de evacuación: lista de quién está adentro y quién ya salió.
+- [x] 422. Líderes de emergencia: quién apaga, quién evacúa y quién da primeros auxilios.
+- [x] 423. Productos químicos por área: cantidad, etiqueta y dónde guardarlos.
+- [x] 424. Trampa de grasas: limpieza, cantidad retirada y certificado.
+- [x] 425. Agua usada en lavado: consumo por mes y meta de ahorro.
+- [x] 426. Trapos contaminados: conteo y entrega al gestor autorizado.
+- [x] 427. Huella del taller: estimado sencillo de energía, combustible y residuos.
+- [x] 428. Tablero ISO: requisitos, evidencia y qué falta para la próxima auditoría.
+- [x] 429. Evidencias por requisito: cada documento unido al punto que demuestra.
+- [x] 430. Quejas con causa: une el reclamo con la acción que lo corrige.
+- [x] 431. Costo de la mala calidad: repetir, garantía y material perdido.
+- [ ] 432. Punto de revisión obligatorio: la orden no avanza sin la firma de calidad.
+- [x] 433. Muestreo de calidad: revisa al azar trabajos ya terminados.
+- [x] 434. Voz del cliente: temas que más se repiten en opiniones y quejas.
+- [ ] 435. Revisión por la dirección: informe anual con datos ya puestos.
+- [x] 436. Metas de seguridad y ambiente: avance mensual con responsable.
+
+## Gerencia y análisis
+- [x] 437. Una pantalla para decidir: cinco números y tres acciones recomendadas para hoy.
+- [x] 438. ¿Qué cambió?: compara con ayer y muestra solo lo diferente.
+- [x] 439. Alertas con su límite: usted define cuándo avisar, como caja baja o muchos atrasos.
+- [x] 440. Simular más personal: qué pasa con entregas y costos si contrata a otra persona.
+- [x] 441. Capacidad del taller: cuántos trabajos caben esta semana.
+- [x] 442. Trabajos en riesgo: los que podrían atrasarse, antes de que pase.
+- [x] 443. Valor de un cliente en el tiempo: cuánto deja en todos sus años.
+- [x] 444. Los pocos que más pesan: clientes y servicios que sostienen el negocio.
+- [x] 445. Rentabilidad por sede: ganancia después de sus propios gastos.
+- [x] 446. Efecto de una promoción: ventas antes, durante y después.
+- [x] 447. Objetivos del año: divididos por trimestre, con dueño y avance.
+- [x] 448. Lista de decisiones: qué se decidió, por qué y cuándo revisarlo.
+- [x] 449. Riesgos del negocio: qué puede salir mal y qué se hará.
+- [x] 450. Comparar técnicos con justicia: tiene en cuenta la dificultad del trabajo.
+- [x] 451. Pregunta guardada: repite una consulta cada lunes sin volver a escribirla.
+- [ ] 452. Informe con su voz: graba un comentario y va junto al PDF.
+- [x] 453. Mapa del crecimiento: municipios nuevos donde llegaron clientes.
+- [x] 454. Tiempo muerto: horas en que el equipo esperó repuesto o aprobación.
+- [x] 455. Comparar con su mejor mes: qué fue distinto cuando le fue mejor.
+- [ ] 456. Pantalla de sala de juntas: los tableros pasan solos en el televisor.
+
+## Aplicación y comodidad
+- [ ] 457. Acciones con una mano: botones importantes al alcance del pulgar.
+- [x] 458. Modo para guantes: botones más grandes para usar en el taller.
+- [x] 459. Modo sol: máximo contraste para trabajar afuera.
+- [x] 460. Leer la orden en voz alta: mientras el técnico tiene las manos ocupadas.
+- [ ] 461. Llenar por conversación: la aplicación pregunta y usted contesta hablando.
+- [ ] 462. Escanear sin abrir pantallas: el lector reconoce si es orden, producto o herramienta.
+- [x] 463. Últimas cosas abiertas: vuelve a las diez más recientes.
+- [ ] 464. Dejar una tarea a medias: la retoma en otro aparato en el mismo punto.
+- [ ] 465. Subir solo con wifi: las fotos y videos esperan para no gastar datos.
+- [ ] 466. Resolver cambios cruzados: si dos editan lo mismo, muestra ambos y usted escoge.
+- [ ] 467. Avisos agrupados: uno por tema, en vez de veinte seguidos.
+- [ ] 468. Responder desde la notificación: aprobar o contestar sin abrir la aplicación.
+- [ ] 469. Reloj inteligente: aviso y aprobación desde la muñeca. 💲
+- [ ] 470. Tutorial por cargo: cada empleado aprende solo lo que usa.
+- [ ] 471. Pista en el campo: ejemplo de qué escribir en cada casilla.
+- [ ] 472. Aplicación en iPhone: publicarla en la tienda de Apple. 💲
+- [ ] 473. Aplicación en Google Play: descarga y actualización desde la tienda. 💲
+- [ ] 474. Varios idiomas en el panel: cada empleado escoge el suyo.
+- [x] 475. Tamaño de lista: ver más o menos renglones por pantalla.
+- [x] 476. Preguntar qué mejorar: encuesta corta cada tres meses dentro de la aplicación.
+- [x] 477. Novedades en video: treinta segundos mostrando lo que cambió.
+
+## Seguridad digital y conexiones
+- [x] 478. Restaurar de prueba: cada mes comprueba que la copia de seguridad sí sirve.
+- [ ] 479. Dos personas para lo delicado: borrar o cambiar cuentas exige una segunda aprobación.
+- [x] 480. Acceso por horas para terceros: entra un contador o auditor y se cierra solo.
+- [ ] 481. Informe mensual de seguridad: ingresos, intentos fallidos y cambios importantes.
+- [ ] 482. Celular perdido: bloquea ese aparato y quita lo guardado sin internet.
+- [ ] 483. Marca en documentos: el PDF lleva el nombre de quien lo descargó.
+- [ ] 484. Ver quién miró un dato: registro de consultas a información sensible.
+- [ ] 485. Datos vencidos: propone qué archivar cuando ya no se necesita, y usted decide.
+- [x] 486. Plan si se cae internet: guía con los pasos y teléfonos para seguir trabajando.
+- [x] 487. Página de estado para empleados: qué funciona y qué está fallando.
+- [x] 488. Simulacro de correo falso: enseña al personal a reconocer engaños.
+- [ ] 489. Clave del wifi por visita: acceso temporal para clientes. 💲
+- [ ] 490. Conectar con el programa contable: envía ventas y gastos sin escribirlos dos veces. 💲
+- [ ] 491. Conectar Google Calendar: las visitas aparecen en el calendario de cada técnico.
+- [ ] 492. Mensajes de texto: aviso al cliente que no usa WhatsApp. 💲
+- [ ] 493. Llamadas grabadas: con aviso previo y unidas al cliente. 💲
+- [ ] 494. Central telefónica: muestra la ficha de quien está llamando. 💲
+- [ ] 495. Firma digital certificada: para contratos que exigen más respaldo. 💲
+- [ ] 496. Portón con placa: abre y registra vehículos autorizados. 💲
+- [ ] 497. Alarma unida al panel: avisa si suena fuera del horario. 💲
+- [ ] 498. Sensor de nivel en tambores: dice cuánto aceite queda sin medir. 💲
+- [ ] 499. Localizador de herramientas: encuentra las costosas con una etiqueta. 💲
+- [ ] 500. Dominio y correo propios: pasar todo a todohidraulicos.com cuando la empresa apruebe. 💲

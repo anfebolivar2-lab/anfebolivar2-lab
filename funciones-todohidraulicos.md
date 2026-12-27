@@ -1,4 +1,6 @@
-# Las 500 funciones de TODOHIDRAULICOS
+# Las primeras 500 funciones de TODOHIDRAULICOS
+
+Las 500 nuevas están en `funciones-todohidraulicos-2.md`.
 
 - Hechas: **489**
 - Pendientes: **0**

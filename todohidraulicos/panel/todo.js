@@ -806,6 +806,14 @@ async function reducir(archivo){
   for(const q of [.8,.55,.3]){const j=await new Promise(s=>c.toBlob(s,'image/jpeg',q));if(j&&j.size<=2097152)return j}
   throw new Error('grande');
 }
+// Una foto movida tiene los bordes suaves: se mide cuánto cambian los puntos vecinos en el centro
+const borrosas=new WeakSet(),BORROSA=22;
+function nitidez(c){
+  const w=Math.min(700,c.width),h=Math.min(700,c.height),d=c.getContext('2d').getImageData((c.width-w)>>1,(c.height-h)>>1,w,h).data,g=new Float32Array(w*h);
+  for(let i=0;i<g.length;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];
+  let s=0,q=0,n=0;for(let y=2;y<h-2;y+=2)for(let x=2;x<w-2;x+=2){const i=y*w+x,v=g[i-1]+g[i+1]+g[i-w]+g[i+w]-4*g[i];s+=v;q+=v*v;n++}
+  return q/n-(s/n)**2;
+}
 async function dibujar(foto,ancho){
   const b=await createImageBitmap(foto),k=Math.min(1,ancho/b.width),c=el('canvas',{width:Math.round(b.width*k),height:Math.round(b.height*k)});
   c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();
@@ -825,12 +833,13 @@ async function pintarFotos(){
 }
 function limpiarFotos(){clips=[];recepcion++;$('#avisovideo').textContent='';pintarClips();fotos=Array(LADOS.length).fill(null);paso=0;pintarFotos()}
 async function recibirFotos(archivos){
-  let mal=0;
+  let mal=0,repite=false;
   $('#paso').textContent='Preparando…';
   for(const a of archivos){
-    try{fotos[paso]=await sellarFoto(a);const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
+    try{const f=await sellarFoto(a);if(borrosas.has(f)&&confirm(`La foto «${LADOS[paso]}» salió borrosa. ¿Quiere tomarla otra vez?`)){repite=true;break}fotos[paso]=f;const libre=fotos.indexOf(null);if(libre<0)break;paso=libre}catch{mal++}
   }
   await pintarFotos();
+  if(repite)$('#paso').textContent='Tome otra vez: '+LADOS[paso];
   if(mal)$('#paso').textContent='No se pudo leer una foto. Use JPG o PNG.';
 }
 $('#tomar').addEventListener('click',()=>$('#camara').click());
@@ -875,7 +884,7 @@ $('#masfotos').addEventListener('click',()=>$('#otras').click());
 $('#otras').addEventListener('change',async e=>{
   const id=ordenAbierta,a=[...e.target.files].slice(0,10);e.target.value='';
   if(!a.length)return;
-  const l=(await Promise.all(a.map(x=>sellarFoto(x).catch(()=>null)))).filter(Boolean).map(foto=>({foto,lado:9}));
+  const l=(await Promise.all(a.map(x=>sellarFoto(x).catch(()=>null)))).filter(f=>f&&!(borrosas.has(f)&&!confirm('Una foto salió borrosa. ¿Guardarla de todas formas?'))).map(foto=>({foto,lado:9}));
   if(l.length)subirFotos(id,[...(faltan.get(id)||[]),...l]);else T.querySelector('.error').textContent='No se pudieron leer esas fotos. Use JPG o PNG.';
 });
 $('#reintentar').addEventListener('click',()=>subirFotos(ordenAbierta,faltan.get(ordenAbierta)||[]));
@@ -2692,7 +2701,7 @@ function pedirFicha(tipo,f=null,extra){
 const escribe=t=>REGLA[t]?libroEscribe(t):jefe()||rol==='recepcion'&&!['tarifa','turno','curso','meta','anticipo','dotacion','accidente','jornada'].includes(t)||rol==='tecnico'&&t==='pieza';
 const crea=t=>escribe(t)||t==='accidente';
 function filaFicha(f){
-  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],...f.estado==='anulada'?[]:[boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]]:f.persona_id===miId?c.propia?.(f)||[]:[]);
+  const c=FICHA[f.tipo],[m,d]=c.ver(f),x=fichita(f.titulo,m,d,...escribe(f.tipo)?[...c.mas?.(f)||[],...c.fija?[]:[boton('Cambiar',()=>pedirFicha(f.tipo,f))],...f.estado==='anulada'?[]:[boton('Quitar',()=>confirm(`¿Quitar «${f.titulo}» de la lista? No se borra: queda guardado como anulado.`)&&intentar(()=>guardarFicha(f,{estado:'anulada'}),'Quitado de la lista.'),'peligro')]]:f.persona_id===miId?c.propia?.(f)||[]:c.lee?.(f)||[]);
   if(c.dibuja)x.querySelector('.cabeza').after(...c.dibuja(f));return x;
 }
 function pintarFichas(){
@@ -2748,7 +2757,7 @@ function porVencer(){
   for(const f of deTipo('herramienta'))if(f.datos.tiene&&f.hasta&&f.hasta<h)pon(f.hasta,'Herramienta sin devolver: '+f.titulo,'La tiene '+f.datos.tiene);
   for(const a of actas)if(a.tipo==='externo'&&!a.anulado_en&&!a.datos.volvio&&a.datos.regresa&&a.datos.regresa<=h){const o=ordenes.find(x=>x.id===a.orden_id);if(o)pon(a.datos.regresa,`${ot(o)} en otro taller: ${a.datos.taller}`,a.datos.trabajo,boton('Abrir',()=>fichaOrden(o.id)))}
   for(const c of cotizas)if(c.estado==='enviada'){const o=ordenes.find(x=>x.id===c.orden_id),f=suma(enBogota(c.creada_en),c.dias);if(o&&enTaller(o)&&f>=h&&f<=suma(h,3))pon(f,`${cz(c)} sin respuesta: ${o.nombre}`,`${pesos(c.total)} · vence el ${fechaDia(f)}`,boton('Enviar enlace',()=>enviarCotiza(c,o)))}
-  otrosPorVencer(pon,h);librosPorVencer(pon,h);masPorVencer(pon,h);
+  otrosPorVencer(pon,h);librosPorVencer(pon,h);masPorVencer(pon,h);nuevosPorVencer(pon,h);
   return l.sort((a,b)=>a.f<b.f?-1:1);
 }
 function pintarPendientes(){
@@ -4057,6 +4066,254 @@ const MASLIBRO={
 // Listas donde cada renglón puede llevar fotos o PDF
 const CON_ADJUNTOS=new Set(['fuerahorario','viaje','extintor','ordencompra','piezascambiadas','facturaprov','papelempleado','bitacoraviaje','parqueoobra','evacuacion','bloquehidraulico','fabricada','casotaller','remision','domicilio','desprendible','noconforme','multa','bloqueo','reintegro','relevo','contratoprov','arriendo','seguro','accidente','medidasello']);
 ;
+// ===== panel/listasnuevas.js
+// Listas de las 500 funciones nuevas, por áreas. Mismo formato de listas.js, que las suma a las suyas.
+// Opciones propias: n números de la función en el PDF · marca pregunta donde cada renglón se chulea · firma quién firma · puntos dibujo donde se tocan puntos · foto acepta fotos y PDF
+const pctDe=(a,b,n=0)=>b?`${numero(Math.round(a/b*100*10**n)/10**n)} %`:'';
+const turnoEn=(f,k='fecha')=>deTipo(f.tipo).filter(x=>x[k]===f[k]).sort((a,b)=>(a.datos.entra||a.creado_en)<(b.datos.entra||b.creado_en)?-1:1).findIndex(x=>x.id===f.id)+1;
+const minutosEntre=(a,b)=>{const m=h=>+h.slice(0,2)*60+ +h.slice(3,5);return a&&b?Math.max(0,m(b)-m(a)):null};
+const LIBRONUEVO={
+'Recepción y patio':[
+  ['colapatio','T','equipos','Equipo por descargar','Lista de espera del patio','titulo:Equipo o placa*|cliente:Cliente:c|telefono:Teléfono|fecha:Día:f*|entra:Hora en que llegó*:h|minutos:Minutos que toma descargarlo*:n',{n:92,fin:'Ya se descargó',x:(d,f)=>{if(f.estado!=='activa')return '';const l=deTipo('colapatio').filter(x=>x.fecha===f.fecha&&x.datos.entra<d.entra),e=total(l,x=>+x.datos.minutos||0);return l.length?`Hay ${l.length} antes. Espera cerca de ${e} minutos`:'Sigue por descargar'}}],
+  ['golpes','T','equipos','Golpes al llegar','Golpes marcados en el dibujo','orden:Orden:o*|titulo:Tipo de máquina*|nota:Nota general:T',{n:95,puntos:'maquina',foto:1,nota:'Guarde primero y después toque «Marcar en el dibujo».'}],
+  ['nivelllegada','T','equipos','Niveles al llegar','Niveles de tanque al llegar','orden:Orden:o*|titulo:Equipo*|combustible:Combustible:[Vacío,Un cuarto,Medio,Tres cuartos,Lleno,No tiene]|hidraulico:Aceite hidráulico:[Vacío,Bajo,Normal,Lleno,No se pudo ver]|motor:Aceite de motor:[Bajo,Normal,Alto,No se pudo ver]|nota:Nota',{n:96,foto:1}],
+  ['objetocabina','T','equipos','Objetos en la cabina','Objetos olvidados','orden:Orden:o*|titulo:Qué se encontró*|donde:Dónde se guardó*|fecha:Fecha:f*',{n:97,foto:1,firma:'Quien los recibe',fin:'Ya se devolvieron'}],
+  ['porteria','T','equipos','Llegada en portería','Llegadas en portería','titulo:Qué trajeron*|cliente:Quién lo trae*:c|telefono:Teléfono|placa:Placa del vehículo|fecha:Fecha:f*|entra:Hora:h',{n:98,foto:1,fin:'Ya tiene orden',nota:'La portería anota lo básico. Después, «Completar la recepción» pasa estos datos al formulario.',botones:f=>f.estado==='activa'?[boton('Completar la recepción',()=>{altaOrden();for(const [k,v] of Object.entries({nombre:f.datos.cliente,telefono:f.datos.telefono,equipo:f.titulo}))if(FA[k])FA[k].value=v||''},'fuerte')]:[]}],
+  ['llave','T','equipos','Llave guardada','Tablero de llaves','orden:Orden:o*|titulo:Qué llave es*|gancho:Número del gancho*|persona_id:Quién la tiene ahora:p',{n:[99,100],fin:'Ya se devolvió al cliente',x:d=>d.gancho&&'Gancho '+d.gancho,botones:f=>{const o=ordenes.find(x=>x.id===f.datos.orden);return o?[boton('Código para el llavero',()=>crearArchivo(()=>pdfEtiqueta(o),$('#fallo')))]:[]}}],
+  ['limitegrua','L','equipos','Límite de carga','Límites del puente grúa y las diferenciales','titulo:Grúa o diferencial*|peso:Peso máximo (kg)*:n|hasta:Próxima inspección:f',{n:101,aviso:15,nota:'Con esto, «¿Qué grúa lo aguanta?» (en Ayudas) dice cuál se puede usar.'}],
+  ['turnolavado','T','equipos','Turno de lavado','Turnos del lavadero','orden:Orden:o*|titulo:Qué se lava*|fecha:Día:f*|entra:Hora:h',{n:102,fin:'Ya se lavó',x:(d,f)=>f.estado==='activa'?'Turno '+turnoEn(f):''}],
+  ['contaminado','T','equipos','Equipo contaminado','Equipos contaminados','orden:Orden:o*|titulo:Qué trae (crudo, químico, lodo)*|proteccion:Protección que se debe usar*:T|donde:Dónde se deja aparte',{n:103,foto:1,alerta:1,fin:'Ya se descontaminó'}],
+  ['pidegrua','O','equipos','Transporte pedido','Grúas y transportes pedidos','orden:Orden:o|titulo:Qué se va a mover*|peso:Peso aproximado (kg):n|largo:Largo (m):n|ancho:Ancho (m):n|alto:Alto (m):n|recoge:Dónde se recoge*|entrega:Dónde se entrega*|telefono:Teléfono del transportador|fecha:Para cuándo:f*',{n:104,llama:1,fin:'Ya llegó',wa:(f,d)=>`Buen día. Le escribimos de TODOHIDRAULICOS. Necesitamos transporte para: ${f.titulo}${d.peso?`, de ${numero(d.peso)} kg`:''}${d.largo?`, ${numero(d.largo)} × ${numero(d.ancho||0)} × ${numero(d.alto||0)} m`:''}. Se recoge en ${d.recoge} y se entrega en ${d.entrega}, el ${fechaDia(f.fecha)}. ¿Qué valor tiene?`}],
+  ['deposito','O','equipos','Condiciones de guarda','Condiciones de guarda firmadas','orden:Orden:o*|titulo:Cliente:c*|texto:Condiciones que acepta*:T|fecha:Fecha:f*',{n:105,firma:'El cliente',nota:'Escriba solo condiciones que la empresa ya aprobó. Revíselas con un abogado.'}],
+  ['encomienda','T','equipos','Encomienda','Equipos que llegan por encomienda','titulo:Qué viene*|cliente:Cliente:c|telefono:Teléfono|transportadora:Transportadora*|guia:Número de guía*|caja:Cómo llegó la caja:[No ha llegado,Buena,Golpeada,Abierta]|fecha:Fecha:f*',{n:106,foto:1,fin:'Ya tiene orden'}],
+  ['sindueno','O','equipos','Equipo en revisión','Equipos sin dueño claro','titulo:Equipo*|reclama:Quién dice ser el dueño|prueba:Con qué lo demuestra:T|nota:Qué pasó:T|fecha:Desde cuándo:f*',{n:107,foto:1,fin:'Ya se aclaró',nota:'No lo entregue hasta que la persona demuestre que es suyo.'}],
+  ['turnorecep','T','equipos','Turno de recepción','Turnos de la recepción','titulo:Nombre*|telefono:Teléfono|motivo:A qué viene:[Dejar equipo,Recoger equipo,Comprar,Preguntar]|fecha:Día:f*|entra:Hora de llegada*:h|sale:Hora en que lo atendieron:h',{n:[109,112],fin:'Ya se fue',x:(d,f)=>{const m=minutosEntre(d.entra,d.sale);return m!=null?`Esperó ${m} minutos`:f.estado==='activa'?'Turno '+turnoEn(f):''},botones:f=>f.estado==='activa'&&!f.datos.sale?[boton('Atender ahora',()=>intentar(()=>guardarFicha(f,{datos:{...f.datos,sale:new Date(Date.now()-5*36e5).toISOString().slice(11,16)}}),'Anotado.'),'fuerte')]:[]}],
+  ['ensala','T','equipos','Cliente esperando','Clientes esperando en sala','orden:Orden:o*|titulo:Quién espera*|para:Qué espera*',{n:111,alerta:1,fin:'Ya se atendió'}],
+  ['preguntaequipo','L','equipos','Preguntas por equipo','Preguntas al recibir cada equipo','titulo:Tipo de equipo (bomba, cilindro, motor)*|preguntas:Una pregunta en cada renglón*:T',{n:110,nota:'Salen en Recepción cuando se escribe ese equipo. Ya vienen unas para bomba, cilindro, motor y manguera.'}]],
+'Diagnóstico':[
+  ['presionref','L','equipos','Presión normal','Presiones de referencia por máquina','titulo:Marca y modelo*|punto:Punto donde se mide*|minimo:Mínimo (psi)*:n|maximo:Máximo (psi)*:n|nota:Condición (frío, caliente, rpm)',{n:116,revisa:d=>d.maximo<d.minimo?'El máximo debe ser mayor que el mínimo.':''}],
+  ['planopuntos','T','equipos','Plano con lecturas','Planos con puntos medidos','orden:Orden:o|titulo:Qué plano es*|nota:Nota:T',{n:117,puntos:'foto',foto:1,nota:'Suba la foto del plano y después toque «Marcar en el dibujo» para anotar la presión de cada punto.'}],
+  ['informediag','T','equipos','Informe de diagnóstico','Informes de diagnóstico','orden:Orden:o*|titulo:Falla que se encontró*|causa:Causa*:T|recomienda:Qué se recomienda*:T|riesgo:Riesgo de seguir trabajando:[Bajo,Medio,Alto]|costo:Costo aproximado:$|fecha:Fecha:f*',{n:118,foto:1,sinhoja:1,botones:f=>[boton('Informe en una hoja',()=>crearArchivo(()=>pdfDiagnostico(f),$('#fallo')),'fuerte')]}],
+  ['descarta','T','equipos','Causas por descartar','Causas que se van descartando','orden:Orden:o*|titulo:Falla*|causas:Una causa en cada renglón*:T',{n:120,marca:'causas',chulo:'Descartada',fin:'Ya se encontró'}],
+  ['comparapieza','T','equipos','Pieza comparada','Piezas dañadas junto a una buena','orden:Orden:o|titulo:Qué pieza es*|diferencia:En qué se nota el daño*:T',{n:121,foto:1,nota:'Suba dos fotos: primero la dañada y después la buena.'}],
+  ['goteo','T','equipos','Fuga medida','Fugas medidas por goteo','orden:Orden:o|titulo:Dónde gotea*|gotas:Gotas por minuto*:n|fecha:Fecha:f*',{n:122,x:d=>textoGoteo(d.gotas)}],
+  ['friocaliente','T','equipos','Prueba en frío y caliente','Pruebas en frío y en caliente','orden:Orden:o*|titulo:Qué se midió*|unidad:Unidad:[psi,bar,gal/min,l/min,rpm]|frio:En frío*:n|caliente:En caliente*:n|grados:Temperatura en caliente (°C):n|fecha:Fecha:f*',{n:124,x:d=>{const p=entre(d.frio-d.caliente,d.frio)*100;return `Cambió ${numero(Math.round(p*10)/10)} %${p>15?'. Pierde bastante en caliente: puede haber desgaste interno':''}`}}],
+  ['desgastepieza','T','equipos','Desgaste medido','Desgaste por pieza','orden:Orden:o|titulo:Pieza (plato, pistón, piñón)*|nueva:Medida de nueva (mm)*:n|limite:Medida límite (mm)*:n|medida:Medida de hoy (mm)*:n|fecha:Fecha:f*',{n:[125,168],revisa:d=>d.nueva===d.limite?'La medida nueva y la límite no pueden ser iguales.':'',x:d=>{const v=Math.max(0,Math.min(100,Math.round((d.medida-d.limite)/(d.nueva-d.limite)*100)));return `Le queda ${v} % de vida${v<=0?'. Ya pasó el límite: cámbiela':v<25?'. Conviene cambiarla pronto':''}`}}],
+  ['electrico','T','equipos','Prueba eléctrica','Pruebas de solenoides y sensores','orden:Orden:o*|titulo:Bobina o sensor*|voltaje:Voltaje (V):n|resistencia:Resistencia (ohmios):n|esperada:Resistencia esperada (ohmios):n|continuidad:Tiene continuidad:s|acciona:Acciona bien:s|fecha:Fecha:f*',{n:[126,177],x:d=>d.resistencia&&d.esperada?(Math.abs(d.resistencia-d.esperada)>d.esperada*.15?'Resistencia fuera de lo normal':'Resistencia normal'):''}],
+  ['coloraceite','T','equipos','Color del aceite','Color del aceite por foto','orden:Orden:o|titulo:De dónde es la muestra*|resultado:Cómo se ve:[Claro,Ámbar,Oscuro,Negro,Lechoso]|nota:Nota|fecha:Fecha:f*',{n:127,foto:1,x:d=>COLOR_ACEITE[d.resultado]||''}],
+  ['particulas','T','equipos','Partículas en el filtro','Partículas encontradas en filtros','orden:Orden:o*|titulo:De qué filtro*|material:Qué se encontró:[Bronce o amarillo,Acero brillante,Caucho o sello,Polvo o tierra,Lodo negro,Virutas grandes]|fecha:Fecha:f*',{n:128,foto:1,x:d=>PARTICULA[d.material]||''}],
+  ['equivocado','T','equipos','Diagnóstico corregido','Diagnósticos corregidos','orden:Orden:o*|titulo:Qué se pensó*|era:Qué era en realidad*|aprender:Cómo notarlo la próxima vez*:T',{n:133,nota:'Sirve para aprender entre todos, no para señalar a nadie.'}],
+  ['operadorcuenta','T','equipos','Preguntas al operador','Lo que contó el operador','orden:Orden:o*|titulo:Nombre del operador*|haciendo:Qué estaba haciendo la máquina*:T|sintoma:Qué se sintió primero:[Ruido,Perdió fuerza,Se calentó,Botó aceite,Se apagó,Vibró]|tiempo:Hace cuánto empezó|cambio:Qué le cambiaron hace poco:T',{n:134}],
+  ['vibracion','T','equipos','Vibración medida','Vibración medida con el celular','orden:Orden:o|titulo:Punto donde se midió*|momento:Cuándo:[Antes,Después]|valor2:Vibración (m/s²)*:n|fecha:Fecha:f*',{n:135,nota:'Se llena sola con «Medir vibración», en Ayudas. Sirve para comparar antes y después con el mismo celular; no reemplaza un equipo certificado.'}],
+  ['sintomamarca','T','equipos','Síntoma de una marca','Síntomas por marca','titulo:Marca y modelo*|sintoma:Qué hace*:T|causa:Qué ha sido*:T|revisar:Qué revisar primero:T',{n:137}],
+  ['riesgosigue','T','equipos','Riesgo de seguir trabajando','Riesgos explicados al cliente','orden:Orden:o*|titulo:Qué puede pasar*|nivel:Riesgo:[Bajo,Medio,Alto]|recomienda:Qué se le recomienda*:T|telefono:Teléfono del cliente|fecha:Fecha:f*',{n:138,firma:'El cliente',cuenta:'nivel',wa:(f,d)=>`Buen día. Le escribimos de TODOHIDRAULICOS. Sobre su equipo: riesgo ${d.nivel.toLowerCase()} si sigue trabajando así. ${f.titulo}. Le recomendamos: ${d.recomienda}`}],
+  ['revisiongratis','T','equipos','Revisión de temporada','Revisiones de temporada','titulo:Cliente:c*|telefono:Teléfono|maquina:Máquina*|campana:Campaña (cosecha, lluvias)|puntos:Qué se revisó, un punto en cada renglón*:T|resultado:Qué se encontró:T|fecha:Fecha:f*',{n:[139,240],marca:'puntos',chulo:'Revisado',wa:(f,d)=>`Hola, ${f.titulo}. Estos son los resultados de la revisión de su ${d.maquina}: ${d.resultado||'todo en orden'}. TODOHIDRAULICOS.`}],
+  ['casoraro','T','equipos','Caso difícil','Archivo de casos raros','orden:Orden:o|titulo:Qué pasaba*|probo:Qué se probó y no sirvió*:T|sirvio:Qué funcionó*:T',{n:140,foto:1}]],
+'Cilindros y mangueras':[
+  ['fichacilindro','T','equipos','Ficha de cilindro','Fichas de cilindros','titulo:Máquina y cilindro*|cliente:Cliente:c|camisa:Diámetro de la camisa (mm)*:n|vastago:Diámetro del vástago (mm)*:n|carrera:Carrera (mm)*:n|cerrado:Largo cerrado (mm):n|pared:Espesor de la camisa (mm):n|rosca:Rosca de los puertos|sellos:Sellos que lleva:T|prueba:Presión de prueba (psi):n|orden:Orden:o',{n:[141,142],foto:1,revisa:d=>d.vastago>=d.camisa?'El vástago debe ser más delgado que la camisa.':'',dibujo:d=>dibujoCilindro(d),x:d=>`Área: ${numero(Math.round(Math.PI*d.camisa**2/4/100*10)/10)} cm²${d.prueba?` · Fuerza a ${numero(d.prueba)} psi: ${numero(Math.round(Math.PI*d.camisa**2/4*d.prueba*.00689476/9.80665/100)/10)} t`:''}`}],
+  ['kitsello','T','equipos','Kit de sellos','Kits de sellos por cilindro','titulo:Máquina y cilindro*|sellos:Un sello en cada renglón, con medida*:T|proveedor:A quién se compró:r|valor:Cuánto costó:$|orden:Orden:o',{n:146,foto:1}],
+  ['armado','T','equipos','Orden de armado','Armados paso a paso','orden:Orden:o|titulo:Qué se arma*|pasos:Un paso en cada renglón, en orden*:T|persona_id:Quién lo arma:p',{n:[147,186],marca:'pasos',chulo:'Hecho',foto:1,fin:'Ya quedó armado',nota:'Cada paso queda con el nombre y la hora. Si el técnico para, se ve en qué paso quedó.'}],
+  ['brunido','T','equipos','Control de bruñido','Control del bruñido','orden:Orden:o*|titulo:Tubo*|a1:Antes, punto 1 (mm)*:n|a2:Antes, punto 2 (mm)*:n|a3:Antes, punto 3 (mm)*:n|d1:Después, punto 1 (mm)*:n|d2:Después, punto 2 (mm)*:n|d3:Después, punto 3 (mm)*:n|fecha:Fecha:f*',{n:148,x:d=>{const r=(...l)=>Math.max(...l)-Math.min(...l),a=r(d.a1,d.a2,d.a3),b=r(d.d1,d.d2,d.d3);return `Diferencia entre puntos: antes ${a.toFixed(3)} mm, después ${b.toFixed(3)} mm. ${b<a?'Mejoró':'No mejoró: revíselo'}`}}],
+  ['rectitud','T','equipos','Rectitud de vástago','Rectitud de vástagos','orden:Orden:o*|titulo:Vástago*|lecturas:Lecturas en mm, una en cada renglón*:T|tolera:Tolerancia (mm)*:n|fecha:Fecha:f*',{n:149,x:d=>{const l=String(d.lecturas||'').split('\n').map(x=>parseFloat(x.replace(',','.'))).filter(Number.isFinite);if(!l.length)return '';const m=Math.max(...l)-Math.min(...l);return `Desviación: ${m.toFixed(3)} mm. ${m>d.tolera?'Pasa la tolerancia: hay que enderezar o cambiar':'Dentro de la tolerancia'}`}}],
+  ['fugainterna','T','equipos','Fuga interna','Pruebas de fuga interna','orden:Orden:o*|titulo:Cilindro*|baja:Cuánto bajó (mm)*:n|minutos:En cuántos minutos*:n|carga:Con qué carga (kg):n|permite:Máximo permitido en 10 minutos (mm):n|fecha:Fecha:f*',{n:150,x:d=>{const v=entre(d.baja,d.minutos)*10;return `Baja ${numero(Math.round(v*10)/10)} mm cada 10 minutos${d.permite?v>d.permite?'. Pasa lo permitido':'. Dentro de lo permitido':''}`}}],
+  ['certprueba','T','equipos','Certificado de prueba','Certificados de prueba','orden:Orden:o*|titulo:Qué se probó*|presion:Presión (psi)*:n|minutos:Minutos*:n|resultado:Resultado:[Aprobado,No aprobado]|instrumento:Manómetro usado*|calibrado:Calibrado hasta:f|persona_id:Quién probó:p*|fecha:Fecha:f*',{n:151,firma:'Quien probó',cuenta:'resultado'}],
+  ['intercambio','T','equipos','Equipo para cambio','Cilindros y bombas listos para cambio','titulo:Cilindro o bomba*|sirve:Para qué máquinas sirve*|valor:Precio entregando el dañado*:$|garantia:Garantía|donde:Dónde está|estado2:Estado:[Listo,Reparándose,Prestado]',{n:[152,183],foto:1,fin:'Ya se entregó',cuenta:'estado2'}],
+  ['manguerahecha','T','equipos','Manguera armada','Mangueras armadas','titulo:Medida y tipo*|cliente:Cliente:c|telefono:Teléfono|maquina:Máquina|orden:Orden:o|presion:Presión de trabajo (psi)*:n|largo:Largo (cm)*:n|terminales:Terminales que lleva*|rollo:Rollo o lote de la manguera|lote:Lote de los terminales|fecha:Se armó el:f*|hasta:Cuándo conviene cambiarla:f',{n:[154,155,164],aviso:15,fin:'Ya se cambió',botones:f=>[boton('Etiqueta',()=>crearArchivo(()=>pdfManguera(f),$('#fallo')),'fuerte')],wa:(f,d)=>`Hola, ${d.cliente||''}. Le escribimos de TODOHIDRAULICOS. A la manguera ${f.titulo} de su máquina ${d.maquina||''} ya le conviene el cambio. ¿Se la dejamos lista?`}],
+  ['prensado','L','equipos','Medida de prensado','Tabla de prensado','titulo:Manguera*|terminal:Terminal*|diametro:Diámetro final (mm)*:n|tolera:Tolerancia (mm):n|dado:Dado de la prensa|fuente:De qué tabla salió*',{n:156,nota:'Copie los valores de la tabla del fabricante. No use un valor sin saber de dónde salió.'}],
+  ['mangueramaquina','T','equipos','Juego de mangueras','Mangueras por máquina','titulo:Máquina*|cliente:Cliente:c|mangueras:Una manguera en cada renglón: medida, largo y terminales*:T',{n:157,marca:'mangueras',chulo:'Hecha'}],
+  ['rutamanguera','T','equipos','Ruta de manguera','Por dónde pasa cada manguera','titulo:Máquina y manguera*|orden:Orden:o|cuidado:Dónde puede rozar:T',{n:158,foto:1}],
+  ['desperdicio','T','inventario','Sobrante de manguera','Desperdicio de manguera','titulo:Manguera*|centimetros:Centímetros perdidos*:n|motivo:Por qué:[Corte,Error de medida,Defecto,Final de rollo]|fecha:Fecha:f*',{n:159,suma:'centimetros',cuenta:'motivo'}],
+  ['urgente','O','equipos','Manguera de emergencia','Mangueras de emergencia','titulo:Qué se necesita*|cliente:Cliente:c*|telefono:Teléfono*|prometida:Hora prometida*:h|valor:Valor con recargo*:$|fecha:Día:f*',{n:162,llama:1,fin:'Ya se entregó',suma:'valor',wa:(f,d)=>`Hola, ${d.cliente}. Su manguera (${f.titulo}) estará lista hoy a las ${d.prometida}. Valor: ${pesos(d.valor)}. TODOHIDRAULICOS.`}],
+  ['paquete','L','equipos','Paquete armado','Paquetes y kits listos para vender','titulo:Nombre del paquete*|clase:Para qué es:[Mangueras para el camión,Mantenimiento por horas,Kit de finca,Kit de motor,Otro]|contenido:Qué trae, un renglón por cosa*:T|valor:Precio*:$|horas:Cada cuántas horas:n',{n:[165,201,249,331],foto:1,cuenta:'clase'}]],
+'Bombas y válvulas':[
+  ['fichabomba','T','equipos','Ficha de bomba','Fichas de bombas','titulo:Marca y referencia*|cliente:Cliente:c|giro:Giro mirando el eje:[Derecha,Izquierda,Los dos]|cilindrada:Cilindrada (cm³ por vuelta):n|caudal:Caudal (gal/min):n|presion:Presión de trabajo (psi):n|eje:Eje|brida:Brida|orden:Orden:o',{n:[166,172],foto:1,dibujo:d=>dibujoGiro(d),x:d=>d.cilindrada?`A 1.800 rpm entrega cerca de ${numero(Math.round(d.cilindrada*1800/3785.41*10)/10)} gal/min`:''}],
+  ['curvabomba','T','equipos','Curva de prueba','Curvas de prueba','orden:Orden:o*|titulo:Bomba probada*|rpm:Vueltas de la prueba (rpm):n|puntos:Un renglón por punto: presión, caudal medido, caudal esperado*:T|unidad:Caudal en:[gal/min,l/min]|persona_id:Quién probó:p|fecha:Fecha:f*',{n:[167,169],sinhoja:1,nota:'Ejemplo de renglón: 1000, 19.5, 20. La presión va en psi.',revisa:d=>puntosCurva(d).length<2?'Escriba al menos dos puntos. Ejemplo: 1000, 19.5, 20':'',dibujo:d=>dibujoCurva(d),x:d=>textoCurva(d),botones:f=>[boton('Curva en PDF',()=>crearArchivo(()=>pdfCurva(f),$('#fallo')))]}],
+  ['reutiliza','T','equipos','Piezas revisadas','Piezas que sirven o se cambian','orden:Orden:o*|titulo:Pieza*|decision:Qué se hace:[Sirve,Se rectifica,Se cambia]|motivo:Por qué',{n:170,foto:1,cuenta:'decision'}],
+  ['equivbomba','L','equipos','Bomba equivalente','Bombas equivalentes','titulo:Referencia original*|otra:Puede servir*|cambios:Qué hay que adaptar:T|confirmo:Con quién se confirmó*|hasta:Volver a confirmar:f',{n:171}],
+  ['purgado','T','equipos','Purgado','Purgado antes de arrancar','orden:Orden:o*|titulo:Equipo*|pasos:Pasos, uno en cada renglón*:T|fecha:Fecha:f*',{n:173,marca:'pasos',chulo:'Hecho',firma:'Quien purgó',defecto:{pasos:'Tanque lleno con el aceite correcto\nCarcasa de la bomba llena de aceite\nMangueras de entrada apretadas\nVálvula de alivio en mínimo\nArranque por toques, sin carga\nMover cada función varias veces\nRevisar el nivel y las fugas'}}],
+  ['alivio','T','equipos','Ajuste de alivio','Ajustes de válvulas de alivio','orden:Orden:o*|titulo:Válvula*|inicial:Presión inicial (psi)*:n|final:Presión final (psi)*:n|maximo:Máximo del fabricante (psi):n|sello:Número del sello puesto|persona_id:Quién la ajustó:p*|fecha:Fecha:f*',{n:175,x:d=>d.maximo&&d.final>d.maximo?'¡Cuidado! Quedó por encima del máximo del fabricante':''}],
+  ['mapamando','T','equipos','Mapa de mando','Mapas de mandos','orden:Orden:o|titulo:Mando o banco de válvulas*|palancas:Un renglón por palanca: qué mueve*:T|reparada:Qué sección se reparó',{n:176,foto:1}],
+  ['bloquenumerado','T','equipos','Bloque numerado','Bloques con salidas numeradas','orden:Orden:o*|titulo:Bloque*|nota:Nota:T',{n:178,puntos:'foto',foto:1,nota:'Suba la foto antes de desconectar y numere cada salida tocándola.'}],
+  ['horabanco','T','equipos','Uso del banco','Horas del banco de pruebas','titulo:Qué se probó*|orden:Orden:o|horas:Horas de uso*:n|cambio:Se cambió aceite o filtro:s|fecha:Fecha:f*',{n:[180,189],suma:'horas',x:(d,f)=>{const l=deTipo('horabanco').sort((a,b)=>a.fecha<b.fecha?-1:1),i=l.map(x=>x.datos.cambio).lastIndexOf(true);return f.id===l.at(-1)?.id?`Van ${numero(Math.round(total(l.slice(i+1),x=>+x.datos.horas||0)*10)/10)} horas desde el último cambio de aceite`:''}}],
+  ['plantillaprueba','L','equipos','Plantilla de prueba','Plantillas de prueba','titulo:Para qué (bomba, motor, válvula, cilindro)*|pasos:Un paso en cada renglón*:T',{n:181,botones:f=>[boton('Usar en una orden',()=>conOrden('¿Para cuál orden?',o=>pedirFicha('armado',null,{titulo:f.titulo,datos:{orden:o.id,pasos:f.datos.pasos}}),enTaller),'fuerte')]}],
+  ['mandadoafuera','T','equipos','Pieza en otro taller','Piezas mandadas a otro taller','orden:Orden:o*|titulo:Pieza*|clase:Qué le hacen:[Rebobinado,Rectificado,Cromado o pulido,Prueba de culata,Tratamiento térmico,Otro]|donde:A dónde se mandó*|pedido:Qué se pidió (medida, dureza, temperatura)*|logrado:Qué se logró|valor:Cuánto cuesta:$|fecha:Se mandó el:f*|hasta:Vuelve el:f*',{n:[184,200,213],aviso:1,foto:1,fin:'Ya volvió',cuenta:'clase'}],
+  ['tolerancia','L','equipos','Tolerancia propia','Tolerancias del taller','titulo:Pieza y medida*|minimo:Mínimo (mm)*:n|maximo:Máximo (mm)*:n|persona_id:Quién la aprobó:p*|fuente:De dónde salió*',{n:185,revisa:d=>d.maximo<d.minimo?'El máximo debe ser mayor que el mínimo.':''}],
+  ['torqueok','T','equipos','Torque confirmado','Tornillos con torque confirmado','orden:Orden:o*|titulo:Qué se apretó*|torque:Torque (lb·pie)*:n|tornillos:Un tornillo en cada renglón, en orden*:T|llave:Torquímetro usado',{n:187,marca:'tornillos',chulo:'Apretado'}],
+  ['pruebatestigo','T','equipos','Prueba con testigo','Pruebas vistas por el cliente','orden:Orden:o*|titulo:Qué se probó*|testigo:Quién la vio*|como:Cómo la vio:[En el taller,Videollamada,Video enviado]|resultado:Resultado*|fecha:Fecha:f*',{n:188,firma:'El testigo',cuenta:'como'}],
+  ['aceiteprueba','T','equipos','Aceite de prueba','Aceite usado en las pruebas','titulo:Aceite*:P|orden:Orden:o|estado2:Estado:[Limpio,Usado bueno,Para cambiar]|grados:Temperatura (°C):n|fecha:Fecha:f*',{n:189,cuenta:'estado2'}]],
+'Motores y torno':[
+  ['medidasmotor','T','equipos','Medidas de motor','Hojas de medidas de motores','orden:Orden:o*|titulo:Motor*|medidas:Un renglón por medida: nombre, medida, mínimo, máximo*:T|fecha:Fecha:f*',{n:191,nota:'Ejemplo: Cilindro 1, 102.03, 102.00, 102.05',x:d=>textoMedidas(d.medidas)}],
+  ['compresion','T','equipos','Prueba de compresión','Presión de compresión','orden:Orden:o*|titulo:Motor*|lecturas:Presión de cada cilindro (psi), una en cada renglón*:T|fecha:Fecha:f*',{n:192,x:d=>{const l=String(d.lecturas||'').split('\n').map(x=>parseFloat(x.replace(',','.'))).filter(Number.isFinite),m=Math.max(...l),b=l.map((v,i)=>[v,i+1]).filter(x=>x[0]<m*.9);return !l.length?'':b.length?`Bajos: ${b.map(x=>`cilindro ${x[1]} (${numero(x[0])})`).join(', ')}. Están más de 10 % por debajo del mejor`:'Todos parejos'}}],
+  ['inyector','T','equipos','Prueba de inyector','Prueba de inyectores','orden:Orden:o*|titulo:Inyector (número o cilindro)*|presion:Abre a (psi)*:n|gotea:Gotea:s|chorro:Forma del chorro:[Parejo,Torcido,Grueso,No atomiza]|decision:Qué se hace:[Sirve,Se calibra,Se cambia]|fecha:Fecha:f*',{n:193,cuenta:'decision'}],
+  ['guiamotor','L','equipos','Guía de motor','Orden de encendido y válvulas por motor','titulo:Motor*|encendido:Orden de encendido*|admision:Válvula de admisión (mm):n|escape:Válvula de escape (mm):n|como:Se calibra:[En frío,En caliente]|fuente:De qué manual salió*',{n:[194,195],nota:'Copie los valores del manual de cada motor.'}],
+  ['asentamiento','T','equipos','Asentamiento de motor','Asentamiento y primer cambio de aceite','orden:Orden:o*|titulo:Motor*|cliente:Cliente:c|telefono:Teléfono|horas:Primer cambio a las (horas)*:n|revisar:Qué revisar en cada etapa:T|hasta:Más o menos qué día se cumple:f*',{n:[196,197],aviso:5,fin:'Ya se cambió',wa:(f,d)=>`Hola, ${d.cliente||''}. Le escribimos de TODOHIDRAULICOS. Su motor (${f.titulo}) ya debe estar cerca de las ${numero(d.horas)} horas: toca el primer cambio de aceite. ¿Le agendamos?`}],
+  ['piezagrande','T','equipos','Pieza grande','Seguimiento de piezas grandes','orden:Orden:o*|titulo:Pieza:[Bloque,Culata,Cigüeñal,Árbol de levas,Carcasa]|detalle:Cuál y qué le falta*|donde:Dónde está*|etapa:Va en:[Lavado,Medición,Maquinado,Lista,Armada]',{n:199,fin:'Ya se armó',cuenta:'etapa'}],
+  ['consumocomb','T','equipos','Consumo comparado','Combustible antes y después','orden:Orden:o*|titulo:Máquina*|antes:Antes (galones por hora)*:n|despues:Después (galones por hora)*:n|precio:Precio del galón:$|horas:Horas de trabajo al mes:n',{n:202,x:d=>{const a=d.antes-d.despues;return a>0?`Ahorra ${pctDe(a,d.antes)}${d.precio&&d.horas?`: cerca de ${pesos(Math.round(a*d.precio*d.horas))} al mes`:''}`:'No bajó el consumo'}}],
+  ['colatorno','T','equipos','Pieza para el torno','Cola del torno','titulo:Pieza*|orden:Orden:o|material:Material|horas:Horas calculadas:n|persona_id:Quién la hace:p|hasta:Para cuándo:f*',{n:203,aviso:0,fin:'Ya se hizo',x:(d,f)=>{if(f.estado!=='activa')return '';const l=deTipo('colatorno').sort((a,b)=>a.hasta<b.hasta?-1:1),i=l.findIndex(x=>x.id===f.id);return `Puesto ${i+1} en la cola${i?`. Antes hay ${numero(Math.round(total(l.slice(0,i),x=>+x.datos.horas||0)*10)/10)} horas de trabajo`:''}`}}],
+  ['hojaproceso','T','equipos','Hoja de proceso','Hojas de proceso','titulo:Pieza*|orden:Orden:o|pasos:Un paso en cada renglón: qué se hace, máquina, herramienta y tiempo*:T',{n:204,marca:'pasos',chulo:'Hecho',foto:1}],
+  ['planoversion','T','equipos','Plano','Planos con versión','titulo:Pieza*|version:Versión*|cambio:Qué cambió:T|fecha:Fecha:f*',{n:205,foto:1,x:(d,f)=>{const u=deTipo('planoversion').filter(x=>plano(x.titulo)===plano(f.titulo)).sort((a,b)=>a.creado_en<b.creado_en?1:-1)[0];return u&&u.id!==f.id?`¡No lo use! Ya hay una versión más nueva: ${u.datos.version}`:'Es la última versión'}}],
+  ['medidafoto','T','equipos','Medida con foto','Medidas con foto y firma','orden:Orden:o*|titulo:Qué se midió*|medida:Medida (mm)*:n|pedida:Medida pedida (mm):n|instrumento:Instrumento*|persona_id:Quién midió:p*|fecha:Fecha:f*',{n:206,foto:1,firma:'Quien midió',x:d=>d.pedida!=null?`Diferencia: ${(d.medida-d.pedida).toFixed(3)} mm`:''}],
+  ['primerapieza','T','equipos','Primera pieza','Primera pieza aprobada','titulo:Pieza*|orden:Orden:o|cantidad:Cuántas se van a hacer*:n|revisado:Qué se revisó:T|estado2:Resultado:[Por revisar,Aprobada,Corregir]',{n:207,foto:1,cuenta:'estado2',x:d=>d.estado2==='Aprobada'?'Puede hacer las demás':'No haga las demás hasta que la aprueben'}],
+  ['programamaquina','T','equipos','Programa de máquina','Programas de máquina','titulo:Pieza*|material:Material*|maquina:Máquina*|enlace:Enlace del archivo:e|nota:Nota:T',{n:214}],
+  ['piezarepite','T','equipos','Pieza que se repite','Piezas que conviene hacer por cantidad','titulo:Pieza*|veces:Veces que se hizo este año*:n|solo:Costo haciendo una*:$|varias:Costo de cada una haciendo varias*:$|cantidad:Cuántas harían*:n',{n:215,x:d=>d.solo>d.varias?`Haciendo ${numero(d.cantidad)} se ahorran ${pesos(Math.round((d.solo-d.varias)*d.cantidad))}`:'No conviene hacer varias'}]],
+'Oil & Gas':[
+  ['sitio','T','equipos','Pozo o plataforma','Carpeta por pozo o plataforma','titulo:Pozo, campo o plataforma*|empresa:Operadora:c*|municipio:Municipio|contacto:Contacto|telefono:Teléfono|equipos:Qué equipos hay:T|nota:Cómo entrar y qué piden:T',{n:216,llama:1,foto:1}],
+  ['coiled','T','equipos','Ficha de coiled tubing','Coiled tubing: fichas y horas','titulo:Unidad*|parte:Parte:[Inyector,Carrete,Consola,BOP,Cadenas,Rodamientos]|horas:Horas de uso*:n|limite:Revisar a las (horas)*:n|nota:Estado:T|fecha:Última revisión:f*',{n:[217,220],foto:1,x:d=>`${pctDe(d.horas,d.limite)} de su vida${d.horas>=d.limite?'. Ya toca revisarla':d.horas>=d.limite*.85?'. Está cerca del límite':''}`}],
+  ['wireline','T','equipos','Ficha de wireline','Wireline: tambor, cable y frenos','titulo:Unidad*|tambor:Tambor:[Bueno,Regular,Malo]|cable:Cable:[Bueno,Regular,Malo]|frenos:Frenos:[Bueno,Regular,Malo]|poleas:Poleas:[Bueno,Regular,Malo]|nota:Nota:T|fecha:Fecha:f*',{n:218,foto:1,x:d=>{const m=['tambor','cable','frenos','poleas'].filter(k=>d[k]==='Malo');return m.length?`No debe trabajar: ${m.join(', ')} en mal estado`:''}}],
+  ['cablecorte','T','equipos','Corte de cable','Metros de cable cortados','titulo:Unidad o tambor*|cortados:Metros cortados*:n|queda:Metros que quedan*:n|motivo:Motivo|fecha:Fecha:f*',{n:219,suma:'cortados'}],
+  ['movilizar','T','equipos','Salida a campo','Lista antes de movilizar','titulo:Trabajo y sitio*|puntos:Un punto en cada renglón*:T|fecha:Sale el:f*',{n:221,marca:'puntos',chulo:'Listo',firma:'Quien revisó',defecto:{puntos:'Equipos cargados y amarrados\nCertificados al día\nDocumentos del personal\nHerramienta contada\nRepuestos y consumibles\nExtintor y botiquín\nPermiso de entrada\nContacto del sitio'}}],
+  ['certequipo','T','equipos','Certificado de equipo','Certificados por equipo','titulo:Equipo*|clase:Certificado:[Prueba de presión,Izaje,Calibración,Inspección]|quien:Quién lo expidió*|numero2:Número|hasta:Vence:f*',{n:222,aviso:30,foto:1,cuenta:'clase'}],
+  ['paqueteoperadora','O','equipos','Paquete de documentos','Paquetes para operadoras','titulo:Operadora y trabajo:c*|documentos:Un documento en cada renglón, en el orden que piden*:T|hasta:Para cuándo:f*',{n:223,aviso:2,marca:'documentos',chulo:'Listo',foto:1,fin:'Ya se envió'}],
+  ['habilitado','L',null,'Persona habilitada','Personal habilitado por campo','titulo:Campo u operadora*|persona_id:Quién:p*|cursos:Cursos que cumple*:T|hasta:Habilitado hasta:f*',{n:224,aviso:30}],
+  ['carne','L',null,'Pase o carné','Pases y carnés','titulo:Qué es*|persona_id:De quién:p*|numero2:Número|hasta:Vence:f*',{n:225,aviso:20}],
+  ['permisotrabajo','T',null,'Permiso de trabajo','Permisos: caliente, altura y confinado','titulo:Trabajo*|clase:Clase:[En caliente,En altura,Espacio confinado,Eléctrico,Izaje]|lugar:Lugar*|controles:Un control en cada renglón*:T|entra:Desde:h|sale:Hasta:h|fecha:Día:f*|cierre:Cómo quedó el área:T',{n:[226,419],marca:'controles',chulo:'Cumple',firma:'Quien autoriza',fin:'Trabajo terminado y área segura',cuenta:'clase'}],
+  ['analisistarea','T',null,'Análisis de la tarea','Análisis antes de la tarea','titulo:Tarea*|lugar:Lugar|riesgos:Un renglón por paso: riesgo y control*:T|personas:Quiénes participan*:T|fecha:Día:f*',{n:227,firma:'El responsable'}],
+  ['presionlinea','T','equipos','Prueba de línea','Pruebas de presión de línea','titulo:Línea*|orden:Orden:o|puntos:Un renglón por lectura: minuto, presión*:T|permite:Caída permitida (psi):n|fecha:Fecha:f*',{n:228,sinhoja:1,revisa:d=>puntosCurva(d).length<2?'Escriba al menos dos lecturas. Ejemplo: 0, 3000':'',dibujo:d=>dibujoCurva(d,['minutos','psi']),botones:f=>[boton('Gráfica en PDF',()=>crearArchivo(()=>pdfCurva(f),$('#fallo')))],x:d=>{const p=puntosCurva(d),c=p.length?p[0][1]-p.at(-1)[1]:0;return `Cayó ${numero(Math.round(c))} psi en ${numero(p.at(-1)?.[0]-p[0]?.[0]||0)} minutos${d.permite!=null?c>d.permite?'. No pasa la prueba':'. Pasa la prueba':''}`}}],
+  ['valvulaseg','T','equipos','Válvula de seguridad','Válvulas de seguridad','titulo:Válvula y dónde está*|presion:Abre a (psi)*:n|quien:Quién la calibró*|fecha:Última calibración:f*|hasta:Próxima:f*',{n:229,aviso:30,foto:1}],
+  ['esperasitio','T','equipos','Tiempo en espera','Horas en espera y su causa','titulo:Sitio*|cliente:Cliente:c|causa:Causa:[Clima,Cliente,Repuesto,Equipo,Vía,Orden público]|horas:Horas*:n|cobra:El contrato permite cobrarlas:s|tarifa:Valor de la hora:$|fecha:Día:f*',{n:[230,232],suma:'horas',cuenta:'causa',x:d=>d.cobra&&d.tarifa?'Por cobrar: '+pesos(Math.round(d.horas*d.tarifa)):''}],
+  ['reportediario','T','equipos','Reporte del día','Reportes diarios de operación','titulo:Sitio y trabajo*|cliente:Cliente:c|horas:Horas trabajadas*:n|avance:Qué se hizo*:T|novedad:Novedades:T|valor:Valor del día:$|aprobado:Lo aprobó el cliente:s|fecha:Día:f*',{n:[231,235,238],foto:1,firma:'El cliente',suma:'horas'}],
+  ['basetemporal','T','inventario','Material en campo','Base temporal y consumibles de campo','titulo:Qué es*|sitio2:Dónde está guardado*|llevo:Cantidad llevada*:n|gasto:Cantidad gastada:n|fecha:Fecha:f*',{n:[233,234],x:d=>`Quedan ${numero(d.llevo-(d.gasto||0))}`,fin:'Ya volvió todo'}],
+  ['relevocuadrilla','T','equipos','Relevo de cuadrilla','Relevos de cuadrilla','titulo:Sitio*|sale2:Quiénes salen*|llega:Quiénes llegan*|pendiente:Qué queda pendiente*:T|cuidado:Con qué tener cuidado:T|fecha:Día:f*',{n:236,firma:'Quien recibe'}],
+  ['tarifacontrato','O','dinero','Tarifa de contrato','Tarifas por contrato','titulo:Cliente:c*|dia2:Valor del día:$|hora2:Valor de la hora:$|moviliza:Movilización:$|nota:Condiciones:T|hasta:Vale hasta:f*',{n:237,aviso:15}],
+  ['leccion','T',null,'Lección','Lecciones de cada trabajo','titulo:Trabajo*|repetir:Qué repetir*:T|evitar:Qué evitar*:T|orden:Orden:o',{n:239}]],
+'Agrícola y neumática':[
+  ['cosecha','L','clientes','Cosecha','Calendario de cosechas del Huila','titulo:Cultivo*|zona:Municipios*|desde:Empieza en el mes (1 a 12)*:n|termina:Termina en el mes (1 a 12)*:n|ofrecer:Qué ofrecer*:T',{n:241,revisa:d=>[d.desde,d.termina].some(m=>m<1||m>12||m%1)?'El mes va de 1 a 12.':'',x:d=>{const m=+HOY().slice(5,7),en=d.desde<=d.termina?m>=d.desde&&m<=d.termina:m>=d.desde||m<=d.termina,f=(d.desde-m+12)%12;return en?'Está en cosecha ahora':f<=2?`Empieza en ${f} ${f===1?'mes':'meses'}: es buen momento para ofrecer`:''}}],
+  ['tractor','T','equipos','Ficha de tractor','Fichas de tractores','titulo:Marca, modelo y serie*|cliente:Cliente:c|levante:Levante:[Bueno,Débil,No sube]|toma:Toma de fuerza:[Buena,Regular,No sirve]|rpm:Vueltas de la toma (rpm):n|guarda:Tiene la protección puesta:s|direccion:Dirección:[Buena,Dura,Con juego]|transmision:Transmisión:[Buena,Regular,Mala]|orden:Orden:o|fecha:Fecha:f*',{n:[242,246],foto:1,x:d=>d.guarda?'':'Falta la protección de la toma de fuerza: es peligroso'}],
+  ['lugarcliente','T','visitas','Finca u obra','Fincas y obras: cómo llegar y qué saber','titulo:Finca u obra*|cliente:Cliente:c*|municipio:Municipio o vereda*|entrada:Cómo entrar*:T|abre:Quién abre|telefono:Teléfono|senal:Dónde hay señal|obstaculo:Obstáculos o peligros:T|saber:Qué debe saber el que vuelva:T',{n:[243,268,281],foto:1,llama:1,botones:f=>[boton('Guardar esta ubicación',()=>intentar(async()=>{const g=await leerGps().catch(()=>{throw noVale(SINGPS)});await guardarFicha(f,{datos:{...f.datos,lat:g.latitud,lon:g.longitud}})},'Ubicación guardada.')),...f.datos.lat!=null?[comoLlegar(`${f.datos.lat},${f.datos.lon}`)]:[]]}],
+  ['jornadavereda','T','visitas','Jornada en vereda','Jornadas en vereda','titulo:Vereda y municipio*|contacto:Quién organiza*|telefono:Teléfono|maquinas:Una máquina en cada renglón: dueño y equipo*:T|fecha:Día:f*',{n:244,marca:'maquinas',chulo:'Atendida',llama:1,fin:'Ya se hizo'}],
+  ['asociacion','O','clientes','Asociación','Precios para asociaciones de productores','titulo:Asociación*|contacto:Representante*|telefono:Teléfono|porcentaje:Descuento (%)*:n|miembros:Quiénes la forman:T|hasta:Vale hasta:f*',{n:245,aviso:15,llama:1,revisa:d=>d.porcentaje<=0||d.porcentaje>90?'El descuento va de 1 a 90.':''}],
+  ['implemento','T','equipos','Implemento','Rastras, discos e implementos','titulo:Implemento*|cliente:Cliente:c|nuevo:Disco nuevo (cm)*:n|hoy2:Disco hoy (cm)*:n|limite:Cambiar en (cm)*:n|repuesto:Repuesto que lleva|fecha:Fecha:f*',{n:247,x:d=>d.nuevo===d.limite?'':`Le queda ${Math.max(0,Math.min(100,Math.round((d.hoy2-d.limite)/(d.nuevo-d.limite)*100)))} % de vida`}],
+  ['guardado','T','equipos','Máquina guardada','Máquinas guardadas en temporada baja','titulo:Máquina*|cliente:Cliente:c|pasos:Un paso en cada renglón*:T|hasta:Volver a revisarla:f*',{n:248,aviso:5,marca:'pasos',chulo:'Hecho',defecto:{pasos:'Lavarla y secarla\nTanque de combustible lleno\nVástagos recogidos y engrasados\nBatería desconectada\nLlantas con aire\nBajo techo o tapada\nPrenderla cada 15 días'}}],
+  ['pagocosecha','O','dinero','Pago en cosecha','Pagos al vender la cosecha','titulo:Cliente:c*|orden:Orden:o|valor:Valor*:$|cultivo:Cosecha|telefono:Teléfono|hasta:Fecha acordada:f*',{n:250,aviso:3,firma:'El cliente',suma:'valor',fin:'Ya pagó',wa:(f,d)=>`Hola, ${f.titulo}. Le recordamos el pago acordado para el ${fechaDia(f.hasta)} por ${pesos(d.valor)}. TODOHIDRAULICOS.`}],
+  ['consejo','L',null,'Consejo','Consejos cortos para el campo','titulo:Título*|texto:El consejo, en pocas palabras*:T',{n:251,botones:f=>[boton('Escuchar',()=>leerVoz(f.titulo+'. '+f.datos.texto)),ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(`${f.titulo}\n${f.datos.texto}\nTODOHIDRAULICOS`))]}],
+  ['compresor','T','equipos','Compresor o tanque','Compresores y tanques a presión','titulo:Compresor o tanque*|cliente:De quién es:c|presion:Presión (psi)*:n|caudal2:Caudal (CFM):n|tanque:Tanque (galones):n|horas:Horas:n|que:Lo próximo:[Drenar el tanque,Cambiar filtro y lubricador,Inspeccionar el tanque,Probar la válvula]|hasta:Cuándo:f*|cada:Se repite:cada',{n:[252,255,256,258],aviso:2,vuelve:1,foto:1,cuenta:'que'}],
+  ['pruebaneumatica','T','equipos','Prueba neumática','Pruebas de cilindros neumáticos','orden:Orden:o|titulo:Cilindro*|segundos:Segundos en salir*:n|carrera:Carrera (mm)*:n|fuga:Fuga:[No tiene,Poca,Mucha]|diametro:Diámetro (mm):n|presion:Presión (psi):n|fecha:Fecha:f*',{n:257,x:d=>`Velocidad: ${numero(Math.round(entre(d.carrera,d.segundos)))} mm por segundo${d.diametro&&d.presion?` · Fuerza: ${numero(Math.round(Math.PI*d.diametro**2/4*d.presion*.00689476/9.80665))} kg`:''}`}],
+  ['martillo','T','equipos','Martillo o bomba neumática','Martillos y bombas neumáticas','orden:Orden:o|titulo:Equipo*|clase:Clase:[Martillo,Bomba de membrana]|golpes2:Golpes por minuto:n|punta:Desgaste (punta, membrana, bolas)*|grasa:Grasa o repuesto usado|meses:Vida esperada (meses):n|fecha:Fecha:f*',{n:[259,260],foto:1,cuenta:'clase'}]],
+'Viajes y vehículos':[
+  ['repuestocamioneta','T','inventario','Repuesto en la camioneta','Repuestos en cada camioneta','titulo:Producto*:P|placa:Placa*|debe:Cuántos debe llevar*:n|hay:Cuántos hay*:n',{n:[265,266],x:d=>d.hay<d.debe?`Faltan ${numero(d.debe-d.hay)} para dejarla completa`:'Completa',botones:f=>[boton('Usé uno',()=>f.datos.hay<1?tostar('Ya no queda ninguno.'):intentar(()=>guardarFicha(f,{datos:{...f.datos,hay:f.datos.hay-1}}),'Anotado.'),'fuerte'),boton('Ya la llené',()=>intentar(()=>guardarFicha(f,{datos:{...f.datos,hay:f.datos.debe}}),'Completa.'))]}],
+  ['respaldo','O','visitas','Técnico de respaldo','Técnicos de respaldo','titulo:Visita o trabajo*|persona_id:Quién cubre:p*|porque:Si no puede ir*|fecha:Día:f*',{n:267}],
+  ['riesgovia','T',null,'Riesgo en la vía','Riesgos de las vías','titulo:Vía o tramo*|que:Qué hay:[Derrumbe,Río crecido,Paso difícil,Obra,Inseguridad]|nota:Por dónde es mejor:T|fecha:Visto el:f*',{n:269,foto:1,fin:'Ya se arregló',cuenta:'que'}],
+  ['llegobien','T',null,'Viaje largo','Llegué bien','titulo:Para dónde va*|persona_id:Quién viaja:p*|fecha:Sale el:f*|entra:Sale a las:h|sale:Debe llegar a las*:h',{n:[270,271,279],fin:'Llegué bien',nota:'Si pasa la hora y nadie toca «Llegué bien», la oficina lo ve en rojo en Resumen.',x:(d,f)=>{const m=minutosEntre(d.entra,d.sale);return f.estado==='activa'&&m>=240?'Son más de 4 horas: planee una parada para descansar':''}}],
+  ['firmatestigo','T','visitas','Recibido por otra persona','Trabajos recibidos por otra persona','titulo:Trabajo hecho*|cliente:Cliente:c*|quien:Quién recibe*|relacion:Qué es del dueño (operador, familiar)*|fecha:Fecha:f*',{n:272,firma:'Quien recibe'}],
+  ['trabajoextra','T','visitas','Trabajo extra','Trabajos extra aprobados en campo','titulo:Qué se va a hacer*|cliente:Cliente:c*|valor:Valor*:$|medio:Cómo lo paga:medio|fecha:Fecha:f*',{n:[273,274],firma:'El cliente que aprueba',suma:'valor',foto:1}],
+  ['piezatraida','T','equipos','Pieza que se trae','Piezas que se traen al taller','titulo:Pieza*|cliente:Cliente:c*|telefono:Teléfono|estado2:Cómo está*|fecha:Fecha:f*',{n:275,foto:1,firma:'Quien la entrega',fin:'Ya tiene orden'}],
+  ['horometrofoto','T','equipos','Lectura del horómetro','Horómetros con foto','titulo:Máquina*|cliente:Cliente:c|horas:Horas*:n|orden:Orden:o|fecha:Fecha:f*',{n:276,foto:1,x:(d,f)=>{const a=deTipo('horometrofoto').filter(x=>plano(x.titulo)===plano(f.titulo)&&x.datos.horas<d.horas).sort((x,y)=>y.datos.horas-x.datos.horas)[0];return a?`Trabajó ${numero(d.horas-a.datos.horas)} horas desde el ${fechaDia(a.fecha)}`:''}}],
+  ['visitafallida','T','visitas','Visita sin éxito','Visitas que no se pudieron hacer','titulo:Cliente:c*|motivo:Motivo:[No había nadie,No dejaron entrar,Vía cerrada,Clima,Faltó repuesto]|cobra:Se cobra:s|valor:Valor:$|fecha:Fecha:f*',{n:277,foto:1,cuenta:'motivo'}],
+  ['herramientaviaje','T',null,'Herramienta para el viaje','Herramienta que sale de viaje','titulo:Viaje*|lista2:Una herramienta en cada renglón*:T|persona_id:Quién la lleva:p*|fecha:Sale el:f*',{n:280,marca:'lista2',chulo:'Volvió',fin:'Volvió completa'}],
+  ['tanqueo','T',null,'Punto de abastecimiento','Dónde tanquear y comprar','titulo:Nombre*|ruta2:En qué ruta*|que:Qué hay:[Combustible,Repuestos,Comida,Taller,Montallantas]|horario:Horario|telefono:Teléfono',{n:282,llama:1,cuenta:'que'}]],
+'Compras e inventario':[
+  ['estante','T','inventario','Foto de estante','Cómo debe verse cada estante','titulo:Estante*|nota:Qué va en cada nivel*:T|persona_id:Quién lo cuida:p',{n:285,foto:1}],
+  ['motivofalta','T','inventario','Diferencia explicada','Diferencias del conteo explicadas','titulo:Producto*:P|cantidad:Diferencia*:n|motivo:Motivo:[Se usó y no se anotó,Mal contado,Dañado,Entregado de más,Perdido,No se sabe]|persona_id:Quién revisó:p|fecha:Fecha:f*',{n:288,cuenta:'motivo'}],
+  ['cuarentena','T','inventario','Producto en cuarentena','Productos en cuarentena','titulo:Producto*:P|cantidad:Cantidad*:n|porque:Qué tiene*|proveedor:Proveedor:r|fecha:Desde:f*',{n:290,foto:1,fin:'Sirve: ya se puede usar',falla:'No sirve: devolver',nota:'Mientras esté aquí, no lo use ni lo venda. Al buscar ese producto para vender sale el aviso.'}],
+  ['mezclaaceite','L','inventario','Aceites que no se juntan','Aceites que no se deben mezclar','titulo:Aceite*:P|otro:No se junta con*:P|porque:Qué pasa si se mezclan*',{n:291}],
+  ['trasiego','T','inventario','Trasiego de aceite','Trasiegos de aceite','titulo:Aceite*:P|salio:Galones que salieron del tambor*:n|entro:Galones que quedaron envasados*:n|envases:Cuántos envases:n|fecha:Fecha:f*',{n:292,revisa:d=>d.entro>d.salio?'No puede quedar más de lo que salió.':'',x:d=>`Se perdieron ${numero(Math.round((d.salio-d.entro)*100)/100)} galones (${pctDe(d.salio-d.entro,d.salio,1)})`}],
+  ['envase','T','inventario','Envases retornables','Envases retornables','titulo:Cliente o proveedor*|clase:Qué es:[Tambor,Caneca,Cilindro de gas,Estiba]|cantidad:Cuántos tiene*:n|telefono:Teléfono|fecha:Desde:f*',{n:294,suma:'cantidad',fin:'Ya los devolvió',wa:(f,d)=>`Hola, ${f.titulo}. Tiene pendientes por devolver ${numero(d.cantidad)} (${d.clase.toLowerCase()}). ¿Cuándo los podemos recoger? TODOHIDRAULICOS.`}],
+  ['serialrep','T','inventario','Repuesto con serial','Repuestos con serial y lote','titulo:Producto*:P|serial:Serial*|lote:Lote|proveedor:Proveedor:r|orden:En qué orden se puso:o|fecha:Fecha:f*',{n:[296,297],foto:1,nota:'Si sale un lote dañado, búsquelo aquí y verá a quién se le instaló.'}],
+  ['confunde','L','inventario','Productos que se confunden','Productos que se confunden','titulo:Producto*:P|otro:Se confunde con*:P|diferencia:En qué se diferencian*:T',{n:298,foto:1}],
+  ['entradacaja','T','inventario','Llegada de mercancía','Cómo llegó cada caja','titulo:Qué llegó*|proveedor:Proveedor:r*|estado2:Cómo llegó:[Buena,Golpeada,Mojada,Abierta,Incompleta]|quien:Quién la recibió:p|fecha:Fecha:f*',{n:299,foto:1,cuenta:'estado2'}],
+  ['pidesede','T','inventario','Pedido entre sedes','Pedidos entre sedes','titulo:Producto*:P|cantidad:Cantidad*:n|desde:Sale de:[Neiva,Sede Sur]|para:Va para:[Sede Sur,Neiva]|hasta:Para cuándo:f*',{n:300,aviso:0,aprueba:1,si:'Aprobar y despachar',revisa:d=>d.desde===d.para?'Escoja dos sedes distintas.':'',nota:'Al despachar, use «Traslado» en Inventario para mover las cantidades.'}],
+  ['candado','J','inventario','Producto con candado','Productos que necesitan autorización','titulo:Producto*:P|porque:Por qué*',{n:306,nota:'Cuando alguien que no es administración lo pone en una venta, el sistema no lo deja seguir.'}],
+  ['costopuesto','O','gastos','Precio de proveedor','Comparar costo puesto en Neiva','titulo:Producto*:P|proveedor:Proveedor:r*|precio2:Precio*:$|flete:Flete:$|dias:Días que tarda*:n|hasta:El precio vale hasta:f*',{n:[307,308,314],aviso:3,x:(d,f)=>{const t=(d.precio2||0)+(d.flete||0),l=deTipo('costopuesto').filter(x=>plano(x.titulo)===plano(f.titulo)&&x.hasta>=HOY()).map(x=>[(x.datos.precio2||0)+(x.datos.flete||0),x]).sort((a,b)=>a[0]-b[0]);return `Puesto en Neiva: ${pesos(t)}${f.hasta<HOY()?'. Este precio ya venció: pregunte otra vez':l.length>1&&l[0][1].id===f.id?'. Es el más barato':''}`}}],
+  ['entregaprov','O','gastos','Entrega de proveedor','Cumplimiento de los proveedores','titulo:Proveedor:r*|pedido2:Qué se pidió*|hasta:Fecha prometida:f*|llego:Llegó el:f|completo:Llegó completo:s',{n:[310,311],aviso:0,fin:'Cerrar',x:(d,f)=>{const l=fichas.filter(x=>x.tipo==='entregaprov'&&x.estado!=='anulada'&&x.datos.llego&&plano(x.titulo)===plano(f.titulo)),b=l.filter(x=>x.datos.completo&&x.datos.llego<=x.hasta).length;return l.length?`Este proveedor cumple ${pctDe(b,l.length)} de las veces`:''}}],
+  ['ahorro','O','gastos','Ahorro logrado','Ahorros logrados al comprar','titulo:Qué se compró*|antes:Valor que pedían*:$|pago:Valor que se pagó*:$|como2:Cómo se logró|fecha:Fecha:f*',{n:312,x:d=>'Se ahorraron '+pesos(Math.max(0,d.antes-d.pago))}],
+  ['comprapareada','O','gastos','Compra para dos sedes','Compras compartidas entre sedes','titulo:Producto*:P|neiva:Para Neiva*:n|sur:Para Sede Sur*:n|proveedor:Proveedor:r|hasta:Llega el:f*',{n:313,aviso:0,fin:'Ya se repartió',x:d=>`Pedir ${numero(d.neiva+d.sur)} en total`}],
+  ['docprov','O','gastos','Documento de proveedor','Documentos de los proveedores','titulo:Proveedor:r*|clase:Documento:[Cámara de comercio,RUT,Certificado bancario,Certificado de calidad,Otro]|hasta:Vence:f*',{n:315,aviso:15,foto:1,cuenta:'clase'}],
+  ['respaldoprov','O','gastos','Proveedor de respaldo','Proveedores de respaldo','titulo:Producto o marca*|principal:Proveedor principal:r*|otro:Si no tiene, llamar a*|telefono:Teléfono*',{n:316,llama:1}],
+  ['flete','O','gastos','Flete por pagar','Fletes por pagar','titulo:Transportadora*|guia:Guía|enlace:Enlace para seguirlo:e|valor:Valor*:$|hasta:Pagar antes de:f*',{n:[319,320],aviso:2,suma:'valor',fin:'Ya se pagó'}],
+  ['reclamoprov','O','gastos','Reclamo a proveedor','Reclamos a proveedores','titulo:Proveedor:r*|motivo:Qué pasó*:T|respuesta2:Qué respondió:T|credito:Valor de la nota de crédito:$|fecha:Fecha:f*',{n:321,foto:1,fin:'Ya se resolvió'}],
+  ['ensayo','T','inventario','Repuesto en ensayo','Repuestos por probar','titulo:Repuesto*|proveedor:Proveedor:r|orden:En qué orden se probó:o|resultado:Cómo ha salido:T|hasta:Decidir el:f*',{n:322,aviso:2,fin:'Sirve: comprar más',falla:'No sirve'}],
+  ['provbloqueado','O','gastos','Proveedor bloqueado','Proveedores bloqueados','titulo:Proveedor:r*|porque:Por qué*:T',{n:324,fin:'Ya se resolvió',nota:'Al hacer una compra a este proveedor sale el aviso.'}]],
+'Clientes y ventas':[
+  ['tareahoras','T','equipos','Tarea por horas','Plan de mantenimiento por horas','titulo:Máquina*|cliente:Cliente:c|telefono:Teléfono|cada2:Cada cuántas horas:[250,500,1000,2000]|tareas:Una tarea en cada renglón*:T|ultima:Horas en el último*:n|hoy2:Horas de hoy*:n',{n:[46,53],marca:'tareas',chulo:'Hecha',x:d=>{const f=d.ultima+ +d.cada2-d.hoy2;return f<=0?`¡Rojo! Se pasó por ${numero(-f)} horas`:f<=+d.cada2*.1?`Amarillo: faltan ${numero(f)} horas`:`Verde: faltan ${numero(f)} horas`},wa:(f,d)=>`Hola, ${d.cliente||''}. Le escribimos de TODOHIDRAULICOS. A su máquina ${f.titulo} le toca el mantenimiento de ${d.cada2} horas. ¿Se lo agendamos?`}],
+  ['horasprepago','O','dinero','Bolsa de horas','Bolsas de horas prepagadas','titulo:Empresa:c*|compradas:Horas compradas*:n|usadas:Horas usadas:n|valor:Valor pagado:$|hasta:Se usan antes de:f*',{n:50,aviso:15,x:d=>`Quedan ${numero(d.compradas-(d.usadas||0))} horas`,botones:f=>[boton('Usar horas',()=>formulario('Usar horas',[['h','Cuántas','numero',{req:true,min:.25,paso:.25}]],r=>{if(r.h>f.datos.compradas-(f.datos.usadas||0))throw noVale('No le quedan tantas horas.');return guardarFicha(f,{datos:{...f.datos,usadas:(f.datos.usadas||0)+r.h}})}),'fuerte')]}],
+  ['critico','T','clientes','Repuesto crítico','Repuestos críticos de cada empresa','titulo:Empresa:c*|producto:Repuesto*:P|minimo:Mínimo que debe haber*:n',{n:54,x:d=>{const p=elegido(d.producto);return p?p.existencia<d.minimo?`¡Falta! Hay ${cuanto(p.existencia,p)}`:`Hay ${cuanto(p.existencia,p)}`:'Escoja el producto de la lista'}}],
+  ['guardadocliente','T','inventario','Repuesto de un cliente','Repuestos que el taller les cuida','titulo:Empresa:c*|que:Qué es*|cantidad:Cantidad*:n|donde:Dónde está*|fecha:Desde:f*',{n:55,foto:1,fin:'Ya se entregó',nota:'No es del taller: no lo venda ni lo sume al inventario.'}],
+  ['aprobador','O','clientes','Quién aprueba','Quién aprueba en cada empresa','titulo:Empresa:c*|nombre2:Persona*|cargo:Cargo|telefono:Teléfono*|monto:Aprueba hasta*:$|turno2:Horario:[Todo el día,De día,De noche]',{n:[57,61],llama:1}],
+  ['preciopactado','O','clientes','Precio pactado','Precios pactados con empresas','titulo:Empresa:c*|servicio:Servicio o producto*|valor:Valor acordado*:$|hasta:Rige hasta:f*',{n:66,aviso:15}],
+  ['encuestaobra','T','clientes','Encuesta en obra','Encuestas del supervisor de obra','titulo:Obra:c*|quien:Supervisor*|calidad2:Trabajo (1 a 5)*:5|tiempo2:Puntualidad (1 a 5)*:5|orden2:Orden y seguridad (1 a 5)*:5|nota:Comentario:T|fecha:Fecha:f*',{n:67,firma:'El supervisor',x:d=>`Promedio: ${numero(Math.round((d.calidad2+d.tiempo2+d.orden2)/3*10)/10)} de 5`}],
+  ['plazoobra','O','dinero','Plazo por obra','Días de crédito por obra','titulo:Obra o proyecto*|cliente:Empresa:c*|dias:Días de plazo*:n|cupo2:Cupo:$',{n:68}],
+  ['operador','J','equipos','Falla por operador','Fallas por operador','titulo:Empresa:c*|operador2:Operador*|maquina:Máquina*|falla2:Qué falló*|fecha:Fecha:f*',{n:56,cuenta:'operador2',nota:'Solo lo ve la administración. Úselo para capacitar, no para culpar.'}],
+  ['contraoferta','O','equipos','Contraoferta','Contraofertas de clientes','orden:Orden:o|titulo:Cliente:c*|pedimos:Valor que se cotizó*:$|ofrece:Valor que ofrece*:$|telefono:Teléfono|fecha:Fecha:f*',{n:332,aprueba:1,si:'Aceptar',no:'No aceptar',x:d=>`Pide ${pctDe(d.pedimos-d.ofrece,d.pedimos,1)} menos`}],
+  ['visitacomercial','T','clientes','Visita comercial','Visitas comerciales','titulo:Cliente:c*|objetivo2:Objetivo*|resultado:Resultado:T|importa:Importancia:[Alta,Media,Baja]|fecha:Día:f*|hasta:Siguiente paso el:f',{n:[333,334],aviso:0,fin:'Terminada',cuenta:'importa'}],
+  ['preciofuturo','O','inventario','Precio con fecha','Precios que cambian en una fecha','titulo:Producto*:P|nuevo:Precio nuevo*:$|hasta:Empieza a regir:f*',{n:336,aviso:0,x:(d,f)=>f.hasta<=HOY()?'Ya toca aplicarlo':'',botones:f=>{const p=elegido(f.titulo);return p&&f.estado==='activa'?[boton('Aplicar el precio',()=>fichaProducto(p.id),'fuerte')]:[]}}],
+  ['motivodescuento','O','clientes','Motivo de descuento','Por qué se dio cada descuento','titulo:Cliente:c*|porcentaje:Descuento (%)*:n|motivo:Motivo:[Cliente frecuente,Compra grande,Pago de contado,Reclamo,Competencia,Amistad]|compro:Compró:s|fecha:Fecha:f*',{n:339,cuenta:'motivo'}],
+  ['promesaventa','T','equipos','Acta de venta','Lo que ventas le prometió al cliente','orden:Orden:o*|titulo:Cliente:c*|promesa2:Qué se prometió, un renglón por cosa*:T|persona_id:Quién lo prometió:p*',{n:343,marca:'promesa2',chulo:'Cumplido',alerta:1}],
+  ['recuperada','O','clientes','Venta recuperada','Ventas recuperadas después de un no','titulo:Cliente:c*|valor:Valor*:$|como2:Qué se hizo para lograrla*:T|fecha:Fecha:f*',{n:344,suma:'valor'}],
+  ['colega','O','clientes','Precio para taller colega','Precios para otros talleres','titulo:Taller*|porcentaje:Descuento (%)*:n|telefono:Teléfono|nota:Condiciones:T',{n:338,llama:1,nota:'Para que el descuento salga solo en ventas, cree el mismo nombre en «Precios por cliente».'}]],
+'Mercadeo':[
+  ['permisofoto','T',null,'Permiso para publicar','Permisos para publicar fotos','titulo:Cliente:c*|orden:Orden:o|que:Qué autoriza*:[Fotos del equipo,Fotos y nombre,Video,Testimonio]|fecha:Fecha:f*',{n:347,firma:'El cliente'}],
+  ['bancofoto','T',null,'Foto para publicar','Banco de fotos','titulo:Qué muestra*|servicio:Servicio*|marca2:Marca|calidad2:Calidad:[Muy buena,Buena,Regular]|permiso:Tiene permiso del cliente:s',{n:351,foto:1,cuenta:'calidad2'}],
+  ['canal','O',null,'Canal de publicidad','Canales y cuánto cuesta cada cliente nuevo','titulo:Canal (volante, carro, feria, Instagram)*|codigo2:Palabra del código, sin espacios*|valor:Cuánto se invirtió:$|llegaron:Clientes que llegaron:n|fecha:Desde:f*',{n:[353,354],revisa:d=>/^[a-z0-9-]{2,30}$/i.test(d.codigo2)?'':'Use una sola palabra, con letras y números.',x:d=>d.valor&&d.llegaron?`Cada cliente nuevo costó ${pesos(Math.round(d.valor/d.llegaron))}`:'',botones:f=>[boton('Código para imprimir',()=>crearArchivo(()=>pdfCanal(f),$('#fallo')),'fuerte')]}],
+  ['audiencia','O','clientes','Grupo de clientes','Grupos de clientes','titulo:Grupo (agrícola, petróleo, construcción)*|nombres:Un cliente en cada renglón*:T|mensaje:Qué se les dice*:T',{n:355,botones:f=>[boton('Enviar uno por uno',()=>enviarGrupo(f),'fuerte')]}],
+  ['campanacal','O',null,'Campaña del mes','Calendario de campañas','titulo:Qué se anuncia*|persona_id:Quién la prepara:p|canales:Dónde sale|hasta:Sale el:f*',{n:357,aviso:7,fin:'Ya salió'}],
+  ['testimonio','O',null,'Testimonio','Testimonios en video','titulo:Cliente:c*|telefono:Teléfono*|enlace:Enlace del video:e|permiso:Autorizó publicarlo:s|fecha:Se le pidió el:f*',{n:359,fin:'Ya se publicó',wa:f=>`Hola, ${f.titulo}. ¿Nos ayuda con un video corto, de medio minuto, contando cómo le fue con TODOHIDRAULICOS? Lo puede grabar con su celular y mandarlo por aquí. Gracias.`}],
+  ['kitaliado','O',null,'Material para aliados','Material para aliados','titulo:Aliado*|entrego:Qué se le entregó*:T|telefono:Teléfono|recomendo:Clientes que ha recomendado:n|fecha:Fecha:f*',{n:360,llama:1,suma:'recomendo'}],
+  ['feria','T',null,'Contacto de feria','Contactos de ferias','titulo:Nombre*|telefono:Teléfono*|empresa:Empresa|interesa:Qué le interesa*|evento:Feria*|acepta:Acepta que le escriban:s|fecha:Fecha:f*',{n:361,fin:'Ya se le escribió',cuenta:'evento',revisa:d=>d.acepta?'':'Pida permiso para guardar sus datos y escribirle.',wa:(f,d)=>`Hola, ${f.titulo}. Fue un gusto saludarle en ${d.evento}. Le compartimos nuestro portafolio: ${location.origin}. TODOHIDRAULICOS.`}],
+  ['sorteo','O',null,'Participante','Sorteos: participantes','titulo:Nombre*|telefono:Teléfono*|sorteo2:Sorteo*|acepta:Aceptó las condiciones:s',{n:362,revisa:d=>d.acepta?'':'Debe aceptar las condiciones.',nota:'Antes de hacer un sorteo, pregunte a su contador si necesita permiso.',cuenta:'sorteo2'}],
+  ['noticia','L',null,'Noticia','Noticias del sector','titulo:Título*|enlace:Enlace*:e|porque:Por qué nos sirve:T|fecha:Fecha:f*',{n:363}]],
+'Dinero':[
+  ['cajapersona','O','dinero','Dinero a cargo','Dinero a cargo de cada persona','titulo:Por qué lo tiene*|persona_id:Quién:p*|recibio:Recibió*:$|entrego:Entregó:$|fecha:Fecha:f*',{n:370,fin:'Ya cuadró',firma:'Quien responde',x:d=>{const s=d.recibio-(d.entrego||0);return s>0?'Le falta entregar '+pesos(s):s<0?'Entregó de más '+pesos(-s):'Cuadrado'}}],
+  ['datafono','O','dinero','Cierre del datáfono','Datáfono contra el banco','titulo:Datáfono*|vendio:Vendido ese día*:$|banco2:Llegó al banco:$|fecha:Día:f*',{n:[371,372],x:d=>d.banco2?`El banco descontó ${pesos(d.vendio-d.banco2)} (${pctDe(d.vendio-d.banco2,d.vendio,2)})`:'Falta que llegue al banco'}],
+  ['sinidentificar','O','dinero','Pago sin dueño','Transferencias sin identificar','titulo:Qué dice el banco*|valor:Valor*:$|fecha:Fecha:f*',{n:374,suma:'valor',fin:'Ya se supo de quién es',x:d=>{const l=ordenes.filter(o=>o.valor&&o.estado!=='anulado'&&o.valor-abonado(o.id)===d.valor).slice(0,3);return l.length?`Puede ser de: ${l.map(o=>`${ot(o)} ${o.nombre}`).join(', ')}`:''}}],
+  ['provision','J','dinero','Provisión','Provisiones para primas y cesantías','titulo:Para qué (prima, cesantías, vacaciones)*|valor:Separar cada mes*:$|lleva:Cuánto lleva separado:$|hasta:Se necesita el:f*',{n:375,aviso:15,suma:'valor'}],
+  ['imprevisto','J','dinero','Fondo','Fondo para imprevistos','titulo:Fondo*|valor:Meta*:$|lleva:Lleva*:$',{n:383,x:d=>`Va en ${pctDe(d.lleva,d.valor)}`}],
+  ['entresedes','O','dinero','Cuenta entre sedes','Cuentas entre sedes','titulo:Concepto*|debe:Quién debe:[Sede Sur a Neiva,Neiva a Sede Sur]|valor:Valor*:$|fecha:Fecha:f*',{n:385,fin:'Ya se pagó',suma:'valor'}],
+  ['leasing','J','gastos','Leasing','Leasing y cuotas de vehículos o máquinas','titulo:Qué es*|banco2:Entidad*|cuota2:Cuota*:$|saldo2:Saldo:$|faltan2:Cuotas que faltan:n|hasta:Próxima cuota:f*|cada:Se repite:cada',{n:386,aviso:5,vuelve:1,hecho:'Ya se pagó la cuota'}],
+  ['notacredito','O','dinero','Corrección','Correcciones con aprobación','titulo:Cliente o factura*|valor:Valor*:$|motivo:Motivo*:T|fecha:Fecha:f*',{n:388,aprueba:1,nota:'Es un control interno. No reemplaza la nota crédito electrónica de la DIAN.'}],
+  ['repartegasto','O','gastos','Gasto repartido','Gastos comunes repartidos','titulo:Qué gasto (luz, arriendo)*|valor:Valor total*:$|parte:Parte de Neiva (%)*:n|fecha:Mes:f*',{n:377,revisa:d=>d.parte<0||d.parte>100?'El porcentaje va de 0 a 100.':'',x:d=>`Neiva: ${pesos(Math.round(d.valor*d.parte/100))} · Sede Sur: ${pesos(Math.round(d.valor*(1-d.parte/100)))}`}],
+  ['soportemes','O','gastos','Soporte','Soportes del mes para el contador','titulo:Qué soporte es*|mes2:Mes (ejemplo: 2026-12)*|clase:Clase:[Factura de compra,Recibo,Extracto del banco,Nómina,Impuesto]|valor:Valor:$',{n:381,foto:1,cuenta:'clase',revisa:d=>/^20\d\d-(0[1-9]|1[0-2])$/.test(d.mes2)?'':'Escriba el mes así: 2026-12'}]],
+'Empleados':[
+  ['carrera','E',null,'Plan de carrera','Planes de carrera','titulo:Meta (ejemplo: ser técnico)*|persona_id:Empleado:p*|necesita:Qué necesita, un renglón por cosa*:T|hasta:Revisar el:f*',{n:390,aviso:7,marca:'necesita',chulo:'Logrado'}],
+  ['companero','L',null,'Compañero guía','Compañeros guía','titulo:Quién es el nuevo*|persona_id:Quién lo acompaña:p*|ensena:Qué debe enseñarle, un renglón por cosa*:T|hasta:Hasta cuándo:f*',{n:391,marca:'ensena',chulo:'Ya lo sabe',fin:'Terminó'}],
+  ['pruebapractica','E',null,'Prueba práctica','Pruebas prácticas','titulo:Tarea*|persona_id:Quién la hizo:p*|criterios:Un criterio en cada renglón*:T|nota2:Nota (1 a 5)*:5|comentario:Comentario:T|fecha:Fecha:f*',{n:392,marca:'criterios',chulo:'Cumple',foto:1}],
+  ['clip','L',null,'Video de trabajo','Biblioteca en video','titulo:Qué enseña*|tema:Tema:[Cilindros,Bombas,Mangueras,Motores,Torno,Seguridad,Atención]|enlace:Enlace del video*:e',{n:393,cuenta:'tema'}],
+  ['reemplazo','L',null,'Reemplazo','Quién cubre a quién','titulo:Cargo*|persona_id:Lo hace:p*|cubre:Quién lo cubre*|falta:Qué le falta aprender',{n:394}],
+  ['ayudacomp','T',null,'Ayuda pedida','Ayudas entre compañeros','titulo:Qué necesita*|orden:Orden:o|donde:Dónde está*',{n:396,fin:'Ya me ayudaron',x:(d,f)=>'La pide '+(nombreDe(f.creado_por)||'el equipo')+' · '+momento(f.creado_en)}],
+  ['bonoequipo','L',null,'Meta del equipo','Bono por meta del equipo','titulo:Meta*|meta2:Cuánto hay que lograr*:n|lleva2:Cuánto llevan*:n|premio:Premio*|hasta:Hasta:f*',{n:399,x:d=>`Van en ${pctDe(d.lleva2,d.meta2)}`,nota:'Es de todo el equipo: no compara personas.'}],
+  ['conversacion','E',null,'Conversación mensual','Conversaciones mensuales','titulo:De qué se habló*|persona_id:Empleado:p*|acuerdos:Un acuerdo en cada renglón*:T|hasta:Próxima conversación:f*',{n:400,aviso:2,marca:'acuerdos',chulo:'Cumplido'}],
+  ['pideherramienta','M',null,'Herramienta pedida','Herramienta que necesita cada persona','titulo:Qué necesita*|para:Para qué*:T',{n:401,aprueba:1}],
+  ['herramientapropia','T',null,'Herramienta personal','Herramienta propia de cada empleado','titulo:Herramienta*|persona_id:De quién es:p*|marca2:Marca y seña|fecha:Entró el:f*',{n:402,foto:1,fin:'Ya se la llevó'}],
+  ['encuestasalida','J',null,'Encuesta de salida','Encuestas de salida','titulo:Quién se fue*|motivo:Motivo principal:[Mejor sueldo,Estudio,Ambiente,Distancia,Salud,Terminó contrato,Otro]|mejorar:Qué debería mejorar:T|volveria:Volvería a trabajar aquí:s|fecha:Fecha:f*',{n:403,cuenta:'motivo'}],
+  ['manualcargo','L',null,'Manual de cargo','Manual por cargo','titulo:Cargo*|funciones:Funciones, una en cada renglón*:T|permisos2:Qué puede decidir:T|pasos:Cómo es un día normal:T',{n:406,lee:'Leído',foto:1}],
+  ['cincominutos','T',null,'Reunión del día','Reuniones de cinco minutos','titulo:Área*|puntos:Un pendiente en cada renglón, con responsable*:T|fecha:Día:f*',{n:408,marca:'puntos',chulo:'Hecho'}],
+  ['hojavida','J',null,'Hoja de vida','Banco de hojas de vida','titulo:Nombre*|cargo:Para qué cargo sirve*|telefono:Teléfono*|opinion:Qué tal es:T|acepta:Autorizó guardar sus datos:s|fecha:Fecha:f*',{n:409,foto:1,llama:1,revisa:d=>d.acepta?'':'Necesita su autorización para guardar los datos.'}],
+  ['entrevista','J',null,'Entrevista','Entrevistas con guía','titulo:Candidato*|cargo:Cargo*|experiencia:Experiencia (1 a 5)*:5|seguridad2:Seguridad (1 a 5)*:5|actitud:Actitud (1 a 5)*:5|nota:Respuestas importantes:T|fecha:Fecha:f*',{n:410,x:d=>`Promedio: ${numero(Math.round((d.experiencia+d.seguridad2+d.actitud)/3*10)/10)} de 5`,nota:'Haga las mismas preguntas a todos. No pregunte por embarazo, religión, política ni salud.'}],
+  ['transporte','T',null,'Transporte del personal','Quién va con quién','titulo:Para dónde*|placa:Vehículo*|van:Quiénes van*:T|entra:Hora de salida:h|fecha:Día:f*',{n:411}]],
+'Seguridad en el trabajo':[
+  ['inspeccion','T',null,'Inspección','Inspecciones de máquinas','titulo:Máquina*|puntos:Un punto en cada renglón*:T|fecha:Fecha:f*',{n:413,marca:'puntos',chulo:'Bien',firma:'Quien inspecciona',foto:1,defecto:{puntos:'Guardas puestas\nParada de emergencia funciona\nCables en buen estado\nSin fugas\nPiso limpio y seco\nHerramienta en su sitio'},botones:f=>[boton('Código para pegar',()=>crearArchivo(()=>pdfCodigoLista(f),$('#fallo')))]}],
+  ['parar','T',null,'Tarjeta de parar','Tarjetas de parar','titulo:Qué se detuvo*|peligro:Qué peligro había*:T|arreglo:Cómo se arregló:T|fecha:Fecha:f*',{n:414,foto:1,fin:'Ya es seguro',nota:'Cualquiera puede parar un trabajo peligroso. Nadie será sancionado por usarla.'}],
+  ['riesgocorregido','T',null,'Riesgo corregido','Riesgos corregidos, antes y después','titulo:Qué riesgo era*|hizo:Qué se hizo*:T|persona_id:Responsable:p|fecha:Fecha:f*',{n:415,foto:1}],
+  ['ruido','L',null,'Ruido en una zona','Ruido por zona','titulo:Zona*|decibeles:Decibeles*:n|proteccion:Protección que se usa*|fecha:Se midió el:f*',{n:416,x:d=>d.decibeles>=85?'Desde 85 decibeles es obligatorio proteger los oídos':''}],
+  ['fueraservicio','T','equipos','Máquina fuera de servicio','Máquinas fuera de servicio','titulo:Máquina*|porque:Por qué*|persona_id:Quién la apagó:p*|fecha:Desde:f*',{n:418,fin:'Ya sirve',botones:f=>[boton('Letrero',()=>crearArchivo(()=>pdfLetrero('NO USAR',f.titulo,f.datos.porque),$('#fallo')))]}],
+  ['investiga','J',null,'Investigación','Investigación de accidentes','titulo:Qué pasó*|porques:¿Por qué? Un renglón por cada respuesta*:T|acciones:Una acción en cada renglón, con responsable*:T|hasta:Terminar antes de:f*',{n:420,aviso:3,marca:'acciones',chulo:'Hecha',foto:1,fin:'Cerrada'}],
+  ['lider','L',null,'Líder de emergencia','Líderes de emergencia','titulo:Qué hace:[Apaga el fuego,Evacúa,Primeros auxilios,Llama a emergencias]|persona_id:Quién:p*|turno2:Turno*|telefono:Teléfono',{n:422,llama:1}],
+  ['quimico','L',null,'Producto químico','Productos químicos por área','titulo:Producto*|area2:Área*|cantidad:Cantidad máxima*|etiqueta:Tiene etiqueta:s|lejos:Lejos de qué debe estar*',{n:423,foto:1,x:d=>d.etiqueta?'':'Falta ponerle etiqueta'}],
+  ['trampa','O',null,'Limpieza de trampa','Trampa de grasas','titulo:Trampa*|kilos:Cantidad retirada (kg)*:n|gestor:Quién se la llevó*|fecha:Fecha:f*|hasta:Próxima limpieza:f*|cada:Se repite:cada',{n:424,aviso:5,vuelve:1,foto:1}],
+  ['agua','O',null,'Consumo del mes','Agua, luz y combustible del mes','titulo:Mes (ejemplo: diciembre 2026)*|m3:Agua (m³):n|kwh:Energía (kWh):n|galones:Combustible (galones):n|meta2:Meta de agua (m³):n|fecha:Fecha:f*',{n:[425,427],x:d=>`Huella estimada: ${numero(Math.round((d.kwh||0)*.126+(d.galones||0)*10.15))} kg de CO₂${d.meta2&&d.m3?d.m3>d.meta2?' · Se pasó de la meta de agua':' · Cumplió la meta de agua':''}`,nota:'El estimado usa valores promedio. Para un informe oficial pida los factores vigentes.'}],
+  ['trapo','T',null,'Trapos contaminados','Trapos contaminados','titulo:Área*|bolsas:Bolsas*:n|kilos:Kilos:n|gestor:Quién se los llevó|fecha:Fecha:f*',{n:426,suma:'bolsas'}]],
+'Calidad':[
+  ['iso','O',null,'Requisito','Tablero ISO: requisitos y evidencias','titulo:Requisito*|norma:Norma:[ISO 9001,ISO 14001,ISO 45001]|estado2:Cómo va:[Falta,En proceso,Cumple]|evidencia:Qué lo demuestra:T|hasta:Tenerlo listo el:f*',{n:[428,429],aviso:7,foto:1,cuenta:'estado2'}],
+  ['quejacausa','O',null,'Queja con causa','Quejas con su causa y su arreglo','titulo:Cliente:c*|queja:Qué reclamó*:T|causa:Por qué pasó*:T|accion:Qué se cambió para que no vuelva a pasar*:T|costo:Cuánto costó:$|fecha:Fecha:f*',{n:[430,431],suma:'costo',fin:'Ya se corrigió'}],
+  ['muestreo','T','equipos','Trabajo revisado al azar','Muestreo de calidad','orden:Orden:o*|titulo:Qué se revisó*|resultado:Resultado:[Bien,Con detalles,Mal]|detalle:Qué se encontró:T|fecha:Fecha:f*',{n:433,cuenta:'resultado'}],
+  ['metaambiente','O',null,'Meta','Metas de seguridad y ambiente','titulo:Meta*|meta2:Cuánto*:n|lleva2:Va en*:n|persona_id:Responsable:p*|hasta:Hasta:f*',{n:436,aviso:7,x:d=>`Avance: ${pctDe(d.lleva2,d.meta2)}`}]],
+'Gerencia':[
+  ['alertalimite','J',null,'Alerta','Alertas con su límite','titulo:Qué vigilar:[Caja baja (pesos),Equipos atrasados,Cartera vencida (pesos),Productos por pedir,Visitas por confirmar,Días sin vender]|limite:Avisar desde*:n',{n:439,nota:'Cuando pasa el límite, sale en «Para decidir hoy», en Resumen. «Caja baja» avisa cuando hay menos de ese valor; las demás, cuando hay ese número o más.'}],
+  ['objetivo','J',null,'Objetivo','Objetivos del año','titulo:Objetivo*|persona_id:Responsable:p*|t1:Primer trimestre (%):n|t2:Segundo trimestre (%):n|t3:Tercer trimestre (%):n|t4:Cuarto trimestre (%):n|hasta:Fecha final:f*',{n:447,aviso:15,x:d=>`Avance: ${numero(Math.max(d.t1||0,d.t2||0,d.t3||0,d.t4||0))} %`}],
+  ['decision','J',null,'Decisión','Decisiones importantes','titulo:Qué se decidió*|porque:Por qué*:T|hasta:Revisar si funcionó el:f*',{n:448,aviso:0,fin:'Funcionó',falla:'No funcionó'}],
+  ['riesgonegocio','J',null,'Riesgo','Riesgos del negocio','titulo:Qué puede salir mal*|posible:Qué tan posible (1 a 5)*:5|grave:Qué tan grave (1 a 5)*:5|plan:Qué se hará*:T|persona_id:Responsable:p',{n:449,x:d=>{const n=d.posible*d.grave;return `Nivel ${n} de 25: ${n>=15?'alto':n>=8?'medio':'bajo'}`}}],
+  ['pregunta','J','cifras','Consulta guardada','Consultas guardadas','titulo:Nombre*|cual:Qué análisis (como sale en la pantalla Análisis)*|periodo2:Periodo:[Semana,Mes,Año]',{n:451,botones:f=>[boton('Ver ahora',()=>verConsulta(f),'fuerte')]}]],
+'Página web y sistema':[
+  ['restaura','J',null,'Prueba de copia','Pruebas de la copia de seguridad','titulo:Qué se probó*|resultado:Resultado:[Sirve completa,Faltaban datos,No abrió]|fecha:Fecha:f*|hasta:Próxima prueba:f*',{n:478,aviso:3,cuenta:'resultado'}],
+  ['tercero','J',null,'Acceso de un tercero','Accesos por tiempo para terceros','titulo:Quién (contador, auditor)*|correo:Correo del perfil*|puede2:Qué puede ver*|hasta:Quitarle el acceso el:f*',{n:480,aviso:0,fin:'Ya se le quitó',nota:'Créele un perfil en Empleados con los permisos mínimos. El día anotado, aquí le avisa para suspenderlo.'}],
+  ['plancaida','L',null,'Paso','Qué hacer si se cae internet o la luz','titulo:Situación*|pasos:Un paso en cada renglón*:T|telefono:A quién llamar',{n:486,llama:1}],
+  ['simulacorreo','O',null,'Simulacro','Simulacros de correo falso','titulo:Qué decía el correo*|cayeron:Cuántos hicieron clic*:n|total2:A cuántos se les mostró*:n|senal:Qué señales tenía*:T|fecha:Fecha:f*',{n:488,x:d=>`Lo reconoció ${pctDe(d.total2-d.cayeron,d.total2)}`}],
+  ['novedadvideo','L',null,'Novedad','Novedades de la aplicación','titulo:Qué cambió*|texto:Cómo se usa*:T|enlace:Enlace del video:e|fecha:Fecha:f*',{n:477,lee:'Entendido'}],
+  ['encuestaapp','M',null,'Opinión de la aplicación','Qué mejorar en la aplicación','titulo:Qué es lo más útil*|mejorar:Qué le cambiaría*:T|nota2:Nota (1 a 5)*:5|fecha:Fecha:f*',{n:476}]]
+};
+// Listas que ya existían y ahora quedan en el área donde se buscan
+const SEMUDA={caudal:'Bombas y válvulas',bloquehidraulico:'Bombas y válvulas',manguera:'Cilindros y mangueras',cromado:'Cilindros y mangueras',medidasello:'Cilindros y mangueras',soldadura:'Motores y torno',fabricada:'Motores y torno',sobrante:'Motores y torno',codigofalla:'Diagnóstico',temperatura:'Diagnóstico',analisisaceite:'Diagnóstico',causafalla:'Diagnóstico',casotaller:'Diagnóstico',segundaopinion:'Diagnóstico',fuerahorario:'Recepción y patio',abandonado:'Recepción y patio',bodegaje:'Recepción y patio',entregaparcial:'Recepción y patio',publicacion:'Mercadeo',campanaweb:'Mercadeo',muestra:'Mercadeo',regalo:'Mercadeo',googleresena:'Mercadeo',competencia:'Mercadeo'};
+const ORDENAREAS=['Recepción y patio','Taller','Diagnóstico','Cilindros y mangueras','Bombas y válvulas','Motores y torno','Oil & Gas','Agrícola y neumática','Viajes y vehículos','Compras e inventario','Clientes y ventas','Mercadeo','Dinero','Empleados','Seguridad en el trabajo','Calidad','Gerencia','La página web','Página web y sistema'];
+;
 // ===== panel/listas.js
 // Controles y listas: cada renglón de LIBRO es una libreta completa. Todas usan la tabla de fichas.
 // [clase, quién la usa, módulo, uno, otros, preguntas, opciones]
@@ -4252,10 +4509,10 @@ function verLibro(f){
   let extra='';try{extra=g.x7.x?.(d,f)||''}catch{/* faltan datos para la cuenta */}
   return [m,[f.estado!=='activa'&&[d.como||(f.estado==='anulada'?'Quitado':'Terminado'),d.cuando&&fechaDia(d.cuando),d.respuesta].filter(Boolean).join(' · '),extra,...g.p.filter(q=>q.k!=='titulo'&&q.k!==g.dinero).map(q=>decir(q,f)),g.quien==='M'&&'Lo pidió '+(nombreDe(f.persona_id)||'alguien del equipo'),f.estado==='activa'&&f.hasta&&g.x7.aviso!=null&&cuando(f.hasta)]];
 }
-for(const [a,l] of Object.entries(MASLIBRO))(LIBRO[a]??=[]).push(...l);
+for(const [a,l] of [...Object.entries(MASLIBRO),...Object.entries(LIBRONUEVO)])(LIBRO[a]??=[]).push(...l);
 for(const [area,l] of Object.entries(LIBRO))for(const [t0,quien,modulo,uno,otros,texto,x={}] of l){
   const t=t0.toLowerCase(),p=preguntasDe(texto),dinero=p.find(q=>q.tipo==='$')?.k;
-  REGLA[t]={area,quien,modulo,p,x7:x,dinero};
+  REGLA[t]={area:SEMUDA[t]||area,quien,modulo,p,x7:x,dinero};
   FICHA[t]={uno,otros,nueva:'Agregar',nota:x.nota,campos:(f,e)=>p.map(q=>campoLibro(q,f||e)),ver:verLibro,mas:botonesLibro,propia:botonesLibro,
     arma:(d,f)=>{for(const q of p)if(q.tipo==='e'&&d[q.k]&&!/^https:\/\/[^\s<>"]+$/.test(d[q.k]))throw noVale('El enlace debe empezar por https://');const no=x.revisa?.(d,f);if(no)throw noVale(no);return t==='gastofijo'?{...d,dia:+d.hasta.slice(8)}:quien==='M'||quien==='P'?{...d,persona_id:f?.persona_id||miId}:d}};
 }
@@ -4267,7 +4524,7 @@ const libroCrea=t=>libroPuede(t)&&(libroEscribe(t)||REGLA[t].quien==='M');
 let listaDe='',ultimaLista=null;
 const buscaL=$('#buscarlista'),estadoL=$('#estadolista');
 const textoFicha=f=>plano([f.titulo,nombreDe(f.persona_id),...verLibro(f)[1]].filter(Boolean).join(' '));
-const abiertas=new Set(['Taller']);
+const abiertas=new Set([ORDENAREAS[0]]);
 function pintarListas(){
   if(!rol||vista!=='listas')return;
   const q=plano(buscaL.value.trim()),todas=Object.keys(REGLA).filter(libroPuede);
@@ -4275,7 +4532,7 @@ function pintarListas(){
   if(!listaDe){
     const halla=q?fichas.filter(f=>REGLA[f.tipo]&&f.estado!=='anulada'&&todas.includes(f.tipo)&&textoFicha(f).includes(q)).slice(0,20):[];
     $('#hallado').replaceChildren(...halla.length?[el('h2',{textContent:'Encontrado'}),...halla.map(f=>{const y=filaFicha(f);y.querySelector('.cabeza').before(el('small',{textContent:FICHA[f.tipo].otros}));return y})]:[]);
-    const grupos=Object.keys(LIBRO).map(a=>[a,todas.filter(t=>REGLA[t].area===a&&(!q||plano(FICHA[t].otros+' '+FICHA[t].uno+' '+a).includes(q)))]).filter(x=>x[1].length);
+    const grupos=[...ORDENAREAS,...Object.keys(LIBRO).filter(a=>!ORDENAREAS.includes(a))].map(a=>[a,todas.filter(t=>REGLA[t].area===a&&(!q||plano(FICHA[t].otros+' '+FICHA[t].uno+' '+a).includes(q)))]).filter(x=>x[1].length);
     $('#temaslistas').replaceChildren(...grupos.length?grupos.map(([a,l])=>el('details',{className:'li-tema',open:!!$('#buscarlista').value.trim()||abiertas.has(a),ontoggle:e=>{if($('#buscarlista').value.trim())return;abiertas[e.target.open?'add':'delete'](a)}},el('summary',{textContent:`${a} (${l.length})`}),el('div',{className:'li-botones'},...l.map(t=>{const n=deTipo(t).length,b=boton(FICHA[t].otros,()=>abrirLista(t));if(n)b.append(el('span',{className:'li-cuenta',textContent:n}));return b})))):halla.length?[]:[vacio('No hay listas con ese nombre.')]);
     return;
   }
@@ -4319,7 +4576,8 @@ function mensajesListos(){
   }
   if(tiene('dinero')){
     for(const c of porCliente(deudas()).filter(c=>c.atraso))pon('cobro:'+celular(c.telefono),7,'Cobros vencidos',c.nombre,c.telefono,`Debe ${pesos(c.saldo)}`,`Hola, ${c.nombre}. ${T} Le recordamos un saldo pendiente de ${pesos(c.saldo)}. ¿Nos confirma qué día puede hacer el pago? Si ya lo hizo, no tenga en cuenta este mensaje.`);
-    for(const c of cotizas)if(c.estado==='enviada'&&diasEntre(enBogota(c.creada_en),h)>=2){const o=ordenes.find(x=>x.id===c.orden_id);if(o&&enTaller(o)&&suma(enBogota(c.creada_en),c.dias)>=h)pon('cotiza:'+c.id,7,'Cotizaciones sin respuesta',o.nombre,o.telefono,`${cz(c)} · ${pesos(c.total)}`,`Hola, ${o.nombre}. ${T} ¿Pudo revisar la cotización ${cz(c)} de su equipo (${o.equipo}) por ${pesos(c.total)}? Quedamos atentos para empezar.`)}
+    for(const c of cotizas)if(c.estado==='enviada'){const v=suma(enBogota(c.creada_en),c.dias),o=ordenes.find(x=>x.id===c.orden_id);if(o&&enTaller(o)&&v>=h&&v<=suma(h,2)&&c.dias>2)pon('vence:'+c.id,30,'Cotizaciones por vencer',o.nombre,o.telefono,`${cz(c)} · ${pesos(c.total)} · vence el ${fechaDia(v)}`,`Hola, ${o.nombre}. ${T} La cotización ${cz(c)} de su equipo (${o.equipo}) por ${pesos(c.total)} mantiene ese precio hasta el ${fechaDia(v)}. Si nos confirma antes, empezamos de una vez.`)}
+    for(const c of cotizas)if(c.estado==='enviada'&&diasEntre(enBogota(c.creada_en),h)>=2){const o=ordenes.find(x=>x.id===c.orden_id);if(o&&enTaller(o)&&suma(enBogota(c.creada_en),c.dias)>suma(h,c.dias>2?2:-1))pon('cotiza:'+c.id,7,'Cotizaciones sin respuesta',o.nombre,o.telefono,`${cz(c)} · ${pesos(c.total)}`,`Hola, ${o.nombre}. ${T} ¿Pudo revisar la cotización ${cz(c)} de su equipo (${o.equipo}) por ${pesos(c.total)}? Quedamos atentos para empezar.`)}
   }
   if(tiene('equipos'))for(const f of deTipo('preventivo'))if(f.fecha<=suma(h,15))pon('prev:'+f.id,15,'Mantenimientos que tocan',f.datos.cliente,f.datos.telefono,`${f.titulo} · ${fechaDia(f.fecha)}`,`Hola, ${f.datos.cliente}. ${T} El ${fechaDia(f.fecha)} le toca mantenimiento a su máquina: ${f.titulo}. ¿Le agendamos la visita? ${location.origin}/#visita`);
   for(const f of fichas){const g=REGLA[f.tipo];if(g?.x7.wa&&g.x7.aviso!=null&&f.estado==='activa'&&f.hasta&&f.hasta<=suma(h,g.x7.aviso)&&libroPuede(f.tipo))pon('libro:'+f.id,5,FICHA[f.tipo].otros,f.datos.cliente||f.titulo,f.datos.telefono,fechaDia(f.hasta),g.x7.wa(f,f.datos))}
@@ -4459,7 +4717,7 @@ TEMAS_ANALISIS.Dinero.push('sedes');
 
 // ---------- Alertas del cliente ----------
 const alertasDe=(nombre,tel)=>{const t=diez(tel),n=plano((nombre||'').trim());return deTipo('alertacliente').filter(f=>t.length>6&&diez(f.datos.telefono)===t||n&&plano(f.titulo.trim())===n).map(f=>f.datos.aviso)};
-const alertaOrden=o=>{const l=alertasDe(o.nombre,o.telefono);$('#oalerta').textContent=l.length?'Atención con este cliente: '+l.join('. ')+'.':'';$('#oalerta').hidden=!l.length};
+const alertaOrden=o=>{const l=alertasDe(o.nombre,o.telefono);const n=avisosOrden(o);$('#oalerta').textContent=[l.length&&'Atención con este cliente: '+l.join('. ')+'.',n.length&&n.join('. ')+'.'].filter(Boolean).join(' ');$('#oalerta').hidden=!l.length&&!n.length};
 for(const k of ['telefono','nombre'])FA[k].addEventListener('change',()=>{const l=alertasDe(FA.nombre.value,FA.telefono.value);$('#falerta').textContent=l.length?'Atención: '+l.join('. ')+'.':'';$('#falerta').hidden=!l.length});
 FA.addEventListener('reset',()=>{$('#falerta').hidden=true});
 
@@ -4610,9 +4868,9 @@ MODULOS.push([pintarAyudas,[]]);
 
 // La fecha queda impresa en la foto
 async function sellarFoto(archivo,texto='TODOHIDRAULICOS'){
-  const c=await dibujar(archivo,1600),g=c.getContext('2d'),t=`${texto.slice(0,40)} · ${momento(new Date())}`,h=Math.max(16,Math.round(c.width/42));
+  const c=await dibujar(archivo,1600),movida=nitidez(c)<BORROSA,g=c.getContext('2d'),t=`${texto.slice(0,40)} · ${momento(new Date())}`,h=Math.max(16,Math.round(c.width/42));
   g.font=`600 ${h}px system-ui,sans-serif`;const w=Math.min(c.width,g.measureText(t).width+h);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(c.width-w,c.height-h*1.8,w,h*1.8);g.fillStyle='#fff';g.fillText(t,c.width-w+h/2,c.height-h*.6,w-h);
-  return reducir(await new Promise(s=>c.toBlob(s,'image/jpeg',.92)));
+  const j=await reducir(await new Promise(s=>c.toBlob(s,'image/jpeg',.92)));if(movida)borrosas.add(j);return j;
 }
 
 // ---------- Placas: partes y palabras en inglés ----------
@@ -4653,7 +4911,7 @@ const CALCULA={
 };
 const LISTA_CALC={AJUSTE,DENSIDAD,VELOCIDAD,FORMA:{'Barra redonda':1,'Barra cuadrada':1,'Barra hexagonal':1,'Lámina o platina':1,'Tubo redondo':1}};
 function calculadoras(cual=Object.keys(CALCULA)[0]){
-  const [campos,hacer,nota]=CALCULA[cual],s=el('select',{},...Object.keys(CALCULA).map(t=>el('option',{textContent:t,selected:t===cual}))),sale=el('dl');sale.setAttribute('aria-live','polite');
+  const [campos,hacer,nota]=CALCULA[cual],s=el('select',{},...gruposCalc(cual)),sale=el('dl');sale.setAttribute('aria-live','polite');
   const l=campos.map(c=>{const [k,t,o]=c.split(':'),e=o?el('select',{},...Object.keys(LISTA_CALC[o]).map(x=>el('option',{textContent:x}))):k==='T'?el('textarea',{rows:4,maxLength:2000}):el('input',{type:'number',inputMode:'decimal',min:'0',step:'any'});return {k,o,e,n:el('label',{},t,e)}});
   const calcula=()=>sale.replaceChildren(...hacer(Object.fromEntries(l.map(x=>[x.k,x.o||x.k==='T'?x.e.value:+x.e.value||0]))).map(([t,v])=>el('div',{},el('dt',{textContent:t}),el('dd',{textContent:v}))));
   for(const x of l)x.e.addEventListener('input',calcula);s.addEventListener('change',()=>calculadoras(s.value));
@@ -5398,7 +5656,7 @@ async function lectorCodigos(titulo,cuerpo,alLeer){
 const buscaA=$('#buscarayuda');
 function verAyudas1(){
   if(!rol||vista!=='ayudas')return;
-  const q=plano(buscaA.value.trim()),l=AYUDAS.filter(a=>(!a[4]||a[4]())&&q.split(/\s+/).every(w=>plano(a[0]+' '+a[1]+' '+a[2]).includes(w))),areas=[...new Set(l.map(a=>a[0]))];
+  const q=plano(buscaA.value.trim()),l=ayudasMias().filter(a=>q.split(/\s+/).every(w=>plano(a[0]+' '+a[1]+' '+a[2]).includes(w))),areas=[...new Set(l.map(a=>a[0]))];
   $('#temasayudas').replaceChildren(...areas.length?areas.map(a=>el('details',{className:'li-tema',open:!!q||abiertas.has('ay:'+a),ontoggle:e=>{if(!buscaA.value.trim())abiertas[e.target.open?'add':'delete']('ay:'+a)}},el('summary',{textContent:`${a} (${l.filter(x=>x[0]===a).length})`}),el('div',{className:'ay-lista'},...l.filter(x=>x[0]===a).map(x=>el('button',{type:'button',onclick:x[3]},el('b',{textContent:x[1]}),el('small',{textContent:x[2]})))))):[vacio('No hay herramientas con ese nombre.')]);
 }
 buscaA.addEventListener('input',verAyudas1);abiertas.add('ay:Taller');
@@ -5511,7 +5769,7 @@ async function fotoIgual(o){
     detalle('¿Con cuál foto va a comparar?',[],[],el('div',{className:'elegirfoto'},...c.map((x,i)=>{const b=el('button',{type:'button',onclick:()=>{X.close();setTimeout(()=>{x.className='ay-fantasma';camaraEn('Ponga la máquina igual a la foto',{fantasma:x,nota:'La foto anterior se ve transparente encima. Acomódese hasta que coincidan.'},async f=>subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:await sellarFoto(f),lado:9}]))},50)}},x);b.setAttribute('aria-label','Foto '+(i+1));return b})));
   }catch(e){tostar(mensaje(e))}
 }
-const fotoOrden=(o,texto)=>elegirArchivo('image/*',async l=>{const f=await sellarFoto(l[0],texto).catch(()=>null);if(f)subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:f,lado:9}]);else tostar('No se pudo leer esa foto.')});
+const fotoOrden=(o,texto)=>elegirArchivo('image/*',async l=>{const f=await sellarFoto(l[0],texto).catch(()=>null);if(f&&borrosas.has(f)&&!confirm('La foto salió borrosa. ¿Guardarla de todas formas?'))return;if(f)subirFotos(o.id,[...(faltan.get(o.id)||[]),{foto:f,lado:9}]);else tostar('No se pudo leer esa foto.')});
 // ---------- Bodegaje ----------
 function bodegajeDe(o){
   const r=deTipo('bodegaje')[0];if(!r||o.estado!=='listo')return null;
@@ -5534,10 +5792,11 @@ async function pdfSello(f){
 const nuevaDe=(t,o,d={})=>pedirFicha(t,null,{titulo:'',datos:{orden:o.id,...d}});
 function masDeOrden(o){
   const l=[],pon=(t,f,si=true)=>si&&l.push(boton(t,()=>f(o)));
-  pon('Buscar la falla paso a paso',x=>verArbol(x));pon('Reparaciones parecidas',verBiblioteca);pon('Pedir repuesto a almacén',x=>nuevaDe('pidealmacen',x));pon('Prueba de presión con tiempo',pruebaPresion);pon('Grabar el ruido',grabarSonido);pon('Foto igual a la de antes',fotoIgual);
+  l.push(boton('Agregar a esta orden…',()=>agregarAOrden(o),'fuerte'));pon('Buscar la falla paso a paso',x=>verArbol(x));pon('Reparaciones parecidas',verBiblioteca);pon('Pedir repuesto a almacén',x=>nuevaDe('pidealmacen',x));pon('Prueba de presión con tiempo',pruebaPresion);pon('Grabar el ruido',grabarSonido);pon('Foto igual a la de antes',fotoIgual);
   pon('Pedir segunda opinión',x=>nuevaDe('segundaopinion',x));pon('Dejar relevo',x=>nuevaDe('relevo',x));pon('Pieza por cambiar después',x=>pedirFicha('vidautil',null,{titulo:'',datos:{orden:x.id,cliente:x.nombre,telefono:x.telefono,maquina:[x.equipo,x.marca,x.modelo].filter(Boolean).join(' ')}}));
   pon('Sello de probado',x=>nuevaDe('probado',x));pon('Foto del empaque',x=>fotoOrden(x,'Empaque '+ot(x)));pon('Revisión antes de despachar',x=>pedirFicha('despacho',null,{titulo:x.equipo,datos:{orden:x.id}}));pon('Explicación al cliente',x=>pedirFicha('explicacion',null,{titulo:x.nombre,datos:{orden:x.id}}));
   pon('Video de la entrega',x=>grabar(a=>videoEnOrden(x.id,a)),o.estado==='entregado'||o.estado==='listo');pon('Bodegaje',verBodegaje,oficina()&&o.estado==='listo');pon('Pedir reseña en Google',pedirResena,oficina()&&o.estado==='entregado');pon('Paz y salvo',x=>crearArchivo(()=>pdfPazSalvo(x)),oficina()&&tiene('dinero')&&o.estado!=='anulado');
+  for(const [t,f,si] of ACCIONES_NUEVAS)pon(t,f,si?si():true);
   const v=fichas.filter(f=>f.datos.orden===o.id&&f.estado!=='anulada'&&MASDE.has(f.tipo));
   $('#ayudaorden').replaceChildren(el('div',{className:'par ajusta'},...l),el('div',{className:'lista'},...v.slice(0,20).map(f=>{const y=filaFicha(f);y.querySelector('.cabeza').before(el('small',{textContent:FICHA[f.tipo].uno}));return y})));
 }
@@ -5997,7 +6256,7 @@ function responderPractica(metodo,ruta,datos){
 }
 // ---------- Ayuda de cada pantalla ----------
 const PASOSDE={recepcion:['Escriba el nombre, el teléfono y el equipo.','Tome las 5 fotos.','Escriba la falla con las palabras del cliente.','Toque «Guardar» y envíele el recibo por WhatsApp.'],taller:['Busque por orden, cliente o equipo.','Toque «Abrir».','Cambie la etapa con el botón amarillo.','Lo demás está en los renglones que se abren.'],venta:['Escriba el producto y elíjalo de la lista.','Revise la cantidad y el valor.','Escoja el medio de pago.','Toque «Guardar venta»: el inventario se descuenta solo.'],inventario:['Toque «Nuevo producto» para agregar uno.','Ponga el mínimo para que avise cuándo pedir.','Las cantidades se cambian con Entrada, Salida o Conteo.'],agenda:['Toque un día del calendario.','Confirme las visitas que llegaron de la página.','Asigne quién va.'],gastos:['Escoja la categoría y escriba el valor.','Guarde la ubicación si fue en un viaje.','La factura con foto está en Ayudas.'],cartera:['Aquí salen los equipos entregados que faltan por pagar.','Toque «Cobrar por WhatsApp».','Cuando pague, toque «Recibir un pago».'],listas:['Escoja una lista.','Toque «Agregar».','Lo que tiene fecha avisa solo en Pendientes.'],clientes:['Busque por nombre o teléfono.','Abra para ver todo su historial.'],caja:['Escoja el día.','Cuente los billetes.','Toque «Cerrar la caja».'],jornada:['Toque «Marcar entrada» al llegar.','Toque «Marcar salida» al irse.','Sus tareas salen debajo.'],empleados:['Toque «Nuevo empleado».','Escoja el cargo: ya trae los permisos.','Entréguele la contraseña temporal.'],pedidos:['Toque «Nuevo pedido».','Agregue los productos.','Al entregar, cámbiele el estado.'],recorridos:['Toque «Empezar recorrido» al salir.','Deje la pantalla encendida.','Toque «Terminar recorrido» al llegar.'],compras:['Toque «Nueva compra» y elija los productos.','Envíela al proveedor.','Al llegar, toque «Ya llegó» o «Llegó una parte».'],analisis:['Escoja la pregunta.','Escoja el periodo.','Descargue el PDF si lo necesita.'],ayudas:['Escriba lo que necesita en el buscador.','Toque la herramienta.']};
-function ayudaPantalla(){const p=PASOSDE[vista]||['Escoja una pantalla en el menú.','Use el buscador si no encuentra algo.','Si algo falla, repórtelo en Ajustes.'];detalle('Cómo se usa: '+(nombreVista(vista)||'esta pantalla'),[],[ir('Ver los videos de ayuda','/ayuda'),...practica?[]:[boton('Practicar con datos de mentira',()=>{X.close();entrarPractica()})]],el('ol',{},...p.map(t=>el('li',{textContent:t}))))}
+function ayudaPantalla(){const p=PASOSDE[vista]||['Escoja una pantalla en el menú.','Si no encuentra algo, toque «Buscar una función» arriba en el menú.','Si algo falla, repórtelo en Ajustes.'];detalle('Cómo se usa: '+(nombreVista(vista)||'esta pantalla'),[],[ir('Ver los videos de ayuda','/ayuda'),...practica?[]:[boton('Practicar con datos de mentira',()=>{X.close();entrarPractica()})]],el('ol',{},...p.map(t=>el('li',{textContent:t}))))}
 $('#ayudapantalla').addEventListener('click',ayudaPantalla);
 MODULOS.push([pintarNotasGrafica,[]]);
 AYUDAS.push(
@@ -6636,10 +6895,815 @@ function armHablado(q){
   return null;
 }
 ;
+// ===== panel/motorlistas.js
+// Lo que comparten las listas nuevas: pasos que se chulean, firma, marcas sobre un dibujo o una foto, dibujos, y la hoja en PDF
+const NUEVAS=Object.values(LIBRONUEVO).flat().map(l=>l[0]);
+const renglones=t=>[...new Set(String(t||'').split('\n').map(x=>x.trim()).filter(Boolean))];
+const nums=r=>r.split(/[;,]\s+|\t|;/).map(x=>parseFloat(x.trim().replace(',','.')));
+
+// ---------- Pasos que se marcan: cada uno queda con el nombre y la hora ----------
+function chulosDe(f,x){
+  const l=renglones(f.datos[x.marca]);if(!l.length)return [];
+  const h=f.datos.hecho||{},van=l.filter(t=>h[t]).length,puede=f.estado==='activa'&&(escribe(f.tipo)||f.persona_id===miId&&REGLA[f.tipo].quien==='E'&&jefe());
+  return [el('details',{className:'nv-pasos',open:abiertas.has('ps:'+f.id),ontoggle:e=>{abiertas[e.target.open?'add':'delete']('ps:'+f.id)}},el('summary',{textContent:`${x.chulo}: ${van} de ${l.length}`}),barraDe(van/l.length),
+    ...l.map(t=>{
+      const i=el('input',{type:'checkbox',checked:!!h[t],disabled:!puede});
+      i.addEventListener('change',()=>{const n={...f.datos.hecho};if(i.checked)n[t]=[miId,new Date().toISOString()];else delete n[t];i.disabled=true;intentar(()=>guardarFicha(f,{datos:{...f.datos,hecho:n}}),i.checked?'Marcado.':'Desmarcado.').then(ok=>{if(!ok){i.checked=!i.checked;i.disabled=false}})});
+      return el('label',{},i,el('span',{},t,...h[t]?[el('small',{textContent:`${nombreDe(h[t][0])||'Equipo'} · ${momento(h[t][1])}`})]:[]));
+    }))];
+}
+
+// ---------- Marcar puntos sobre una silueta o una foto ----------
+const SILUETA={
+  retro:['M60 250H330V285H60zM85 285a34 34 0 1 0 1 0zM300 285a34 34 0 1 0 1 0zM120 130H235V250H120zM135 145H220V200H135zM235 190H340V250H235zM340 215L430 235L470 200L485 212L440 262L340 240zM470 190L520 215L505 285L455 262zM120 175L60 90L20 60L34 44L78 78L135 150zM20 60L5 130L30 170L48 150L30 118L40 70z',540,350],
+  camion:['M30 110H350V250H30zM360 140H440L485 195V250H360zM375 155H430L460 195H375zM20 255H500V275H20zM85 275a32 32 0 1 0 1 0zM160 275a32 32 0 1 0 1 0zM420 275a32 32 0 1 0 1 0z',520,350],
+  pieza:['M50 130H350V230H50zM350 160H490V200H350zM70 105H100V130H70zM300 105H330V130H300zM35 165a18 18 0 1 0 1 0zM505 165a18 18 0 1 0 1 0z',540,330]
+};
+const siluetaDe=t=>/cami[oó]n|volqueta|carro|tracto ?mula|veh[ií]culo/i.test(t)?'camion':/bomba|cilindro|motor|v[aá]lvula|pieza|manguera|gato/i.test(t)?'pieza':'retro';
+function lienzoSilueta(t){
+  const [d,w,h]=SILUETA[siluetaDe(t)],c=el('canvas',{width:w*2,height:h*2}),g=c.getContext('2d');
+  g.fillStyle='#f3f1ea';g.fillRect(0,0,c.width,c.height);g.scale(2,2);const p=new Path2D(d);g.fillStyle='#fff';g.fill(p,'evenodd');g.strokeStyle='#11151b';g.lineWidth=2.5;g.lineJoin='round';g.stroke(p);return c;
+}
+async function primeraFoto(f){
+  const l=(await api('POST','/storage/v1/object/list/adjuntos',{prefix:f.id+'/',limit:40,sortBy:{column:'created_at',order:'asc'}})).filter(a=>!a.name.endsWith('.pdf'));
+  return l.length?dibujar(await api('GET',`/storage/v1/object/authenticated/adjuntos/${f.id}/${l[0].name}`),1200):null;
+}
+// Para las máquinas se usa una foto de verdad; si no carga (sin internet), queda el dibujo
+async function lienzoMaquina(f){
+  const t=f.titulo;if(!/retro|excav|cargador/i.test(t))return await primeraFoto(f).catch(()=>null)||lienzoSilueta(t);
+  try{const r=await fetch(`../img/${/excav/i.test(t)&&!/retro/i.test(t)?'excavadora':'retroexcavadora'}.webp`);if(!r.ok)throw 0;const a=await dibujar(await r.blob(),1100),c=el('canvas',{width:a.width+80,height:a.height+80}),g=c.getContext('2d');g.fillStyle='#f3f1ea';g.fillRect(0,0,c.width,c.height);g.drawImage(a,40,40);return c}catch{return lienzoSilueta(t)}
+}
+const fondoDe=(f,x)=>x.puntos==='foto'?primeraFoto(f):lienzoMaquina(f);
+async function marcarEn(f,x){
+  let c;try{c=await fondoDe(f,x)}catch(e){tostar(mensaje(e));return}
+  if(!c){tostar('Primero suba la foto con «Fotos y archivos».');return}
+  let m=(f.datos.marcas||[]).map(y=>[...y]);const caja=el('div',{className:'nv-plano'},c),lista=el('div',{className:'lista'}),av=el('p',{className:'error'});av.setAttribute('role','status');
+  c.setAttribute('role','img');c.setAttribute('aria-label','Toque donde va cada punto');
+  const pinta=()=>{caja.querySelectorAll('i').forEach(i=>i.remove());m.forEach(([a,b],n)=>{const i=el('i',{textContent:n+1});i.style.left=a+'%';i.style.top=b+'%';caja.append(i)});
+    lista.replaceChildren(...m.length?m.map((y,n)=>{const t=el('input',{maxLength:80,value:y[2]||'',autocomplete:'off',placeholder:x.puntos==='foto'?'Ejemplo: 2.900 psi':'Ejemplo: rayón de 10 cm'});t.addEventListener('input',()=>{y[2]=t.value});return el('div',{className:'nv-punto'},el('label',{},`Punto ${n+1}`,t),boton('Quitar',()=>{m.splice(n,1);pinta()}))}):[vacio('Toque el dibujo para poner el primer punto.')])};
+  c.addEventListener('click',e=>{if(m.length>=20){av.textContent='Máximo 20 puntos.';return}const r=c.getBoundingClientRect();m.push([Math.round((e.clientX-r.left)/r.width*1000)/10,Math.round((e.clientY-r.top)/r.height*1000)/10,'']);pinta();lista.lastElementChild.querySelector('input')?.focus({preventScroll:true})});
+  pinta();detalle(f.titulo,[],[boton('Guardar puntos',()=>intentar(()=>guardarFicha(f,{datos:{...f.datos,marcas:m.map(y=>[y[0],y[1],(y[2]||'').trim()])}}),'Puntos guardados.').then(ok=>ok&&X.close()),'fuerte')],caja,av,lista);
+}
+const verMarcas=f=>f.datos.marcas?.length?[el('ol',{className:'nv-marcas'},...f.datos.marcas.map(y=>el('li',{textContent:y[2]||'Punto marcado'})))]:[];
+async function marcasJpg(f,x){
+  const c=await fondoDe(f,x);if(!c||!f.datos.marcas?.length)return null;
+  const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);const r=Math.max(14,c.width/42);g.textAlign='center';g.textBaseline='middle';g.font=`700 ${r*1.15}px Arial`;
+  f.datos.marcas.forEach(([a,b],n)=>{const X1=a/100*c.width,Y=b/100*c.height;g.beginPath();g.arc(X1,Y,r,0,7);g.fillStyle='#b3261e';g.fill();g.lineWidth=r/6;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.fillText(n+1,X1,Y+1)});
+  return fotoPdf(c);
+}
+const fotoPdf=async(c,t='')=>({w:c.width,h:c.height,t,datos:new Uint8Array(await (await new Promise(s=>c.toBlob(s,'image/jpeg',.82))).arrayBuffer())});
+
+// ---------- Dibujos que salen de los números ----------
+const trazoSvg=(clase,vista1,titulo,...n)=>svg('svg',{class:'nv-dibujo '+clase,viewBox:vista1,role:'img','aria-label':titulo},...n);
+const letraD=(x,y,t,a='middle',c='')=>{const n=svg('text',{x,y,'text-anchor':a,class:c});n.textContent=t;return n};
+// El cilindro sale con las proporciones de verdad; si es muy largo se acorta el dibujo, no las medidas
+function dibujoCilindro(d){
+  const k=Math.min(.55,86/d.camisa),h=d.camisa*k,v=Math.max(6,d.vastago*k),L=Math.min(300,Math.max(150,d.carrera*k)),y=80,x=34;
+  return trazoSvg('',`0 0 520 170`,`Cilindro de ${numero(d.camisa)} por ${numero(d.vastago)} y carrera de ${numero(d.carrera)} milímetros`,
+    svg('rect',{class:'metal',x:x+L,y:y-v/2,width:120,height:v}),svg('rect',{class:'cuerpo',x,y:y-h/2,width:L,height:h}),svg('rect',{class:'tapa',x:x+L-12,y:y-h/2-5,width:18,height:h+10}),svg('rect',{class:'tapa',x:x-6,y:y-h/2-5,width:14,height:h+10}),
+    svg('rect',{class:'tapa',x:x+18,y:y-h/2-15,width:14,height:12}),svg('rect',{class:'tapa',x:x+L-42,y:y-h/2-15,width:14,height:12}),svg('circle',{class:'metal',cx:x+L+130,cy:y,r:14}),svg('circle',{class:'hueco',cx:x+L+130,cy:y,r:6}),
+    svg('path',{class:'cota',d:`M${x} ${y+h/2+16}H${x+L}M${x} ${y+h/2+10}v12M${x+L} ${y+h/2+10}v12`}),letraD(x+L/2,y+h/2+34,`Carrera ${numero(d.carrera)} mm`),letraD(x+L/2,y+5,`Ø ${numero(d.camisa)}`,'middle','sobre'),letraD(x+L+72,y-v/2-8,`Ø ${numero(d.vastago)}`));
+}
+function dibujoGiro(d){
+  const der='M50 26a30 30 0 1 1-26 15M24 41l-8-10M24 41l12-4',izq='M70 26a30 30 0 1 0 26 15M96 41l8-10M96 41l-12-4';
+  return trazoSvg('nv-giro','0 0 120 118','Giro: '+d.giro,svg('circle',{class:'cuerpo',cx:60,cy:56,r:16}),...d.giro!=='Izquierda'?[svg('path',{class:'cota',d:der})]:[],...d.giro!=='Derecha'?[svg('path',{class:'cota',d:izq})]:[],letraD(60,110,d.giro==='Los dos'?'Los dos lados':d.giro));
+}
+const puntosCurva=d=>String(d.puntos||'').split('\n').map(nums).filter(p=>p.length>1&&p.slice(0,2).every(Number.isFinite)).sort((a,b)=>a[0]-b[0]);
+function textoCurva(d){
+  const l=puntosCurva(d).filter(p=>p[2]>0&&p[0]>0);if(!l.length)return '';
+  const r=l.map(p=>p[1]/p[2]*100),u=r.at(-1);return `Entrega ${numero(Math.round(u))} % a la presión más alta. ${u>=90?'Está bien':u>=80?'Con desgaste: conviene seguirla de cerca':'Con mucho desgaste: conviene repararla'}`;
+}
+function trazosCurva(d){
+  const l=puntosCurva(d),X1=l.at(-1)?.[0]||1,Y=Math.max(...l.flatMap(p=>[p[1],p[2]||0]),1)*1.12,px=v=>54+v/X1*400,py=v=>190-v/Y*165,linea1=(k,q)=>q.map((p,i)=>`${i?'L':'M'}${px(p[0]).toFixed(1)} ${py(p[k]).toFixed(1)}`).join('');
+  const e=l.filter(p=>Number.isFinite(p[2]));return {l,X1,Y,px,py,medido:linea1(1,l),esperado:e.length>1?linea1(2,e):''};
+}
+function dibujoCurva(d,[ex,ey]=['psi',d.unidad||'gal/min']){
+  const t=trazosCurva(d);if(t.l.length<2)return null;
+  const c=t.l.map(p=>{const q=svg('circle',{class:'punto',cx:t.px(p[0]),cy:t.py(p[1]),r:5}),n=svg('title');n.textContent=`${numero(p[0])} ${ex}: ${numero(p[1])} ${ey}${p[2]?`, esperado ${numero(p[2])}`:''}`;q.append(n);return q});
+  return trazoSvg('nv-curva','0 0 480 238','Curva: '+t.l.map(p=>`${numero(p[0])} ${ex}, ${numero(p[1])} ${ey}`).join('; '),
+    ...[0,.5,1].flatMap(k=>[svg('path',{class:'reja',d:`M54 ${t.py(t.Y*k/1.12)}H456`}),letraD(48,t.py(t.Y*k/1.12)+4,numero(Math.round(t.Y*k/1.12*10)/10),'end'),letraD(t.px(t.X1*k),208,numero(Math.round(t.X1*k)))]),
+    ...t.esperado?[svg('path',{class:'esperado',d:t.esperado})]:[],svg('path',{class:'medido',d:t.medido}),...c,letraD(255,230,`${mayus(ex)} (abajo) y ${ey} (izquierda)${t.esperado?' · Línea punteada: lo esperado':''}`));
+}
+async function pdfCurva(f){
+  const d=f.datos,o=ordenes.find(x=>x.id===d.orden),t=trazosCurva(d),linea1=f.tipo==='presionlinea',ex=linea1?'Minuto':'Presión (psi)',ey=linea1?'Presión (psi)':`Caudal (${d.unidad})`;
+  const {P,H,fin}=await documento(FICHA[f.tipo].uno,o?ot(o):fechaDia(f.fecha),[['Qué se probó',f.titulo],['Cliente',o?.nombre],['Vueltas',d.rpm&&numero(d.rpm)+' rpm'],['Probó',nombreDe(f.persona_id)],['Fecha',fechaDia(f.fecha)]]);
+  H.titulo('Gráfica',240);const y=H.y,x=M;for(const k of [0,.5,1]){P.linea(x+54,y+t.py(t.Y*k/1.12),x+470,y+t.py(t.Y*k/1.12),'#c2c2c2');P.texto(numero(Math.round(t.Y*k/1.12*10)/10),x+48,y+t.py(t.Y*k/1.12)+3,{t:8,a:'d',c:GRIS});P.texto(numero(Math.round(t.X1*k)),x+t.px(t.X1*k),y+206,{t:8,a:'c',c:GRIS})}
+  if(t.esperado)P.forma(t.esperado,{borde:'#9aa3ad',g:1.5,x,y});P.forma(t.medido,{borde:'#d28e05',g:2.5,x,y});t.l.forEach(p=>P.forma(redondo(t.px(p[0]),t.py(p[1]),3.5),{c:'#11151b',x,y}));H.y+=218;
+  P.texto(`${ex} abajo, ${ey} a la izquierda.${t.esperado?' Amarillo: medido. Gris: esperado.':''}`,M,H.y,{t:8.5,c:GRIS});H.y+=22;
+  const e=t.l.some(p=>p[2]);H.titulo('Lecturas',80);H.tabla([{t:ex,w:e?130:260},{t:ey,w:e?130:255,a:'d'},...e?[{t:'Esperado',w:130,a:'d'},{t:'Entrega',w:125,a:'d',n:true}]:[]],t.l.map(p=>[numero(p[0]),numero(p[1]),...e?[p[2]?numero(p[2]):'',p[2]?Math.round(p[1]/p[2]*100)+' %':'']:[]]));
+  const r=REGLA[f.tipo].x7.x(d,f);if(r){H.titulo('Resultado');H.parrafo(r)}
+  return fin(`${o?ot(o):f.fecha}-${plano(f.titulo).replace(/\W+/g,'-')}-TODOHIDRAULICOS`);
+}
+
+// ---------- Textos que explican una medida ----------
+const textoGoteo=g=>{const l=g*.05*60*24/1000;return `Cerca de ${numero(Math.round(l*10)/10)} litros al día${g>=60?'. Es grave: pare la máquina':g>=10?'. Hay que repararla pronto':'. Es leve: vigílela'}`};
+const COLOR_ACEITE={'Claro':'Parece nuevo o en buen estado','Ámbar':'Con uso normal','Oscuro':'Con bastante uso o recalentado: conviene analizarlo','Negro':'Quemado o contaminado: conviene cambiarlo','Lechoso':'Parece tener agua: no trabaje así y busque por dónde entra'};
+const PARTICULA={'Bronce o amarillo':'Suele venir de platos, bujes o zapatas de la bomba','Acero brillante':'Suele venir de rodamientos, pistones o piñones','Caucho o sello':'Un sello o una manguera se está deshaciendo','Polvo o tierra':'Entra suciedad: revise respiradero y limpiadores de vástago','Lodo negro':'Aceite degradado o mezclado','Virutas grandes':'Daño fuerte: pare y desarme antes de seguir'};
+function textoMedidas(t){
+  const l=renglones(t).map(r=>{const p=r.split(/[;,]\s+|;/);return [p[0],...p.slice(1).map(x=>parseFloat(x.replace(',','.')))]}).filter(p=>Number.isFinite(p[1]));if(!l.length)return 'Escriba cada renglón así: Cilindro 1, 102.03, 102.00, 102.05';
+  const m=l.filter(p=>p[1]<p[2]||p[1]>p[3]);return m.length?`Fuera de límite: ${m.map(p=>p[0]).join(', ')}`:`Las ${l.length} medidas están dentro del límite`;
+}
+
+// ---------- La hoja en PDF de cualquier renglón ----------
+async function fotosFicha(f,max=6){
+  const l=(await api('POST','/storage/v1/object/list/adjuntos',{prefix:f.id+'/',limit:40,sortBy:{column:'created_at',order:'asc'}}).catch(()=>[])).filter(a=>!a.name.endsWith('.pdf')).slice(0,max);
+  return Promise.all(l.map(async a=>fotoPdf(await dibujar(await api('GET',`/storage/v1/object/authenticated/adjuntos/${f.id}/${a.name}`),900))));
+}
+function ponerFotos(P,H,l,cols=2,alto=170){
+  const w=(W-11*(cols-1))/cols;l.forEach((f,i)=>{const j=i%cols;if(!j)H.cabe(alto+16);const x=M+j*(w+11),k=Math.min(w/f.w,alto/f.h);P.caja(x,H.y,w,alto,'#f3f1ea');P.imagen(f,x+(w-f.w*k)/2,H.y+(alto-f.h*k)/2,f.w*k,f.h*k);if(j===cols-1||i===l.length-1)H.y+=alto+12});
+}
+async function pdfHoja(f){
+  const g=REGLA[f.tipo],x=g.x7,o=ordenes.find(y=>y.id===f.datos.orden),val=q=>decir(q,f).slice(q.t.length+2),cortas=g.p.filter(q=>q.k!=='titulo'&&q.k!=='orden'&&q.tipo!=='T'),largas=g.p.filter(q=>q.tipo==='T'&&q.k!==x.marca&&f.datos[q.k]);
+  const {P,H,fin}=await documento(FICHA[f.tipo].uno,o?ot(o):fechaDia(f.fecha||enBogota(f.creado_en)),[[(g.p.find(q=>q.k==='titulo').t).split(/[:(]/)[0].trim().slice(0,28),f.titulo],...o?[['Cliente',o.nombre],['Equipo',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')]]:[],...cortas.map(q=>[q.t.split('(')[0].trim().slice(0,28),val(q)])]);
+  if(f.tipo==='fichacilindro'&&f.datos.camisa){const d=f.datos,k=Math.min(.6,90/d.camisa),h=d.camisa*k,v=d.vastago*k,L=300,q=H.y+70,X1=M+20;P.caja(X1+L,q-v/2,120,v,'#c9d0d8');P.caja(X1,q-h/2,L,h,'#ffc400');for(const z of [X1-8,X1+L-10])P.caja(z,q-h/2-5,18,h+10,'#5c6673');for(const z of [X1+18,X1+L-40])P.caja(z,q-h/2-15,14,12,'#5c6673');P.forma(redondo(X1+L+132,q,15),{c:'#c9d0d8'});P.forma(redondo(X1+L+132,q,6),{c:'#ffffff'});
+    P.texto(`Ø ${numero(d.camisa)} mm`,X1+L/2,q+4,{t:11,n:true,a:'c'});P.texto(`Ø ${numero(d.vastago)} mm`,X1+L+66,q-v/2-7,{t:10,n:true,a:'c'});P.linea(X1,q+h/2+16,X1+L,q+h/2+16,'#11151b');P.texto(`Carrera ${numero(d.carrera)} mm`,X1+L/2,q+h/2+31,{t:10,n:true,a:'c'});H.y=q+h/2+52}
+  let r='';try{r=x.x?.(f.datos,f)||''}catch{/* faltan datos */}if(r){H.titulo('Resultado');H.parrafo(r)}
+  for(const q of largas){H.titulo(q.t.split(',')[0]);H.parrafo(f.datos[q.k])}
+  if(x.marca){const h=f.datos.hecho||{},l=renglones(f.datos[x.marca]);H.titulo('Lista',90);H.tabla([{t:'Punto',w:285},{t:x.chulo,w:70},{t:'Quién y cuándo',w:160}],l.map(t=>[t,h[t]?'Sí':'No',h[t]?`${nombreDe(h[t][0])||''} · ${momento(h[t][1])}`:'']))}
+  if(x.puntos){const m=await marcasJpg(f,x).catch(()=>null);if(m){H.titulo('Puntos marcados',300);ponerFotos(P,H,[m],1,280);H.parrafo(f.datos.marcas.map((y,i)=>`${i+1}. ${y[2]||'Punto marcado'}`).join('\n'))}}
+  if(x.foto){const l=await fotosFicha(f);if(l.length){H.titulo('Fotos',210);ponerFotos(P,H,l)}}
+  if(x.firma)firmas(P,H,[x.firma],[f.datos.trazo?{datos:{trazo:f.datos.trazo,nombre:f.datos.recibe},creado_en:f.datos.firmado}:null]);
+  return fin(`${o?ot(o):FICHA[f.tipo].uno.replace(/\W+/g,'-')}-${plano(f.titulo).replace(/\W+/g,'-').slice(0,40)}-TODOHIDRAULICOS`);
+}
+// Informe de diagnóstico: una sola hoja, con hasta tres fotos
+async function pdfDiagnostico(f){
+  const o=ordenes.find(x=>x.id===f.datos.orden),d=f.datos;if(!o)throw noVale('Esa orden ya no se ve.');
+  const {P,H,fin}=await documento('Informe de diagnóstico',ot(o),[['Cliente',o.nombre],['Equipo',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Fecha',fechaDia(f.fecha)]]);
+  const corto1=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t,col={Bajo:'verde',Medio:'amarillo',Alto:'rojo'}[d.riesgo],[fo,c]=TONOS[col];
+  H.titulo('Falla que se encontró');H.parrafo(corto1(f.titulo,160));H.titulo('Causa');H.parrafo(corto1(d.causa,420));
+  let l=await fotosFicha(f,3);if(!l.length){const q=await api('POST','/storage/v1/object/list/equipos',{prefix:o.id+'/',limit:3,sortBy:{column:'name',order:'desc'}}).catch(()=>[]);l=await Promise.all(q.map(async a=>fotoPdf(await dibujar(await api('GET',`/storage/v1/object/authenticated/equipos/${o.id}/${a.name}`),700))))}
+  if(l.length){H.titulo('Fotos');ponerFotos(P,H,l,3,118)}
+  H.titulo('Qué recomendamos');H.parrafo(corto1(d.recomienda,420));
+  P.caja(M,H.y,W,36,fo);P.caja(M,H.y,4,36,c);P.texto(`Riesgo de seguir trabajando así: ${d.riesgo.toLowerCase()}`,M+16,H.y+22,{t:11,n:true,c});if(d.costo)P.texto('Costo aproximado: '+pesos(d.costo),M+W-14,H.y+22,{t:11,n:true,a:'d'});H.y+=50;
+  H.parrafo(d.costo?'El costo es aproximado. El valor final sale en la cotización.':'El valor sale en la cotización.',{t:8.5,c:GRIS});firmaPropia(P,H,f.creado_por,'Preparó el diagnóstico');
+  return fin(`${ot(o)}-diagnostico-TODOHIDRAULICOS`);
+}
+const qrEn=(P,t,x,y,lado)=>{const q=codigoQR(t),k=lado/q.length;q.forEach((r,i)=>r.forEach((v,j)=>v&&P.caja(x+j*k,y+i*k,k+.05,k+.05,'#000000')))};
+async function pdfManguera(f){
+  const P=lapiz(),d=f.datos,cod='M-'+f.id.slice(0,6).toUpperCase();P.nueva();
+  for(let i=0;i<4;i++){const y=30+i*190;P.caja(30,y,535,172,'#11151b');P.caja(33,y+3,529,166,'#ffffff');P.caja(33,y+3,12,166,'#ffc400');qrEn(P,`${location.origin}/?manguera=${cod}`,430,y+22,112);P.texto('TODOHIDRAULICOS',60,y+30,{t:13,n:true});P.texto(f.titulo,60,y+58,{t:20,n:true,max:355});
+    [`Presión de trabajo: ${numero(d.presion)} psi`,`Largo: ${numero(d.largo)} cm · ${d.terminales}`,`Armada el ${fechaDia(f.fecha)}${f.hasta?` · Cambiar el ${fechaDia(f.hasta)}`:''}`,'WhatsApp 315 854 0467'].forEach((t,k)=>P.texto(t,60,y+84+k*19,{t:11,max:355}));P.texto(cod,486,y+150,{t:11,n:true,a:'c'})}
+  return archivoPdf(P,'Etiqueta de manguera TODOHIDRAULICOS','Etiqueta-'+cod);
+}
+const hojaCodigo=(grande,chico,enlace,nota,archivo)=>{const P=lapiz();P.nueva();P.caja(0,0,595,120,'#0b0f17');P.caja(0,120,595,8,'#ffc400');P.texto('TODOHIDRAULICOS',297,75,{t:34,n:true,c:'#ffffff',a:'c'});P.texto(grande,297,190,{t:30,n:true,a:'c',max:520});P.texto(chico,297,220,{t:14,a:'c',max:520});qrEn(P,enlace,117,260,360);P.texto(nota,297,665,{t:15,a:'c',max:520});P.texto('WhatsApp 315 854 0467 · Neiva, Huila',297,700,{t:13,a:'c'});return archivoPdf(P,grande+' TODOHIDRAULICOS',archivo)};
+const pdfCanal=async f=>hojaCodigo('Escríbanos o agende','Reparación hidráulica, repuestos y servicio en campo',`${location.origin}/?origen=${encodeURIComponent(f.datos.codigo2.toLowerCase())}`,'Apunte con la cámara del celular','Codigo-'+f.datos.codigo2);
+const pdfCodigoLista=async f=>hojaCodigo(f.titulo,FICHA[f.tipo].uno,`${location.origin}/panel#lista-${f.tipo}`,'Escanee para hacer la revisión (solo el equipo)','Codigo-'+plano(f.titulo).replace(/\W+/g,'-'));
+async function pdfLetrero(grande,que,porque){const P=lapiz();P.nueva();P.caja(0,0,595,842,'#b3261e');P.caja(24,24,547,794,'#ffffff');P.caja(24,24,547,250,'#b3261e');P.texto(grande,297,180,{t:88,n:true,c:'#ffffff',a:'c'});P.texto(que,297,370,{t:34,n:true,a:'c',max:510});P.texto(porque,297,430,{t:20,a:'c',max:510});P.texto('Desde: '+fechaDia(HOY()),297,500,{t:18,a:'c'});P.texto('No la prenda hasta que quien la apagó lo autorice.',297,560,{t:16,a:'c',max:510});P.texto('TODOHIDRAULICOS',297,770,{t:22,n:true,a:'c'});return archivoPdf(P,grande,'Letrero-'+plano(que).replace(/\W+/g,'-'))}
+let listaPedida=(location.hash.match(/^#lista-([a-z]+)$/)||[])[1];
+MODULOS.push([()=>{if(!listaPedida||!rol||desconectado)return;const t=listaPedida;listaPedida=null;history.replaceState(null,'',location.pathname);if(REGLA[t]&&libroPuede(t))setTimeout(()=>abrirLista(t))},[]]);
+
+// ---------- Mensaje a un grupo, uno por uno ----------
+function enviarGrupo(f){
+  const l=renglones(f.datos.nombres).map(n=>[n,contactos.find(c=>plano(c.nombre)===plano(n))||ordenes.find(o=>plano(o.nombre)===plano(n))]);
+  detalle('Enviar a '+f.titulo,[['Clientes',String(l.length)]],[],el('div',{className:'lista'},...l.map(([n,c])=>c?fichita(n,'',[c.telefono],wa(c.telefono,`Hola, ${n}. ${f.datos.mensaje} TODOHIDRAULICOS.`)):fichita(n,'',['No tiene teléfono guardado. Escriba el nombre igual al de Clientes.']))),el('p',{className:'nota',textContent:'Escríbale solo a quien aceptó recibir mensajes.'}));
+}
+function verConsulta(f){
+  const k=Object.keys(ANALISIS).find(k=>plano(ANALISIS[k][0])===plano(f.datos.cual.trim()))||Object.keys(ANALISIS).find(k=>plano(ANALISIS[k][0]).includes(plano(f.datos.cual.trim())));
+  if(!k){tostar('No encuentro ese análisis. Escriba el nombre como sale en la pantalla.');return}
+  analisisDe=k;$('#periodoanalisis').value=plano(f.datos.periodo2);$('#fechaanalisis').value=HOY();ver('analisis');scrollTo(0,0);
+}
+
+// ---------- Se conecta con cada lista ----------
+for(const t of NUEVAS){
+  const c=FICHA[t],x=REGLA[t].x7,mas0=c.mas,campos0=c.campos,firma1=f=>boton(f.datos.trazo?'Firmar de nuevo':'Firmar',()=>pedirTrazo(f,c.uno,x.firma+' firma con el dedo',true));
+  if(x.foto)CON_ADJUNTOS.add(t);
+  if(x.defecto)c.campos=(f,e)=>campos0(f,f?e:{...e,datos:{...x.defecto,...e?.datos}});
+  c.mas=f=>[...f.estado==='anulada'?[]:[...x.puntos&&f.estado==='activa'?[boton('Marcar en el dibujo',()=>marcarEn(f,x),'fuerte')]:[],...x.firma?[firma1(f)]:[]],...mas0(f),...x.sinhoja||f.estado==='anulada'?[]:[boton('PDF',()=>crearArchivo(()=>pdfHoja(f),$('#fallo')))]];
+  c.propia=c.mas;c.lee=f=>[...x.foto?botonesAdjunto(f):[],...x.lee?botonesLeer(f,x):[],...x.sinhoja?[]:[boton('PDF',()=>crearArchivo(()=>pdfHoja(f),$('#fallo')))]];
+  c.dibuja=f=>{let d=null;try{d=x.dibujo?.(f.datos)}catch{/* faltan medidas */}return [...d?[d]:[],...verMarcas(f),...x.marca?chulosDe(f,x):[],...verTrazo(f)]};
+}
+
+// ---------- Dentro de la orden: lo nuevo se agrega por áreas ----------
+const DEORDEN=NUEVAS.filter(t=>REGLA[t].p.some(q=>q.k==='orden'));for(const t of DEORDEN)MASDE.add(t);
+function nuevaEnOrden(t,o){
+  const maq=[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ').slice(0,120),q=REGLA[t].p.find(x=>x.k==='titulo'),d={orden:o.id};
+  for(const [k,v] of [['cliente',o.nombre],['telefono',o.telefono],['maquina',maq]])if(REGLA[t].p.some(x=>x.k===k))d[k]=v;
+  pedirFicha(t,null,{titulo:q.tipo==='c'?o.nombre:/^(Equipo|Motor|Máquina|Tipo de máquina|Qué se va a mover)/.test(q.t)?maq:'',datos:d});
+}
+function agregarAOrden(o){
+  const g=ORDENAREAS.map(a=>[a,DEORDEN.filter(t=>REGLA[t].area===a&&libroCrea(t))]).filter(x=>x[1].length),b=el('input',{type:'search',autocomplete:'off'}),caja=el('div');
+  const pinta=()=>{const q=plano(b.value.trim());caja.replaceChildren(...g.map(([a,l])=>[a,l.filter(t=>!q||plano(FICHA[t].uno+' '+FICHA[t].otros+' '+a).includes(q))]).filter(x=>x[1].length).map(([a,l],i)=>el('details',{className:'li-tema',open:!!q||!i},el('summary',{textContent:`${a} (${l.length})`}),el('div',{className:'li-botones'},...l.map(t=>boton(FICHA[t].uno,()=>{X.close();nuevaEnOrden(t,o)}))))))};
+  b.addEventListener('input',pinta);pinta();detalle('Agregar a '+ot(o),[],[],el('label',{},'Buscar',b),caja);
+}
+const avisosOrden=o=>fichas.filter(f=>f.estado==='activa'&&f.datos.orden===o.id&&REGLA[f.tipo]?.x7.alerta&&libroPuede(f.tipo)).map(f=>`${FICHA[f.tipo].uno}: ${f.titulo}${f.datos.proteccion?`. Use ${f.datos.proteccion}`:''}`);
+;
+// ===== panel/tallermas.js
+// Taller: calculadoras nuevas por temas, ayudas para diagnosticar, recepción guiada y acciones nuevas de la orden
+const MPA=.00689476;
+Object.assign(LISTA_CALC,{MONTAJE:{'Los dos extremos con pasador':1,'Base fija y punta guiada':.7,'Base fija y punta libre':2,'Los dos extremos fijos':.5},ACEROS:{'ST52 (355 MPa)':355,'1045 (310 MPa)':310,'1020 (250 MPa)':250},ROSCA:{'Métrica (paso en mm)':1,'En pulgadas (hilos por pulgada)':2},DILATA:{'Acero':11.5,'Hierro fundido':10.5,'Bronce':18,'Aluminio':23},ARL:{'Clase 1 (oficina)':.522,'Clase 3 (taller)':2.436,'Clase 4 (maquinado)':4.35,'Clase 5 (campo y alturas)':6.96},SINO:{'Sí':1,'No':0}});
+const falta1=t=>[['',t]];
+Object.assign(CALCULA,{
+  'Pandeo del vástago':[['m:Cómo está montado:MONTAJE','d:Diámetro del vástago (mm)','l:Largo entre apoyos, todo afuera (mm)','p:Presión (psi)','c:Diámetro de la camisa (mm)'],v=>{
+    if(!(v.d>0&&v.l>0))return falta1('Escriba el diámetro y el largo.');const f=Math.PI**2*21e4*(Math.PI*v.d**4/64)/(LISTA_CALC.MONTAJE[v.m]*v.l)**2,s=f/3.5/9806.65,e=v.p&&v.c?Math.PI*v.c**2/4*v.p*MPA/9806.65:0;
+    return [['Carga segura',dec(s)+' toneladas'],...e?[['Fuerza del cilindro',dec(e)+' toneladas'],['Resultado',e<=s?'Aguanta':'No aguanta: use un vástago más grueso, menos carrera o menos presión']]:[]]},'Usa la fórmula de Euler con seguridad de 3,5. Vale para vástagos largos y delgados. Antes de fabricar, confírmelo con un responsable.'],
+  'Espesor de la camisa':[['s:Material:ACEROS','c:Diámetro de adentro (mm)','p:Presión máxima (psi)','f:Factor de seguridad (4 si no sabe)'],v=>{
+    if(!(v.c>0&&v.p>0))return falta1('Escriba el diámetro y la presión.');const S=LISTA_CALC.ACEROS[v.s]/(v.f||4),P=v.p*MPA;if(P>=S*.95)return falta1('Esa presión es muy alta para ese material y ese factor.');const t=v.c/2*(Math.sqrt((S+P)/(S-P))-1);
+    return [['Espesor mínimo',dec(t)+' mm'],['Diámetro de afuera',dec(v.c+2*t)+' mm']]},'Es una guía. Súmele lo que se va a bruñir. Un responsable debe confirmarlo antes de fabricar.'],
+  'Peso de un cilindro':[['c:Diámetro de la camisa (mm)','t:Espesor de la camisa (mm)','d:Diámetro del vástago (mm)','l:Carrera (mm)'],v=>{
+    if(!(v.c>0&&v.t>0&&v.d>0&&v.l>0))return falta1('Escriba las cuatro medidas.');const D=v.c+2*v.t,a=Math.PI/4,k=(a*(D**2-v.c**2)*(v.l+v.c)+a*v.d**2*(v.l+v.c*1.5)+a*D**2*v.c*.8)*7.85e-6,o=a*v.c**2*v.l*.87e-6;
+    return [['Peso vacío, aproximado',dec(k,0)+' kg'],['Con aceite adentro',dec(k+o,0)+' kg'],['Grúa recomendada','De '+dec(Math.ceil((k+o)*1.25/50)*50,0)+' kg o más']]},'Es un estimado para escoger la grúa. Si puede, péselo.'],
+  'Reparar o fabricar':[['r:Costo de reparar (pesos)','g:Garantía de la reparación (meses)','f:Costo de fabricar (pesos)','h:Garantía de lo nuevo (meses)','d:Días que tarda reparar','e:Días que tarda fabricar','p:Lo que se pierde por día parado (pesos)'],v=>{
+    if(!(v.r&&v.f))return falta1('Escriba los dos costos.');const a=v.r+v.d*v.p,b=v.f+v.e*v.p,x=a/(v.g||1),y=b/(v.h||1);return [['Reparar, con los días parado',pesos(Math.round(a))],['Fabricar, con los días parado',pesos(Math.round(b))],['Por mes de garantía',`${pesos(Math.round(x))} reparar · ${pesos(Math.round(y))} fabricar`],['Conviene más',x<=y?'Reparar':'Fabricar']]}],
+  'Funda para manguera':[['d:Diámetro de afuera (mm)','l:Largo de cada manguera (cm)','c:Cuántas mangueras'],v=>v.d>0&&v.l>0?[['Ancho de la funda, acostada',dec(Math.PI*v.d/2*1.12,0)+' mm'],['Largo por manguera',dec(v.l*1.05,0)+' cm'],['Total',dec(v.l*1.05*(v.c||1)/100)+' metros']]:falta1('Escriba el diámetro y el largo.')],
+  'Rendimiento de una bomba':[['c:Cilindrada (cm³ por vuelta)','r:Vueltas (rpm)','q:Caudal medido (gal/min)'],v=>{if(!(v.c>0&&v.r>0&&v.q>0))return falta1('Escriba los tres datos.');const t=v.c*v.r/3785.41,k=v.q/t*100;return [['Caudal de una nueva, sin pérdidas',dec(t,1)+' gal/min'],['Entrega',dec(k,0)+' %'],['Resultado',k>102?'Revise las medidas: no puede dar más de lo que mueve':k>=90?'Está bien':k>=80?'Tiene desgaste':'Muy desgastada']]},'Mida con la presión de trabajo y el aceite caliente.'],
+  'Reparada o nueva':[['r:Precio reparada (pesos)','g:Garantía reparada (meses)','d:Días para entregarla','n:Precio nueva (pesos)','h:Garantía nueva (meses)','e:Días para que llegue'],v=>v.r&&v.n?[['Diferencia',pesos(Math.round(v.n-v.r))],['Reparada cuesta',dec(v.r/v.n*100,0)+' % de la nueva'],['Por mes de garantía',`${pesos(Math.round(v.r/(v.g||1)))} reparada · ${pesos(Math.round(v.n/(v.h||1)))} nueva`],['Llega primero',v.d<=v.e?'La reparada':'La nueva']]:falta1('Escriba los dos precios.')],
+  'Diagnóstico o arreglo':[['d:Lo que cuesta seguir revisando (pesos)','a:Lo que costaría el arreglo (pesos)','m:Lo que vale la máquina o pieza hoy (pesos)'],v=>{if(!(v.a&&v.m))return falta1('Escriba el arreglo y el valor.');const k=(v.d+v.a)/v.m;return [['Total',pesos(Math.round(v.d+v.a))],['Es el',dec(k*100,0)+' % de lo que vale'],['Consejo',k<.5?'Vale la pena seguir':k<.8?'Consúltelo con el cliente antes de seguir':'Ofrezca también cambiarla']]}],
+  'Roscas':[['s:Clase:ROSCA','d:Diámetro de afuera (mm)','p:Paso (mm) o hilos por pulgada'],v=>{if(!(v.d>0&&v.p>0))return falta1('Escriba el diámetro y el paso.');const p=LISTA_CALC.ROSCA[v.s]===1?v.p:25.4/v.p;return p>=v.d?falta1('Revise el paso.'):[['Paso',dec(p,3)+' mm'],['Broca para el macho',dec(v.d-p)+' mm'],['Profundidad del filete, tornillo',dec(.6134*p,3)+' mm'],['Diámetro del fondo',dec(v.d-1.2268*p)+' mm']]},'Para roscas de 60 grados con ajuste normal (75 a 80 %).'],
+  'Conos en el torno':[['a:Diámetro mayor (mm)','b:Diámetro menor (mm)','l:Largo del cono (mm)'],v=>v.a>v.b&&v.l>0?[['Gire el carro',dec(Math.atan((v.a-v.b)/2/v.l)*180/Math.PI)+' grados'],['Ángulo total',dec(Math.atan((v.a-v.b)/2/v.l)*360/Math.PI)+' grados'],['Conicidad','1 : '+dec(v.l/(v.a-v.b))]]:falta1('El diámetro mayor va primero.')],
+  'Engranajes rectos':[['d:Diámetro de afuera (mm)','z:Número de dientes','w:Dientes del otro piñón, si lo hay'],v=>{if(!(v.d>0&&v.z>=6))return falta1('Escriba el diámetro y mínimo 6 dientes.');const m=v.d/(v.z+2),N=[1,1.25,1.5,2,2.5,3,4,5,6,8,10,12,16,20],c=N.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);return [['Módulo calculado',dec(m,3)],['Módulo normal más cercano',String(c).replace('.',',')],['Diámetro primitivo',dec(c*v.z)+' mm'],['Altura del diente',dec(2.25*c)+' mm'],...v.w?[['Relación',dec(v.w/v.z,3)+' a 1'],['Distancia entre centros',dec(c*(+v.z+v.w)/2)+' mm']]:[]]},'Si el módulo calculado queda lejos del normal, puede ser de sistema en pulgadas (Diametral Pitch) o corregido.'],
+  'Calentar para montar':[['s:Material de la pieza que se calienta:DILATA','d:Diámetro del agujero (mm)','a:Apriete (mm)','h:Holgura para que entre (mm)','t:Temperatura del taller (°C)'],v=>{if(!(v.d>0&&v.a>0))return falta1('Escriba el diámetro y el apriete.');const T=(v.t||28)+(v.a+(v.h||.05))/(LISTA_CALC.DILATA[v.s]*1e-6*v.d);return [['Caliéntela a',dec(T,0)+' °C'],['Aviso',T>250?'Es demasiado: puede dañar el material. Enfríe el eje o use la prensa':T>110?'No use esta temperatura con rodamientos: su límite es 110 °C':'Sirve también para rodamientos']]}],
+  'Costo de una soldadura':[['k:Electrodo o alambre (kg)','p:Precio del kilo (pesos)','g:Gas (pesos)','h:Horas','v:Valor de la hora (pesos)','o:Otros (disco, precalentar)'],v=>{const m=v.k*v.p+v.g+v.o,t=v.h*v.v;return m+t?[['Material',pesos(Math.round(m))],['Trabajo',pesos(Math.round(t))],['Costo total',pesos(Math.round(m+t))]]:falta1('Escriba lo que gastó.')}],
+  'Fugas de aire':[['d:Tamaño del hueco (mm)','n:Cuántas fugas','p:Presión (psi)','h:Horas al mes con el compresor prendido','k:Valor del kWh (pesos)'],v=>{if(!(v.d>0&&v.p>0))return falta1('Escriba el tamaño y la presión.');const q=.15*v.d**2*(v.p/14.504+1)*(v.n||1),w=q*.35;return [['Aire que se pierde',dec(q*2.119,1)+' CFM'],['Gasta',dec(w)+' kW'],...v.h&&v.k?[['Se pierde al mes',pesos(Math.round(w*v.h*v.k))]]:[]]},'Es un estimado para decidir si vale la pena repararlas. Casi siempre sí.'],
+  'Tamaño del compresor':[['a:Herramienta 1 (CFM)','b:Herramienta 2 (CFM)','c:Herramienta 3 (CFM)','u:Tiempo en uso (%)'],v=>{const s=v.a+v.b+v.c;if(!s)return falta1('Escriba lo que gasta cada herramienta.');const q=s*Math.min(1,(v.u||60)/100)*1.25;return [['Las tres a la vez',dec(s,1)+' CFM'],['Compresor recomendado','De '+dec(Math.ceil(q),0)+' CFM o más'],['Motor aproximado',dec(Math.ceil(q/4*2)/2,1)+' HP'],['Tanque recomendado',dec(Math.ceil(q*4/20)*20,0)+' galones o más']]},'Lleva 25 % de reserva. El consumo de cada herramienta sale en su placa.'],
+  'Medir un tambor con regla':[['d:Diámetro del tambor (cm), 57 si es de 55 galones','h:Altura del aceite (cm)'],v=>v.h>0?[['Quedan',dec(Math.PI*(v.d||57)**2/4*v.h/3785.41,1)+' galones'],['En litros',dec(Math.PI*(v.d||57)**2/4*v.h/1000,1)]]:falta1('Meta la regla hasta el fondo y escriba la altura.'),'El tambor debe estar parado y derecho.'],
+  'Aceite de un tanque':[['a:Largo (cm)','b:Ancho (cm)','h:Alto del aceite (cm)'],v=>v.a&&v.b&&v.h?[['Le caben',dec(v.a*v.b*v.h/3785.41,1)+' galones'],['En litros',dec(v.a*v.b*v.h/1000,1)]]:falta1('Escriba las tres medidas.')],
+  'Costo de una hora de máquina':[['c:Galones por hora','g:Precio del galón (pesos)','o:Operador por hora (pesos)','m:Mantenimiento por hora (pesos)','v:Precio de la máquina (pesos)','u:Horas de vida que le quedan'],v=>{const a=v.c*v.g,b=v.v/(v.u||Infinity),t=a+v.o+v.m+b;return t?[['Combustible',pesos(Math.round(a))],['Desgaste de la máquina',pesos(Math.round(b))],['Costo por hora',pesos(Math.round(t))],['Con 25 % de ganancia',pesos(Math.round(t*1.25))]]:falta1('Escriba los datos que tenga.')}],
+  'Costo real de un empleado':[['s:Salario (pesos)','x:Auxilio de transporte (pesos)','r:Riesgo ARL:ARL','e:¿La empresa está exonerada de salud, SENA e ICBF?:SINO','h:Horas al mes (210 si no sabe)'],v=>{if(!v.s)return falta1('Escriba el salario.');const ap=v.s*(.12+.04+LISTA_CALC.ARL[v.r]/100+(LISTA_CALC.SINO[v.e]?0:.135)),pr=(v.s+v.x)*.2183+v.s*.0417,t=v.s+v.x+ap+pr;return [['Aportes',pesos(Math.round(ap))],['Prima, cesantías y vacaciones',pesos(Math.round(pr))],['Cuesta al mes',pesos(Math.round(t))],['Cada hora',pesos(Math.round(t/(v.h||210)))]]},'Es un cálculo general. Confírmelo con su contador.'],
+  'En cuánto se paga una máquina':[['p:Precio (pesos)','i:Lo que produce al mes (pesos)','g:Lo que gasta al mes (pesos)'],v=>{const q=v.i-v.g;return !v.p?falta1('Escriba el precio.'):q<=0?falta1('Así no se paga: gasta más de lo que produce.'):[['Le queda al mes',pesos(Math.round(q))],['Se paga en',dec(v.p/q,1)+' meses'],['Consejo',v.p/q<=24?'Buen negocio':v.p/q<=48?'Piénselo: tarda bastante':'Tarda demasiado: mejor alquilarla']]}]
+});
+// Cada calculadora queda en su tema
+const TEMACALC={'Cilindros y mangueras':['Pandeo del vástago','Espesor de la camisa','Peso de un cilindro','Reparar o fabricar','Funda para manguera'],'Bombas y aire':['Rendimiento de una bomba','Reparada o nueva','Diagnóstico o arreglo','Fugas de aire','Tamaño del compresor'],'Aceite':['Medir un tambor con regla','Aceite de un tanque'],'Dinero':['Costo de una pieza','Costo de una hora de máquina','Costo real de un empleado','En cuánto se paga una máquina']};
+function gruposCalc(cual){
+  const ya=new Set(Object.values(TEMACALC).flat()),l=Object.entries({...TEMACALC,'Torno y materiales':Object.keys(CALCULA).filter(k=>!ya.has(k))});
+  return l.map(([g,x])=>el('optgroup',{label:g},...x.filter(k=>CALCULA[k]).map(t=>el('option',{textContent:t,selected:t===cual}))));
+}
+
+// ---------- Ayudas para diagnosticar ----------
+function contarGotas(){
+  let n=0,i=0;const r=el('p',{className:'ay-reloj',textContent:'0'}),s=el('p',{role:'status',textContent:'Toque el botón cada vez que caiga una gota. Cuente al menos 10.'}),g=boton('Cayó una gota',()=>{n++;if(n===1)i=performance.now();const m=(performance.now()-i)/6e4;r.textContent=n;if(n>2&&m>0){porMin=Math.round((n-1)/m);s.textContent=`${porMin} gotas por minuto. ${textoGoteo(porMin)}.`;guarda.disabled=false}},'fuerte');
+  let porMin=0;const guarda=boton('Guardar la medida',()=>{X.close();pedirFicha('goteo',null,{titulo:'',datos:{gotas:porMin}})});guarda.disabled=true;g.classList.add('nv-gota');
+  detalle('Medir una fuga por goteo',[],[],r,g,s,el('div',{className:'par ajusta'},boton('Empezar de nuevo',contarGotas),...libroCrea('goteo')?[guarda]:[]),el('p',{className:'nota',textContent:'Se calcula con 20 gotas por mililitro.'}));
+}
+async function medirVibracion(){
+  if(!('DeviceMotionEvent' in window)){tostar('Este aparato no tiene sensor de movimiento.');return}
+  try{if(DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw 0}catch{tostar('No hay permiso para usar el sensor.');return}
+  const r=el('p',{className:'ay-reloj',textContent:'—'}),s=el('p',{role:'status',textContent:'Apoye el celular quieto sobre la máquina, lejos de partes que giran. Mide 10 segundos.'}),d=[];let mide=false;
+  const oye=e=>{const a=e.acceleration;if(mide&&a&&a.x!=null)d.push(a.x**2+a.y**2+a.z**2)};addEventListener('devicemotion',oye);X.addEventListener('close',()=>removeEventListener('devicemotion',oye),{once:true});
+  const b=boton('Medir',()=>{d.length=0;mide=true;b.disabled=true;s.textContent='Midiendo… no lo mueva.';setTimeout(()=>{mide=false;b.disabled=false;b.textContent='Medir otra vez';if(d.length<20){s.textContent='El sensor no respondió. Pruebe con otro celular.';return}const v=Math.round(Math.sqrt(d.reduce((a,x)=>a+x,0)/d.length)*100)/100;r.textContent=dec(v);const a=deTipo('vibracion')[0];s.textContent=`Vibración: ${dec(v)} m/s².${a?` La última medida guardada fue ${dec(a.datos.valor2)} (${a.titulo}).`:''}`;guarda.hidden=!libroCrea('vibracion');guarda.onclick=()=>{X.close();pedirFicha('vibracion',null,{titulo:'',datos:{valor2:v}})}},10000)},'fuerte'),guarda=boton('Guardar la medida',()=>{});guarda.hidden=true;
+  detalle('Medir vibración',[],[b,guarda],r,s,el('p',{className:'nota',textContent:'Sirve para comparar antes y después con el mismo celular y en el mismo punto. No reemplaza un equipo certificado.'}));
+}
+function colorDeAceite(){
+  elegirArchivo('image/*',async([a])=>{
+    const c=await dibujar(a,300).catch(()=>null);if(!c){tostar('No se pudo leer esa foto.');return}
+    const w=c.width,h=c.height,p=c.getContext('2d').getImageData(w*.35|0,h*.35|0,w*.3|0,h*.3|0).data;let r=0,g=0,b=0,n=p.length/4;for(let i=0;i<p.length;i+=4){r+=p[i];g+=p[i+1];b+=p[i+2]}r/=n;g/=n;b/=n;
+    const luz=.3*r+.59*g+.11*b,sat=Math.max(r,g,b)-Math.min(r,g,b),k=luz<45?'Negro':luz<95?'Oscuro':sat<45&&luz>120?'Lechoso':luz<165?'Ámbar':'Claro',m=el('i',{className:'nv-color'});m.style.background=`rgb(${r|0},${g|0},${b|0})`;c.className='ve-foto';
+    detalle('Color del aceite',[['Se ve',k],['Qué puede ser',COLOR_ACEITE[k]]],libroCrea('coloraceite')?[boton('Guardar',()=>{X.close();pedirFicha('coloraceite',null,{titulo:'',datos:{resultado:k}})},'fuerte')]:[],c,m,el('p',{className:'nota',textContent:'Ponga el aceite en un vaso transparente, sobre papel blanco y con buena luz, en el centro de la foto. El color ayuda, pero solo un análisis lo confirma.'}));
+  });
+}
+function camaraLenta(){
+  elegirArchivo('video/*',([a])=>{
+    const u=URL.createObjectURL(a),v=el('video',{src:u,controls:true,loop:true,muted:true,playsInline:true,className:'nv-video'}),pon=k=>{v.playbackRate=k;v.play().catch(()=>{});b.forEach(([x,q])=>x.setAttribute('aria-pressed',q===k))},b=[[.1,'10 veces más lento'],[.25,'4 veces'],[.5,'La mitad'],[1,'Normal']].map(([k,t])=>{const x=boton(t,()=>pon(k));return [x,k]});
+    detalle('Ver más despacio',[],[],v,el('div',{className:'par ajusta'},...b.map(x=>x[0]),boton('Cuadro siguiente',()=>{v.pause();v.currentTime=Math.min(v.duration,v.currentTime+1/30)})),el('p',{className:'nota',textContent:'Si su celular tiene «Cámara lenta», grabe con ella y ábralo aquí: se verá todavía mejor.'}));
+    X.addEventListener('close',()=>{v.pause();URL.revokeObjectURL(u)},{once:true});pon(.25);
+  });
+}
+function probabilidad(){
+  const i=el('input',{type:'search',autocomplete:'off',placeholder:'pierde fuerza en caliente'}),s=el('div',{className:'lista'}),pinta=()=>{
+    const q=plano(i.value.trim()).split(/\s+/).filter(w=>w.length>3);if(!q.length){s.replaceChildren(vacio('Escriba el síntoma con dos o tres palabras.'));return}
+    const l=ordenes.filter(o=>o.estado!=='anulado'&&o.diagnostico&&q.filter(w=>plano(o.falla+' '+o.equipo).includes(w)).length>=Math.min(2,q.length)),g=Object.entries(FALLA_DE).map(([t,r])=>[t,l.filter(o=>r.test(o.diagnostico.toLowerCase()))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
+    s.replaceChildren(...g.length?g.map(([t,x])=>{const f=fichita(t,pctDe(x.length,l.length),[`${x.length} de ${l.length} casos parecidos`,'Por ejemplo: '+x.slice(0,3).map(ot).join(', ')],abrirOrden(x[0]));f.querySelector('.cabeza').after(barraDe(x.length/l.length));return f}):[vacio('No hay casos parecidos con diagnóstico escrito.')])};
+  i.addEventListener('input',pinta);pinta();detalle('Qué ha sido lo más común',[],[],el('label',{},'¿Qué le pasa a la máquina?',i),s,el('p',{className:'nota',textContent:'Sale de las órdenes que ustedes ya resolvieron. Mientras más diagnósticos escriban, mejor acierta.'}));
+}
+const HUMO=[['Negro','Mucho combustible o poco aire: filtro de aire tapado, inyectores o turbo.'],['Azul','Se está quemando aceite: anillos, guías de válvula o sello del turbo.'],['Blanco que no se quita','Combustible sin quemar o agua: inyectores, compresión baja o empaque de culata.'],['Blanco solo al prender','Casi siempre es humedad. Si se quita en pocos minutos, es normal.'],['Gris','Mezcla de aceite y combustible: revise respiradero, turbo e inyección.']];
+Object.assign(ARBOL,{
+  cavita:['¿El ruido es como si tuviera piedras?',{'Sí':'cavita1','No, es un zumbido parejo':'!No parece cavitación. Revise alineación del acople, rodamientos y soportes.'}],
+  cavita1:['¿Se quita al aflojar la tapa del tanque?',{'Sí':'!El respiradero del tanque está tapado. Cámbielo.','No':'cavita2'}],
+  cavita2:['¿El aceite se ve con espuma?',{'Sí':'!Está entrando aire. Revise abrazaderas y mangueras de entrada, sello del eje y nivel del tanque.','No':'cavita3'}],
+  cavita3:['¿Pasa más cuando el aceite está frío?',{'Sí':'!El aceite es muy grueso para esa temperatura. Caliente la máquina sin carga o use el aceite que pide el fabricante.','No':'cavita4'}],
+  cavita4:['¿La bomba gira más rápido de lo que pide el fabricante?',{'Sí':'!Baje las vueltas: la bomba no alcanza a llenarse.','No':'!Revise la entrada: filtro de succión tapado, manguera aplastada, muy delgada o muy larga.'}]
+});
+const RACORES=[['JIC 37°','Rosca recta. Sella metal con metal en un cono de 37 grados. Es el más común en maquinaria.','M10 50l16-10h54v40H26l-16-10z M80 32h62v56H80z'],['NPT','Rosca cónica: se aprieta sola al entrar. Lleva teflón o sellante. No sella en el cono.','M10 48l70-10v44l-70-10z M80 32h62v56H80z'],['ORFS (cara plana)','Sella con un anillo de caucho en la cara plana. Muy bueno para alta presión.','M10 40h40v40H10z M50 48h30v24H50z M80 40h62v40H80z'],['ORB (rosca con anillo)','Rosca recta con anillo de caucho en la base. Va en bombas y válvulas.','M10 46h54v28H10z M64 40h10v40H64z M74 44h68v32H74z'],['BSP','Rosca inglesa de 55 grados. No la mezcle con NPT aunque parezca que entra.','M10 46h62v28H10z M72 40h70v40H72z'],['Métrico DIN','Rosca en milímetros con anillo de corte o cono de 24 grados. Máquinas europeas.','M10 48h34v24H10z M44 42h40v36H44z M84 46h58v28H84z'],['Rápido neumático','Se conecta empujando. Solo para aire.','M10 50h50v20H10z M60 42h34v36H60z M94 48h48v24H94z']];
+function verRacores(){detalle('Racores y acoples',[],[],el('div',{className:'lista'},...RACORES.map(([t,d,p])=>{const f=fichita(t,'',[d]);f.querySelector('.cabeza').after(trazoSvg('nv-racor','0 0 152 120',t,svg('path',{class:'metal',d:p})));return f})),el('p',{className:'nota',textContent:'Mida el diámetro con calibrador y cuente los hilos con una plantilla. Después use «Encontrar una rosca».'}))}
+function cualGrua(){
+  const i=el('input',{type:'number',inputMode:'decimal',min:'0'}),s=el('div',{className:'lista'}),pinta=()=>{const k=+i.value,l=deTipo('limitegrua').sort((a,b)=>a.datos.peso-b.datos.peso);
+    s.replaceChildren(...!l.length?[vacio('Primero anote sus grúas en «Límites del puente grúa y las diferenciales».')]:l.map(f=>{const mal=f.hasta&&f.hasta<HOY(),si=k*1.1<=f.datos.peso&&!mal,x=fichita(f.titulo,!k?'':si?'Sí la aguanta':'No la use',[`Máximo ${numero(f.datos.peso)} kg`,mal&&'La inspección está vencida']);x.classList.add('neg-luz',k?si?'neg-verde':'neg-roja':'neg-luz');return x}))};
+  i.addEventListener('input',pinta);pinta();detalle('¿Qué grúa lo aguanta?',[],[],el('label',{},'Peso del equipo (kg)',i),s,el('p',{className:'nota',textContent:'Deja 10 % de reserva. Cuente también el peso de las eslingas y los ganchos.'}));
+}
+const INGLES=['hose=manguera','fitting=racor','seal kit=kit de sellos','rod=vástago','barrel=camisa','bore=diámetro de adentro','stroke=carrera','pump=bomba','relief valve=válvula de alivio','spool=carrete de la válvula','leak=fuga','torque=apriete','wrench=llave','bearing=rodamiento','gear=piñón','shaft=eje','flow=caudal','pressure gauge=manómetro','suction=succión','return line=línea de retorno','filter=filtro','breather=respiradero','oil cooler=enfriador de aceite','accumulator=acumulador','manifold=bloque de válvulas','swivel=unión giratoria','boom=pluma','bucket=balde','track=oruga','undercarriage=tren de rodaje','cylinder head=culata','crankshaft=cigüeñal','injector=inyector','camshaft=árbol de levas','piston ring=anillo','gasket=empaque','clearance=holgura','wear=desgaste','scratch=rayón','weld=soldadura','thread=rosca','drill bit=broca','lathe=torno','caliper=calibrador','micrometer=micrómetro','warning=advertencia','lockout=bloqueo','spare part=repuesto','warranty=garantía','work order=orden de trabajo'].map(x=>x.split('='));
+function inglesSemana(){
+  const s=Math.floor(new Date(HOY())/DIA/7),l=INGLES.slice(s%5*10,s%5*10+10),v=x=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='en-US';u.rate=.85;speechSynthesis.speak(u)};
+  detalle('Diez palabras en inglés de esta semana',[],[boton('Practicar',()=>{const p=revolver(l).slice(0,5);formulario('¿Qué significa?',p.map(([a,b],i)=>['r'+i,a,'lista',{de:Object.fromEntries(revolver([b,...revolver(l.filter(x=>x[0]!==a)).slice(0,2).map(x=>x[1])]).map(x=>[x,x])),vacio:'Escoja',valor:''}]),async d=>{const n=p.filter(([,b],i)=>d['r'+i]===b).length;setTimeout(()=>tostar(`Acertó ${n} de 5.`),50)},{boton:'Revisar'})},'fuerte')],el('div',{className:'lista'},...l.map(([a,b])=>fichita(a,b,[],...window.speechSynthesis?[boton('Escuchar',()=>v(a))]:[]))),el('p',{className:'nota',textContent:'Cada semana cambian solas.'}));
+}
+
+// ---------- Recepción guiada ----------
+const PREGUNTAS_YA={bomba:['¿Qué máquina la usa?','¿Hace ruido o perdió fuerza?','¿Cuándo le cambiaron el aceite?','¿Llegó con el acople y las mangueras?'],cilindro:['¿Se baja solo?','¿Por dónde bota aceite?','¿El vástago está rayado o doblado?','¿Ya lo habían reparado?'],motor:['¿Qué humo bota?','¿Cuántas horas tiene?','¿Consume aceite?','¿Se recalentó?'],manguera:['¿Para qué presión es?','¿Largo de punta a punta?','¿Qué terminales lleva?','¿Es de aceite, aire o agua?']};
+function preguntasPara(t){const q=plano(t||'');if(q.length<4)return null;const f=deTipo('preguntaequipo').find(f=>q.includes(plano(f.titulo.trim())));if(f)return renglones(f.datos.preguntas);const k=Object.keys(PREGUNTAS_YA).find(k=>q.includes(k));return k?PREGUNTAS_YA[k]:null}
+{
+  const caja=el('div',{className:'nv-preguntas',hidden:true}),pinta=()=>{const l=preguntasPara(FA.equipo.value);caja.hidden=!l;if(l)caja.replaceChildren(el('b',{textContent:'Pregunte también'}),el('ul',{},...l.map(t=>el('li',{textContent:t}))),boton('Escribir las respuestas',()=>formulario('Preguntas para este equipo',l.map((t,i)=>['r'+i,t,'texto',{max:120}]),async d=>{const t=l.map((q,i)=>d['r'+i]&&`${q} ${d['r'+i]}`).filter(Boolean).join('\n');if(t)FA.falla.value=[FA.falla.value.trim(),t].filter(Boolean).join('\n').slice(0,FA.falla.maxLength>0?FA.falla.maxLength:1000)},{boton:'Pasar a la falla'})))};
+  (FA.equipo.closest('.fila')||FA.equipo.closest('label')).after(caja);FA.equipo.addEventListener('input',pinta);FA.equipo.addEventListener('change',pinta);FA.addEventListener('reset',()=>{caja.hidden=true});
+  $('#galeria').after(boton('Foto con guía',()=>{const g=lienzoSilueta(FA.equipo.value);g.className='ay-fantasma nv-guia';camaraEn('Foto: '+LADOS[paso],{fantasma:g,nota:'Acomode el equipo dentro del contorno. Así todas las fotos quedan parecidas.'},f=>recibirFotos([f]))}));
+}
+
+// ---------- Acciones nuevas dentro de la orden ----------
+function pedirConcepto(o){
+  const t=`Buen día, colega. Le consulto un caso:\nEquipo: ${[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')}\nFalla: ${o.falla}${o.diagnostico?`\nLo que hemos visto: ${o.diagnostico}`:''}\n¿Usted qué revisaría?`;
+  detalle('Pedir concepto a otro taller',[],[ir('Enviar por WhatsApp','https://wa.me/?text='+encodeURIComponent(t)),...navigator.clipboard?[boton('Copiar',()=>navigator.clipboard.writeText(t).then(()=>tostar('Copiado.'),()=>tostar('No se pudo copiar.')))]:[]],el('p',{className:'nv-carta',textContent:t}),el('p',{className:'nota',textContent:'No lleva el nombre ni el teléfono del cliente. Revise que la falla tampoco los tenga.'}));
+}
+async function pdfConductor(o){
+  const {P,H,fin}=await documento('Recibo para el conductor',ot(o),[['Equipo recibido',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Dejó con el equipo',o.accesorios],['Recibido el',momento(o.creada_en)],['Sede',SEDE[enSede(o)]]]);
+  H.parrafo('Este recibo es para quien trajo el equipo. No sirve para recogerlo ni muestra precios. El dueño recibe su recibo aparte.');firmas(P,H,['Entrega (conductor)','Recibe por TODOHIDRAULICOS'],[null,suFirma(o.creada_por)]);return fin(`${ot(o)}-conductor-TODOHIDRAULICOS`);
+}
+async function compartirVideo(o){
+  try{
+    const l=await api('POST','/storage/v1/object/list/videos',{prefix:o.id+'/',limit:20,sortBy:{column:'created_at',order:'desc'}});if(!l.length){tostar('Esta orden no tiene videos.');return}
+    detalle('¿Cuál video?',[['Orden',ot(o)]],[],el('div',{className:'lista'},...l.map((v,i)=>fichita(`Video ${l.length-i}`,'',[momento(v.created_at)],boton('Compartir',async b=>{const t=b.currentTarget;t.disabled=true;try{const d=await api('GET',`/storage/v1/object/authenticated/videos/${o.id}/${v.name}`),f=new File([d],`${ot(o)}-prueba.${v.name.split('.').pop()}`,{type:d.type||'video/mp4'});if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f],title:'Prueba de su equipo',text:`${ot(o)} · TODOHIDRAULICOS`});else{const a=el('a',{href:URL.createObjectURL(f),download:f.name});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}catch(e){if(e.name!=='AbortError')tostar(mensaje(e))}t.disabled=false},'fuerte')))));
+  }catch(e){tostar(mensaje(e))}
+}
+function moverNv(o){formulario('Cambiar de lugar '+ot(o),[['ubicacion','Dónde queda','texto',{req:true,max:80,valor:o.ubicacion}]],async d=>{const n=await cambiarFila('ordenes',o.id,{ubicacion:d.ubicacion});ordenes=ordenes.map(x=>x.id===n.id?n:x)})}
+const ACCIONES_NUEVAS=[['Pedir concepto a otro taller',pedirConcepto],['Recibo para el conductor',o=>crearArchivo(()=>pdfConductor(o)),oficina],['Compartir video de la prueba',compartirVideo],['Foto de salida',o=>fotoOrden(o,'Salida '+ot(o))],['Cambiar de lugar',moverNv,oficina]];
+
+// El mapa del taller también se arrastra en el computador
+{
+  const m=$('#mapataller');let lleva=null;
+  MODULOS.push([()=>{if(!oficina())return;m.querySelectorAll('.zona button').forEach(b=>{b.draggable=true})},[]]);
+  m.addEventListener('dragstart',e=>{const n=+(e.target.textContent?.match(/OT-0*(\d+)/)||[])[1];lleva=ordenes.find(o=>o.numero===n)});
+  m.addEventListener('dragover',e=>{if(lleva&&e.target.closest('.zona'))e.preventDefault()});
+  m.addEventListener('drop',e=>{const z=e.target.closest('.zona'),o=lleva;lleva=null;if(!z||!o)return;e.preventDefault();const t=z.querySelector('h2').textContent.replace(/ \(\d+\)$/,'');if(t==='Sin ubicación'||t===o.ubicacion)return;intentar(async()=>{const n=await cambiarFila('ordenes',o.id,{ubicacion:t});ordenes=ordenes.map(x=>x.id===n.id?n:x)},`${ot(o)} pasó a ${t}.`)});
+}
+// El turno que sigue sale en el televisor del taller
+{
+  const t=el('div',{className:'nv-turno',hidden:true,role:'status'});$('#lpantalla').before(t);
+  MODULOS.push([()=>{const l=deTipo('turnorecep').filter(f=>f.fecha===HOY()&&!f.datos.sale).sort((a,b)=>a.datos.entra<b.datos.entra?-1:1);t.hidden=!l.length;if(l.length)t.replaceChildren(el('span',{textContent:'Sigue'}),el('b',{textContent:l[0].titulo.split(' ')[0]}),...l[1]?[el('small',{textContent:'Después: '+l.slice(1,4).map(f=>f.titulo.split(' ')[0]).join(', ')})]:[])},[]]);
+}
+AYUDAS.push(
+  ['Diagnóstico','Qué ha sido lo más común','Escriba el síntoma y vea qué fue en casos parecidos.',probabilidad,()=>tiene('equipos')],
+  ['Diagnóstico','Medir una fuga por goteo','Toque cada gota: dice cuántos litros se pierden al día.',contarGotas],
+  ['Diagnóstico','Medir vibración','Con el sensor del celular, para comparar antes y después.',medirVibracion],
+  ['Diagnóstico','Color del aceite','Una foto y dice cómo se ve y qué puede ser.',colorDeAceite],
+  ['Diagnóstico','Ver un video más despacio','Para ver una vibración o por dónde sale la fuga.',camaraLenta],
+  ['Diagnóstico','Causa de la cavitación','Preguntas para saber si es entrada, aceite o velocidad.',()=>verArbol(undefined,'cavita')],
+  ['Diagnóstico','Qué dice el color del humo','Negro, azul, blanco o gris.',()=>detalle('Color del humo',HUMO,[],el('p',{className:'nota',textContent:'Es una guía. Confírmelo midiendo compresión y revisando inyectores.'}))],
+  ['Taller','Todas las calculadoras','Pandeo, espesor, roscas, conos, piñones, aire y costos.',()=>calculadoras('Pandeo del vástago')],
+  ['Taller','¿Qué grúa lo aguanta?','Escriba el peso y vea cuál puede usar.',cualGrua,()=>tiene('equipos')],
+  ['Taller','Racores y acoples','Dibujos para no equivocarse.',verRacores],
+  ['Taller','Cortar mangueras por lotes','Junta varias medidas para aprovechar el rollo.',()=>calculadoras('Plan de corte')],
+  ['Aprender','Diez palabras en inglés','Inglés de maquinaria, nuevas cada semana.',inglesSemana]);
+;
+// ===== panel/decidir.js
+// Para decidir: lo que hay que atender hoy, cotizaciones por vencer, margen mínimo, dinero de 13 semanas, lo que se va a acabar, el paquete para salir sin señal y el buscador de funciones
+
+// ---------- Ajustes que pone la administración ----------
+const reglaDe=k=>fichas.find(f=>f.tipo==='regla'&&f.titulo===k&&f.estado==='activa'),numeroDeRegla=(k,v)=>{const n=+reglaDe(k)?.datos.valor;return Number.isFinite(n)&&reglaDe(k)?n:v};
+const ponerRegla=(k,valor)=>{const f=reglaDe(k);return guardarFicha(f||null,f?{datos:{...f.datos,valor}}:{tipo:'regla',titulo:k,datos:{valor}})};
+function ajustesNegocio(){formulario('Límites del negocio',[['margen','Ganancia mínima en ventas y cotizaciones (%)','numero',{min:0,max:90,valor:numeroDeRegla('margen_minimo',15)}],['cupos','Cuántos equipos caben en el patio','numero',{min:0,max:9999,valor:numeroDeRegla('patio_cupos',0)}],['dias','Avisar cuando un producto se acabe en menos de (días)','numero',{min:1,max:90,valor:numeroDeRegla('acaba_dias',7)}]],async d=>{await ponerRegla('margen_minimo',d.margen||0);await ponerRegla('patio_cupos',d.cupos||0);await ponerRegla('acaba_dias',d.dias||7)},{nota:'Con 0 en ganancia mínima, el aviso queda apagado.'})}
+
+// ---------- Margen mínimo: avisa antes de guardar, sin mostrar el costo ----------
+function margenBajo(items){
+  const min=numeroDeRegla('margen_minimo',15);if(!min)return [];
+  return items.filter(({p,v})=>{const c=p&&preciosDe(p.id).costo;return typeof c==='number'&&c>0&&v>=0&&(v<=0||(v-c)/v*100<min)}).map(({p,v})=>({p,pierde:v<preciosDe(p.id).costo}));
+}
+const avisoMargen=l=>`${l.map(({p,pierde})=>`${p.nombre}: ${pierde?'se vende por debajo de lo que costó':'deja menos ganancia de la mínima'}`).join('\n')}\n\n¿Guardar así de todas formas?`;
+const conCandado=l=>jefe()?[]:l.filter(({p})=>p&&deTipo('candado').some(f=>plano(f.titulo)===plano(rotulo(p)))),enCuarentena=l=>l.filter(({p})=>p&&deTipo('cuarentena').some(f=>plano(f.titulo)===plano(rotulo(p))));
+for(const [f,leer,aviso] of [[$('#fventa'),()=>[...$('#itemsv').children],()=>$('#fventa .error')],[FP,()=>[...$('#itemsp').children],()=>avisoP],[FZ,()=>[...$('#renglones').children],()=>FZ.querySelector('.error')]])f.addEventListener('submit',e=>{
+  const l=leer().map(r=>({p:elegido(r.querySelector('.d').value),v:+r.querySelector('.v').value})).filter(x=>x.p),para=t=>{e.preventDefault();e.stopImmediatePropagation();const a=aviso();if(a)a.textContent=t;else tostar(t)};
+  if(f!==FZ){const c=conCandado(l);if(c.length){para(`«${c[0].p.nombre}» solo sale con autorización de la administración.`);return}const q=enCuarentena(l);if(q.length){para(`«${q[0].p.nombre}» está en cuarentena. Revíselo antes de entregarlo.`);return}}
+  const b=margenBajo(l);if(b.length&&!confirm(avisoMargen(b)))para('Cambie el precio o vuelva a guardar.');
+},true);
+
+// ---------- Cuándo se acaba cada producto ----------
+function seAcaban(limite=Infinity){
+  const m=consumo();return productos.filter(p=>p.activo&&m.get(p.id)>0).map(p=>{const x=m.get(p.id)/90,d=Math.max(0,Math.floor(p.existencia/x));return {p,d,dia:suma(HOY(),Math.min(d,730)),pedir:Math.max(1,Math.ceil(x*30-p.existencia))}}).filter(x=>x.d<=limite).sort((a,b)=>a.d-b.d);
+}
+ANALISIS.seacaba=['Qué día se acaba cada producto','Según lo que ha salido en los últimos 90 días. Lo recomendado alcanza para un mes.',()=>{
+  const l=seAcaban(),n=d=>l.filter(x=>x.d<=d).length;
+  return {cifras:[[n(0),'Ya se acabaron'],[n(7),'Se acaban en 7 días'],[n(30),'Se acaban en un mes']],lista:l.slice(0,80).map(({p,d,dia,pedir})=>fichita(p.nombre,d?fechaDia(dia):'Se acabó',[d?`Alcanza para ${d} ${d===1?'día':'días'} · hay ${cuanto(p.existencia,p)}`:'No queda ninguno','Pida '+cuanto(pedir,p)],...libroCrea('pidecompra')?[boton('Pedir',()=>pedirFicha('pidecompra',null,{titulo:rotulo(p).slice(0,120),datos:{}}))]:[])),tabla:[['Producto','Hay','Se acaba el','Pedir'],l.map(({p,d,dia,pedir})=>[rotulo(p),cuanto(p.existencia,p),d?fechaDia(dia):'Se acabó',cuanto(pedir,p)])],nada:'Todavía no hay salidas de productos para hacer la cuenta.',fijo:true};
+}];
+function nuevosPorVencer(pon,h){
+  if(oficina()&&tiene('inventario'))for(const x of seAcaban(numeroDeRegla('acaba_dias',7)).filter(x=>x.d>0).slice(0,10))pon(x.dia,'Se va a acabar: '+x.p.nombre,`Quedan ${cuanto(x.p.existencia,x.p)}. Pida ${cuanto(x.pedir,x.p)}`,boton('Ver producto',()=>fichaProducto(x.p.id)));
+  for(const f of sinLlegar())pon(h,'Nadie ha avisado que llegó: '+f.titulo,`${nombreDe(f.persona_id)||'Empleado'} debía llegar a las ${f.datos.sale}`,...f.estado==='activa'?[boton('Llegó bien',()=>intentar(()=>guardarFicha(f,{estado:'cerrada',datos:{...f.datos,como:'Llegó bien',cuando:HOY()}}),'Anotado.'))]:[]);
+}
+const horaYa=()=>new Date(Date.now()-5*36e5).toISOString().slice(11,16);
+const sinLlegar=()=>deTipo('llegobien').filter(f=>f.fecha<HOY()||f.fecha===HOY()&&f.datos.sale<horaYa());
+
+// ---------- Dinero de las próximas 13 semanas ----------
+function trecesemanas(){
+  const h=HOY(),W0=lunesDe(h),S=Array.from({length:13},(_,i)=>({i:suma(W0,i*7),z:suma(W0,i*7+6),entra:[],sale:[]})),fin=S[12].z;
+  const pon=(k,f,t,v)=>{if(!(v>0)||f>fin)return;const s=S.find(x=>x.z>=(f<h?h:f));if(s)s[k].push([t,v])},mes=(k,f,t,v,n=99)=>{for(let q=0;f&&f<=fin&&q<n;q++,f=masMeses(f,1))pon(k,f,t,v)};
+  for(const x of deudas())pon('entra',x.vence,`Cobrar a ${x.o.nombre}`,x.saldo);
+  for(const o of ordenes)if(o.estado==='listo')pon('entra',h,`Entregar ${ot(o)}`,(o.valor||0)-abonado(o.id));
+  for(const f of deTipo('contrato'))if(f.datos.valor){let d=f.fecha;while(d<h)d=masMeses(d,1);for(;d<=fin&&d<=f.hasta;d=masMeses(d,1))pon('entra',d,'Contrato de '+f.titulo,+f.datos.valor)}
+  for(const f of deTipo('pagocosecha'))pon('entra',f.hasta,'Pago en cosecha de '+f.titulo,+f.datos.valor);
+  const lim=suma(h,-90),venta=total(ingresos().filter(p=>!p.orden_id&&enBogota(p.creado_en)>=lim))/90*7;if(venta>0)S.forEach((s,i)=>s.entra.push(['Ventas de mostrador, promedio',Math.round(i?venta:venta*(1+diasEntre(h,s.z))/7)]));
+  for(const f of deTipo('porpagar'))if(f.hasta)pon('sale',f.hasta,'Pagar a '+f.titulo,+f.datos.valor);
+  for(const f of deTipo('gastofijo'))mes('sale',f.hasta,f.titulo,+f.datos.valor);
+  for(const f of deTipo('leasing'))mes('sale',f.hasta,'Cuota de '+f.titulo,+f.datos.cuota2,f.datos.faltan2||99);
+  for(const [t,k] of [['prestamo','valor'],['impuesto','valor'],['seguro','valor'],['flete','valor']])for(const f of deTipo(t))if(f.hasta)pon('sale',f.hasta,FICHA[t].uno+': '+f.titulo,+(f.datos.cuota||f.datos[k]));
+  let q=total(cuentasDinero(),saldoCuenta);const empieza=q;for(const s of S){s.e=total(s.entra,x=>x[1]);s.g=total(s.sale,x=>x[1]);s.queda=q+=s.e-s.g}
+  return {S,empieza,peor:S.reduce((a,b)=>b.queda<a.queda?b:a)};
+}
+ANALISIS.trece=['Dinero de las próximas 13 semanas','Suma lo que tiene en bancos y caja menor, lo que debe entrar y lo que debe pagar. Solo cuenta lo que está anotado.',()=>{
+  const {S,empieza,peor}=trecesemanas(),max=Math.max(1,...S.map(s=>Math.max(s.e,s.g)));
+  return {cifras:[[cortoSigno(empieza),'Tiene hoy'],[corto(total(S,s=>s.e)),'Debe entrar'],[corto(total(S,s=>s.g)),'Debe salir'],[peor.queda<0?corto(-peor.queda):'Alcanza',peor.queda<0?'Le faltarían':'Las 13 semanas']],
+    lista:S.map((s,i)=>{const f=fichita(`Semana ${i+1} · ${fechaDia(s.i)} al ${fechaDia(s.z)}`,conSigno(s.queda),[`Entra ${pesos(s.e)}`]);f.append(barraDe(s.e/max),el('small',{textContent:'Sale '+pesos(s.g)}),barraDe(s.g/max));f.classList.add('neg-luz',s.queda<0?'neg-roja':s.queda<s.g?'neg-amarilla':'neg-verde');if(s.entra.length+s.sale.length)f.append(el('details',{},el('summary',{textContent:'Ver de dónde sale'}),el('div',{className:'nv-detalle'},...[...s.entra.map(x=>[x[0],pesos(x[1])]),...s.sale.map(x=>[x[0],'−'+pesos(x[1])])].map(([a,b])=>el('p',{},el('span',{textContent:a}),el('b',{textContent:b}))))));return f}),
+    tabla:[['Semana','Entra','Sale','Queda'],S.map(s=>[`${fechaDia(s.i)} al ${fechaDia(s.z)}`,pesos(s.e),pesos(s.g),conSigno(s.queda)])],fijo:true};
+}];
+
+// ---------- Análisis del taller ----------
+const deEquipo=t=>Object.keys({'Cilindros':/cilindro|gato|v[aá]stago/i,'Bombas':/bomba/i,'Motores':/motor/i,'Válvulas y mandos':/v[aá]lvula|mando/i,'Mangueras':/manguera/i,'Maquinaria':/retro|excav|cargador|tractor|volqueta|camion|grua|montacarga|minicargador|motoniveladora|vibro/i}).find(k=>({'Cilindros':/cilindro|gato|v[aá]stago/i,'Bombas':/bomba/i,'Motores':/motor/i,'Válvulas y mandos':/v[aá]lvula|mando/i,'Mangueras':/manguera/i,'Maquinaria':/retro|excav|cargador|tractor|volqueta|camion|grua|montacarga|minicargador|motoniveladora|vibro/i})[k].test(t||''))||'Otros';
+ANALISIS.patio=['Cupos del patio','Cuántos espacios quedan y qué equipos se pueden entregar para abrir campo. El cupo se pone en «Límites del negocio», en Ayudas.',()=>{
+  const c=numeroDeRegla('patio_cupos',0),l=ordenes.filter(enTaller),s=l.filter(o=>o.estado==='listo').sort((a,b)=>a.creada_en<b.creada_en?-1:1);
+  return {cifras:[[l.length,'En el taller'],[c?Math.max(0,c-l.length):'—','Espacios libres'],[s.length,'Listos para entregar']],lista:s.map(o=>fichita(`${ot(o)} · ${o.equipo}`,'Listo',[o.nombre,`Lleva ${diasEntre(enBogota(o.creada_en),HOY())} días aquí`],wa(o.telefono,`Hola, ${o.nombre}. Su equipo (${o.equipo}, orden ${ot(o)}) está listo para recoger. TODOHIDRAULICOS.`),abrirOrden(o))),tabla:[['Orden','Cliente','Días'],s.map(o=>[`${ot(o)} · ${o.equipo}`,o.nombre,String(diasEntre(enBogota(o.creada_en),HOY()))])],nada:'No hay equipos listos esperando.',fijo:true};
+}];
+ANALISIS.temporadas=['Fallas por temporada','Compara los meses de lluvia de la región (marzo a mayo y octubre a diciembre) con los secos. Usa todas las órdenes.',()=>{
+  const ll=o=>[3,4,5,10,11,12].includes(+enBogota(o.creada_en).slice(5,7)),l=ordenes.filter(o=>o.estado!=='anulado'),g=Object.entries(FALLA_DE).map(([t,r])=>{const x=l.filter(o=>r.test(`${o.falla} ${o.diagnostico||''}`.toLowerCase())),a=x.filter(ll).length;return [t,a,x.length-a]}).filter(x=>x[1]+x[2]).sort((a,b)=>b[1]+b[2]-a[1]-a[2]);
+  return {cifras:[[l.filter(ll).length,'Equipos en lluvias'],[l.filter(o=>!ll(o)).length,'Equipos en verano']],lista:g.map(([t,a,b])=>{const f=fichita(t,a>b*1.3?'Más con lluvia':b>a*1.3?'Más en verano':'Parejo',[`Con lluvia: ${a}`]);f.append(barraDe(a/(a+b)),el('small',{textContent:'En verano: '+b}),barraDe(b/(a+b)));return f}),tabla:[['Falla','Lluvia','Verano'],g.map(x=>x.map(String))],nada:'Todavía no hay órdenes con fallas escritas.',fijo:true};
+}];
+ANALISIS.tdiagnostico=['Cuánto se tarda el diagnóstico','Días desde que se recibe hasta que pasa a reparación, por técnico.',([i,z])=>{
+  const m=new Map();for(const k of cambios)if(k.tabla==='ordenes'&&k.despues?.estado==='reparacion'){const o=ordenes.find(x=>k.cual?.startsWith(x.numero+' ·')),d=enBogota(k.en);if(!o||d<i||d>z)continue;const t=nombreDe(o.tecnico_id)||'Sin asignar',x=m.get(t)||[];x.push([o,Math.max(0,(new Date(k.en)-new Date(o.creada_en))/864e5)]);m.set(t,x)}
+  const l=[...m].map(([t,x])=>[t,mediaDe(x.map(y=>y[1])),x]).sort((a,b)=>a[1]-b[1]);
+  return {cifras:[[total(l,x=>x[2].length),'Diagnósticos'],[l.length?unDecimal(mediaDe(l.flatMap(x=>x[2].map(y=>y[1])))):'—','Días en promedio']],lista:l.map(([t,d,x])=>fichita(t,`${unDecimal(d)} días`,[`${x.length} ${x.length===1?'equipo':'equipos'}`,'El más demorado: '+ot(x.reduce((a,b)=>b[1]>a[1]?b:a)[0])])),tabla:[['Técnico','Equipos','Días'],l.map(([t,d,x])=>[t,String(x.length),unDecimal(d)])],nada:'No hay equipos que hayan pasado a reparación en este periodo.'};
+}];
+ANALISIS.terminales=['Terminales y mangueras más usados','Los que nunca deben faltar, según lo que salió en 90 días.',()=>{
+  const m=consumo(),l=productos.filter(p=>p.activo&&/terminal|racor|acople|manguera|ferrul|prensa/i.test(rotulo(p))&&m.get(p.id)>0).sort((a,b)=>m.get(b.id)-m.get(a.id)).slice(0,30);
+  return {cifras:[[l.length,'Referencias que se mueven'],[l.filter(porPedir).length,'Por pedir']],lista:l.map(p=>{const f=fichita(p.nombre,cuanto(Math.round(m.get(p.id)*10)/10,p),[`Hay ${cuanto(p.existencia,p)}`,porPedir(p)&&'Llegó al mínimo']);f.append(barraDe(m.get(p.id)/m.get(l[0].id)));return f}),tabla:[['Producto','Salieron','Hay'],l.map(p=>[rotulo(p),cuanto(m.get(p.id),p),cuanto(p.existencia,p)])],nada:'No han salido terminales ni mangueras en 90 días.',fijo:true};
+}];
+ANALISIS.esperar=['Cuánto espera la gente en recepción','Sale de los turnos de la recepción.',([i,z])=>{
+  const l=fichas.filter(f=>f.tipo==='turnorecep'&&f.estado!=='anulada'&&f.fecha>=i&&f.fecha<=z&&f.datos.sale).map(f=>[f,minutosEntre(f.datos.entra,f.datos.sale)]),g=[...new Set(l.map(x=>x[0].datos.entra.slice(0,2)))].sort().map(h=>[h,l.filter(x=>x[0].datos.entra.startsWith(h))]);
+  return {cifras:[[l.length,'Atendidos'],[l.length?Math.round(mediaDe(l.map(x=>x[1])))+' min':'—','Espera promedio'],[l.length?Math.max(...l.map(x=>x[1]))+' min':'—','La más larga']],lista:g.map(([h,x])=>fichita(`Entre las ${+h>12?+h-12:+h} y las ${+h+1>12?+h-11:+h+1}`,Math.round(mediaDe(x.map(y=>y[1])))+' min',[`${x.length} personas`])),tabla:[['Hora','Personas','Minutos'],g.map(([h,x])=>[h+':00',String(x.length),String(Math.round(mediaDe(x.map(y=>y[1]))))])],nada:'Anote los turnos en «Turnos de la recepción».'};
+}];
+TEMAS_ANALISIS.Dinero.splice(1,0,'trece');TEMAS_ANALISIS.Inventario.splice(1,0,'seacaba','terminales');TEMAS_ANALISIS.Taller.push('patio','tdiagnostico','temporadas','esperar');temasAnalisis();
+
+// ---------- Para decidir hoy: cinco números y tres acciones ----------
+const VIGILA={'Caja baja (pesos)':[()=>jefe()?total(cuentasDinero(),saldoCuenta):null,1],'Equipos atrasados':[()=>ordenes.filter(atrasada).length],'Cartera vencida (pesos)':[()=>tiene('dinero')?total(deudas().filter(x=>x.atraso),x=>x.saldo):null],'Productos por pedir':[()=>pedido().length],'Visitas por confirmar':[()=>visitas.filter(v=>v.estado==='solicitada').length],'Días sin vender':[()=>{const u=ingresos().map(p=>enBogota(p.creado_en)).sort().at(-1);return u?diasEntre(u,HOY()):null}]};
+function accionesHoy(){
+  const l=[],h=HOY(),pon=(peso,t,d,b)=>l.push({peso,t,d,b}),taller=e=>()=>{$('#buscarorden').value='';$('#estadoorden').value=e;buscarOrden();ver('taller');scrollTo(0,0)};
+  for(const f of sinLlegar())pon(100,'Confirme que llegó bien',`${nombreDe(f.persona_id)||'Un empleado'} iba para ${f.titulo} y debía llegar a las ${f.datos.sale}`,boton('Ver',()=>abrirLista('llegobien')));
+  const em=ordenes.filter(o=>enTaller(o)&&o.prioridad==='emergencia');if(em.length)pon(95,em.length===1?'Atienda la emergencia':`Atienda ${em.length} emergencias`,`${ot(em[0])} · ${em[0].equipo} de ${em[0].nombre}`,abrirOrden(em[0]));
+  if(jefe())for(const f of deTipo('alertalimite')){const [hacer,menos]=VIGILA[f.titulo]||[],v=hacer?.();if(v!=null&&(menos?v<f.datos.limite:v>=f.datos.limite))pon(90,'Pasó el límite: '+f.titulo.replace(/ \(.*/,''),`Va en ${/pesos/.test(f.titulo)?conSigno(v):numero(v)} y usted pidió avisar desde ${/pesos/.test(f.titulo)?pesos(f.datos.limite):numero(f.datos.limite)}`)}
+  const at=ordenes.filter(atrasada).sort((a,b)=>a.prometida<b.prometida?-1:1);if(at.length)pon(70+Math.min(15,at.length*3),at.length===1?'Entregue el equipo atrasado':`Ponga al día ${at.length} equipos atrasados`,`El que más lleva: ${ot(at[0])} de ${at[0].nombre}, desde el ${fechaDia(at[0].prometida)}`,boton('Ver atrasados',taller('atrasada')));
+  if(tiene('dinero')){
+    const v=porCliente(deudas()).filter(c=>c.atraso).sort((a,b)=>b.saldo-a.saldo);if(v.length)pon(68,`Cobre ${pesos(total(v,c=>c.saldo))} vencidos`,`Empiece por ${v[0].nombre}: ${pesos(v[0].saldo)}`,ir('Cobrar por WhatsApp',cobrar(v[0])));
+    if(jefe()){const t=trecesemanas();if(t.peor.queda<0)pon(80,'Prepárese: va a faltar dinero',`En la semana del ${fechaDia(t.peor.i)} faltarían ${pesos(-t.peor.queda)}`,boton('Ver las 13 semanas',()=>{analisisDe='trece';ver('analisis');scrollTo(0,0)}))}
+    const q=cotizas.filter(c=>c.estado==='enviada').map(c=>[c,suma(enBogota(c.creada_en),c.dias),ordenes.find(o=>o.id===c.orden_id)]).filter(([,f,o])=>o&&enTaller(o)&&f>=h&&f<=suma(h,2)).sort((a,b)=>b[0].total-a[0].total);if(q.length)pon(66,q.length===1?'Llame por la cotización que va a vencer':`Llame por ${q.length} cotizaciones que van a vencer`,`${q[0][2].nombre}: ${pesos(q[0][0].total)}, vence el ${fechaDia(q[0][1])}`,boton('Abrir',()=>fichaOrden(q[0][2].id)));
+  }
+  const vs=visitas.filter(v=>v.estado==='solicitada');if(vs.length)pon(60,vs.length===1?'Confirme la visita que pidieron':`Confirme ${vs.length} visitas`,`${vs[0].nombre} · ${vs[0].equipo}`,boton('Ver',()=>ficha(vs[0].id)));
+  const li=ordenes.filter(o=>o.estado==='listo');if(li.length)pon(50,li.length===1?'Avise que el equipo está listo':`Avise que hay ${li.length} equipos listos`,`${ot(li[0])} de ${li[0].nombre}`,boton('Ver listos',taller('listo')));
+  if(tiene('inventario')){const s=seAcaban(numeroDeRegla('acaba_dias',7));if(s.length)pon(45,s.length===1?'Pida el producto que se acaba':`Pida ${s.length} productos que se acaban`,`${s[0].p.nombre}: ${s[0].d?`alcanza para ${s[0].d} días`:'ya se acabó'}`,boton('Ver producto',()=>fichaProducto(s[0].p.id)))}
+  return l.sort((a,b)=>b.peso-a.peso);
+}
+const cajaDecidir=el('div',{id:'decidir',className:'caja'});$('#proteccion').before(cajaDecidir);TARJETAS.decidir='Para decidir hoy';
+function pintarDecidir(){
+  if(vista!=='resumen'||rol==='tecnico'||(APARATO.oculta||[]).includes('decidir')){cajaDecidir.hidden=true;return}
+  cajaDecidir.hidden=false;const h=HOY(),m=tramo('mes',h),l=accionesHoy(),d=tiene('dinero')?deudas():[],venc=total(d.filter(x=>x.atraso),x=>x.saldo),act=ordenes.filter(enTaller),at=act.filter(atrasada).length;
+  const n=[...tiene('dinero')?[[corto(total(ingresos().filter(p=>enBogota(p.creado_en)>=m[0]))),'Entró este mes',''],[corto(venc),'Vencido por cobrar',venc?'mal':'bien']]:[],[act.length,'Equipos en el taller',''],[at,'Atrasados',at?'mal':'bien'],[visitas.filter(v=>v.fecha===h&&viva(v)).length,'Visitas hoy',''],[tiene('inventario')?pedido().length:null,'Productos por pedir','']].filter(x=>x[0]!=null).slice(0,5);
+  cajaDecidir.replaceChildren(el('h2',{textContent:'Para decidir hoy'}),el('div',{className:'nv-cinco'},...n.map(([v,t,c])=>el('div',{className:c},el('b',{textContent:v}),el('span',{textContent:t})))),
+    ...l.length?[el('ol',{className:'nv-tres'},...l.slice(0,3).map(x=>el('li',{},el('div',{},el('b',{textContent:x.t}),el('small',{textContent:x.d})),...x.b?[x.b]:[])))]:[el('p',{textContent:'No hay nada urgente. Buen momento para llamar clientes que no han vuelto.'})]);
+}
+MODULOS.push([pintarDecidir,[]]);
+
+// ---------- Paquete para salir sin señal ----------
+const RESUMEDATO=f=>{const [m,d]=verLibro(f);return [FICHA[f.tipo].uno+': '+f.titulo,[m,...d].filter(x=>typeof x==='string'&&x).join('\n')]};
+function armarPaquete(){
+  const h=HOY(),l=visitas.filter(v=>viva(v)&&v.fecha>=h&&v.fecha<=suma(h,3)&&(rol!=='tecnico'||!v.responsable_id||v.responsable_id===miId)).sort((a,b)=>a.fecha+a.hora<b.fecha+b.hora?-1:1).slice(0,40);
+  return l.map(v=>{const t=diez(v.telefono),n=plano(v.nombre),suyo=f=>diez(f.datos.telefono)===t&&t.length>6||plano(f.datos.cliente||'')===n||plano(f.titulo)===n;return {id:v.id,fecha:v.fecha,hora:HORAS[v.hora],nombre:v.nombre,telefono:v.telefono,equipo:v.equipo,falla:v.falla,lugar:[v.direccion,v.municipio].filter(Boolean).join(', '),
+    antes:ordenes.filter(o=>diez(o.telefono)===t).slice(0,8).map(o=>[`${ot(o)} · ${o.equipo} · ${fechaDia(enBogota(o.creada_en))}`,[o.falla&&'Falla: '+o.falla,o.diagnostico&&'Diagnóstico: '+o.diagnostico,o.solucion&&'Se hizo: '+o.solucion].filter(Boolean).join('\n')]),fichas:fichas.filter(f=>f.estado==='activa'&&REGLA[f.tipo]&&libroPuede(f.tipo)&&suyo(f)).slice(0,15).map(RESUMEDATO)}});
+}
+async function bajarPaquete(){
+  if(practica){tostar('En el modo de práctica no se guarda nada.');return}if(!boveda){tostar('Salga y vuelva a entrar una vez para poder guardar en este celular.');return}
+  const l=armarPaquete();if(!l.length){tostar('No tiene visitas para hoy ni para los próximos tres días.');return}
+  await intentar(async()=>{await ponerEn('datos',{de:boveda.de+':paquete',...await sellarJson(boveda.llave,{en:Date.now(),l})});await guardarCopia()},`Listo: ${l.length} ${l.length===1?'visita guardada':'visitas guardadas'} en este celular.`);verPaquete();
+}
+const leerPaquete=async()=>{if(!boveda)return null;const s=await leerDe('datos',boveda.de+':paquete');if(!s)return null;const d=await romperJson(boveda.llave,s);return Date.now()-d.en>4*DIA?null:d};
+async function verPaquete(){
+  const d=await leerPaquete().catch(()=>null);
+  detalle('Paquete para salir sin señal',d?[['Guardado',momento(d.en)],['Visitas',String(d.l.length)]]:[],desconectado?[]:[boton(d?'Actualizar':'Bajar ahora',bajarPaquete,'fuerte')],el('div',{className:'lista'},...d?d.l.map(v=>{const f=fichita(v.nombre,`${fechaDia(v.fecha)} · ${v.hora}`,[v.equipo,v.lugar,v.falla],ir('Llamar','tel:'+String(v.telefono).replace(/[^\d+]/g,'')));for(const [t,x] of [['Trabajos de antes',v.antes],['Fichas y notas',v.fichas]])if(x.length)f.append(el('details',{},el('summary',{textContent:`${t} (${x.length})`}),...x.map(([a,b])=>el('div',{className:'nv-carta'},el('b',{textContent:a}),el('p',{textContent:b})))));return f}):[vacio(desconectado?'En este celular no se bajó ningún paquete.':'Todavía no ha bajado nada.')]),el('p',{className:'nota',textContent:'Guarda sus visitas de hoy y de los próximos tres días: teléfono, dirección, trabajos anteriores y fichas del cliente. Queda cifrado y se vence a los cuatro días.'}));
+}
+
+// ---------- Buscar una función: pantallas, listas, ayudas y análisis en un solo sitio ----------
+const GRUPOFUN={Pantalla:'Pantallas',Lista:'Listas',Ayuda:'Ayudas',Calculadora:'Calculadoras',Análisis:'Análisis'};
+function todasLasFunciones(){
+  return [...menuDe().filter(v=>nombreVista(v)).map(v=>['Pantalla',nombreVista(v),MN.querySelector(`[data-vista="${v}"]`)?.closest('details')?.querySelector('summary').textContent||'',()=>{ver(v);scrollTo(0,0)}]),
+    ...desconectado?[]:Object.keys(REGLA).filter(libroPuede).map(t=>['Lista',FICHA[t].otros,REGLA[t].area,()=>abrirLista(t)]),...ayudasMias().map(a=>['Ayuda',a[1],a[2],a[3]]),
+    ...Object.keys(CALCULA).map(k=>['Calculadora',k,'Calculadoras del taller',()=>calculadoras(k)]),...jefe()&&!desconectado?Object.entries(ANALISIS).map(([k,x])=>['Análisis',x[0],'Análisis',()=>{analisisDe=k;ver('analisis');scrollTo(0,0)}]):[]];
+}
+function buscarFuncion(){
+  const l=todasLasFunciones(),i=el('input',{type:'search',autocomplete:'off',placeholder:'Ejemplo: manguera, llave, torno'}),s=el('div'),pinta=()=>{
+    const q=plano(i.value.trim()).split(/\s+/).filter(Boolean),nombre=l.filter(x=>q.every(w=>plano(x[1]).includes(w))),r=!q.length?[]:[...nombre.sort((a,b)=>+plano(b[1]).startsWith(q[0])-+plano(a[1]).startsWith(q[0])),...l.filter(x=>!nombre.includes(x)&&q.every(w=>plano(x[1]+' '+(x[0]==='Lista'&&nombre.length>3?'':x[2])).includes(w)))];
+    s.replaceChildren(...q.length?r.length?Object.entries(GRUPOFUN).map(([k,t])=>[t,r.filter(x=>x[0]===k)]).filter(x=>x[1].length).map(([t,x])=>el('div',{},el('h3',{textContent:`${t} (${x.length})`}),el('div',{className:'ay-lista'},...x.slice(0,24).map(([,a,b,f])=>el('button',{type:'button',onclick:()=>{X.close();setTimeout(f)}},el('b',{textContent:a}),el('small',{textContent:b})))))):[vacio('No hay nada con esas palabras. Pruebe con una sola.')]:[el('p',{className:'nota',textContent:`Hay ${l.length} funciones que usted puede usar: ${Object.entries(GRUPOFUN).map(([k,t])=>`${l.filter(x=>x[0]===k).length} ${t.toLowerCase()}`).join(', ')}.`})])};
+  i.addEventListener('input',pinta);pinta();detalle('Buscar una función',[],[],el('label',{},'¿Qué necesita hacer?',i),s);i.focus();
+}
+{const b=boton('Buscar una función',()=>{if(MN.matches(':popover-open'))MN.hidePopover();buscarFuncion()},'nv-buscar');b.dataset.accion='funcion';b.prepend(svg('svg',{viewBox:'0 0 24 24',width:24,height:24,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','aria-hidden':'true'},svg('path',{d:'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5L21 21'})));MN.querySelector('details').before(b)}
+AYUDAS.push(['En la calle','Paquete para salir sin señal','Baja a este celular sus visitas y lo que se sabe de cada cliente.',verPaquete,()=>desconectado||tiene('visitas')],['Administración','Límites del negocio','Ganancia mínima, cupo del patio y cuándo avisar que algo se acaba.',ajustesNegocio,jefe]);
+// Lo que sigue sirviendo sin internet
+const SIRVESINRED=new Set(['Paquete para salir sin señal','Buscar la falla paso a paso','Torque de tornillos','Encontrar una rosca','Todas las calculadoras','Cortar mangueras por lotes','Causa de la cavitación','Qué dice el color del humo','Racores y acoples','Medir una fuga por goteo','Medir vibración','Color del aceite','Ver un video más despacio','Diez palabras en inglés']);
+const ayudasMias=()=>AYUDAS.filter(a=>(!a[4]||a[4]())&&(!desconectado||SIRVESINRED.has(a[1])));
+;
+// ===== panel/gerencia.js
+// Informes de gerencia que salen de lo que ya está guardado, y fotos listas para publicar
+
+// ---------- Piezas que usan varios informes ----------
+const filaBarra=(t,m,d,parte,...b)=>{const f=fichita(t,m,d,...b);f.append(barraDe(Math.max(0,Math.min(1,parte||0))));return f};
+const plural=(n,uno,otros)=>`${numero(n)} ${n===1?uno:otros}`;
+const gananciaDe=o=>(o.valor||0)-costosDe(o).todo;
+const cobradas=t=>entregadasDe(t).filter(o=>o.valor!=null);
+const diasDeTrabajo=o=>(new Date(o.entregada_en)-new Date(o.creada_en))/DIA;
+const horasEntre=(a,b)=>Math.max(0,(new Date(b)-new Date(a))/36e5);
+
+// ---------- Dinero ----------
+ANALISIS.porservicio=['Ganancia por servicio','Cilindros, bombas, motores y lo demás: cuál deja más. No incluye salarios.',t=>{
+  const m=new Map();for(const o of cobradas(t)){const k=deEquipo(`${o.equipo} ${o.falla||''}`),x=m.get(k)||{n:0,v:0,q:0};x.n++;x.v+=o.valor;x.q+=gananciaDe(o);m.set(k,x)}
+  const l=[...m].sort((a,b)=>b[1].q-a[1].q),max=Math.max(1,...l.map(x=>x[1].q));
+  return {cifras:[[l[0]?.[0]||'—','El que más deja'],[corto(total(l,x=>x[1].v)),'Valor de trabajos'],[cortoSigno(total(l,x=>x[1].q)),'Ganancia']],lista:l.map(([k,x])=>filaBarra(k,conSigno(x.q),[plural(x.n,'trabajo','trabajos'),`Valor ${pesos(x.v)}`,x.v?`Deja ${cienDe(x.q,x.v)} de cada 100 pesos`:''],x.q/max)),tabla:[['Servicio','Trabajos','Valor','Ganancia'],l.map(([k,x])=>[k,String(x.n),pesos(x.v),conSigno(x.q)])],nada:'No hay trabajos entregados con valor en este periodo.'};
+}];
+ANALISIS.conperdida=['Órdenes con pérdida','Trabajos donde los costos ya pasaron lo cobrado, aunque sigan en el taller.',()=>{
+  const l=ordenes.filter(o=>o.estado!=='anulado'&&o.valor>0).map(o=>({o,c:costosDe(o)})).filter(x=>x.c.todo>x.o.valor).sort((a,b)=>b.c.todo-b.o.valor-a.c.todo+a.o.valor);
+  return {cifras:[[l.length,'Con pérdida'],[l.filter(x=>enTaller(x.o)).length,'Todavía en el taller'],[corto(total(l,x=>x.c.todo-x.o.valor)),'Se ha perdido']],lista:l.slice(0,60).map(({o,c})=>fichita(`${ot(o)} · ${o.nombre}`,conSigno(o.valor-c.todo),[o.equipo,`Cobrado ${pesos(o.valor)} · Costos ${pesos(c.todo)}`,enTaller(o)&&'Aún puede hablar con el cliente antes de entregar.'],abrirOrden(o))),tabla:[['Orden','Cliente','Cobrado','Costos'],l.map(({o,c})=>[ot(o),o.nombre,pesos(o.valor),pesos(c.todo)])],nada:'Ningún trabajo tiene costos mayores que su valor.',fijo:true};
+}];
+ANALISIS.sincobrar=['Sin cobrar y sin entregar','Lo entregado que falta cobrar y lo que está en el taller y todavía no se cobra.',()=>{
+  const d=deudas(),e=ordenes.filter(o=>enTaller(o)&&o.valor>0).map(o=>({o,saldo:o.valor-abonado(o.id)})).filter(x=>x.saldo>0).sort((a,b)=>b.saldo-a.saldo),sin=ordenes.filter(o=>enTaller(o)&&!o.valor).length;
+  const f=(x,t)=>fichita(`${ot(x.o)} · ${x.o.nombre}`,pesos(x.saldo),[t,x.o.equipo],abrirOrden(x.o));
+  return {cifras:[[corto(total(d,x=>x.saldo)),'Entregado sin cobrar'],[corto(total(e,x=>x.saldo)),'En el taller'],[sin,'Equipos sin precio']],lista:[...d.slice(0,40).map(x=>f(x,'Ya se entregó')),...e.slice(0,40).map(x=>f(x,TALLER[x.o.estado]))],tabla:[['Orden','Cliente','Está','Falta'],[...d.map(x=>[ot(x.o),x.o.nombre,'Entregado',pesos(x.saldo)]),...e.map(x=>[ot(x.o),x.o.nombre,TALLER[x.o.estado],pesos(x.saldo)])]],nada:'No hay nada pendiente por cobrar.',fijo:true};
+}];
+ANALISIS.anticipos=['Anticipos recibidos','Dinero que ya entró por equipos que todavía no se entregan, y pagos sin saber de quién son.',()=>{
+  const l=ordenes.filter(enTaller).map(o=>({o,v:abonado(o.id)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),s=deTipo('sinidentificar');
+  return {cifras:[[l.length,'Órdenes con anticipo'],[corto(total(l,x=>x.v)),'Dinero anticipado'],[s.length,'Pagos sin dueño']],lista:[...s.map(f=>fichita(f.titulo,pesos(+f.datos.valor||0),['Falta saber de quién es'],boton('Ver la lista',()=>abrirLista('sinidentificar')))),...l.map(({o,v})=>fichita(`${ot(o)} · ${o.nombre}`,pesos(v),[o.equipo,o.valor?`De ${pesos(o.valor)}`:'La orden no tiene precio'],abrirOrden(o)))],tabla:[['Orden','Cliente','Anticipo','Valor'],l.map(({o,v})=>[ot(o),o.nombre,pesos(v),o.valor?pesos(o.valor):'Sin precio'])],nada:'No hay anticipos sin entregar.',fijo:true};
+}];
+ANALISIS.gastoraro=['Gastos fuera de lo normal','Compara cada gasto con lo que suele gastar en la misma categoría en seis meses. Marca los que valen más del doble.',t=>{
+  const lim=suma(t[0],-180),g=gastos.filter(x=>!x.anulado_en),l=gastosDe(t).map(x=>{const y=g.filter(z=>z.categoria===x.categoria&&z.id!==x.id&&z.fecha>=lim&&z.fecha<=t[1]).map(z=>z.valor);return {x,n:y.length,m:mediaDe(y)}}).filter(y=>y.n>=3&&y.x.valor>y.m*2).sort((a,b)=>b.x.valor/b.m-a.x.valor/a.m);
+  return {cifras:[[l.length,'Para revisar'],[corto(total(l,y=>y.x.valor)),'Suman']],lista:l.map(({x,m})=>fichita(GASTO[x.categoria]||x.categoria,pesos(x.valor),[`${fechaDia(x.fecha)} · ${nombreDe(x.creado_por)||'Sin nombre'}`,x.nota,`Lo normal es ${pesos(Math.round(m))}`])),tabla:[['Fecha','Categoría','Valor','Lo normal'],l.map(({x,m})=>[fechaDia(x.fecha),GASTO[x.categoria]||x.categoria,pesos(x.valor),pesos(Math.round(m))])],nada:'Ningún gasto se sale de lo normal. Se necesitan al menos tres gastos anteriores de la misma categoría.'};
+}];
+ANALISIS.banco=['Hoja para el banco','Ventas, gastos y deudas de los últimos doce meses, para pedir un crédito. Sale en PDF y Excel. No reemplaza los estados financieros del contador.',()=>{
+  const M=mesesAntes(12).map(m=>typeof m==='string'?m:m[0]).map(m=>m.slice(0,7)),f=M.map(m=>{const e=total(ingresos().filter(p=>diaDe(p).startsWith(m))),g=total(gastos.filter(x=>!x.anulado_en&&x.fecha.startsWith(m)));return [m,e,g]}),e=total(f,x=>x[1]),g=total(f,x=>x[2]),cob=total(deudas(),x=>x.saldo),deb=total(deTipo('porpagar'),x=>+x.datos.valor||0)+total(deTipo('prestamo'),x=>+x.datos.saldo||+x.datos.valor||0),inv=total(productos.filter(p=>p.activo),p=>p.existencia*(preciosDe(p.id).costo||0));
+  const r=[['Recibido en doce meses',pesos(e)],['Gastado en doce meses',pesos(g)],['Queda',conSigno(e-g)],['Promedio recibido al mes',pesos(Math.round(e/12))],['Le deben los clientes',pesos(cob)],['Inventario a costo',pesos(Math.round(inv))],['Debe a proveedores y bancos',pesos(deb)]];
+  return {cifras:[[corto(e),'Recibido en un año'],[cortoSigno(e-g),'Queda'],[corto(deb),'Debe']],lista:[...r.map(([t,v])=>fichita(t,v,[])),...f.map(([m,a,b])=>filaBarra(mayus(new Date(m+'-15').toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'})),pesos(a),[`Gastos ${pesos(b)}`],a/Math.max(1,...f.map(x=>x[1]))))],tabla:[['Dato','Valor'],[...r,...f.map(([m,a,b])=>[m,`Entró ${pesos(a)} · Salió ${pesos(b)}`])]],fijo:true};
+}];
+
+// ---------- Ventas y clientes ----------
+const vidaCliente=c=>{const o=c.ordenes.filter(x=>x.estado!=='anulado'),d=o.map(x=>enBogota(x.creada_en)).sort();return {c,o,v:total(o,x=>x.valor||0)+total(c.pedidos.filter(p=>p.estado==='entregado'),p=>p.total||0),q:total(o.filter(x=>x.valor!=null),gananciaDe),desde:d[0]}};
+ANALISIS.vidacliente=['Valor de cada cliente en el tiempo','Todo lo que ha dejado cada cliente desde que llegó.',()=>{
+  const l=losClientesTodos().map(vidaCliente).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,60);
+  return {cifras:[[l.length,'Clientes con compras'],[l.length?corto(mediaDe(l.map(x=>x.v))):'—','Promedio por cliente']],lista:l.map(({c,o,v,q,desde})=>filaBarra(c.nombre,pesos(v),[plural(o.length,'equipo','equipos')+(desde?` · desde ${fechaDia(desde)}`:''),`Ganancia aproximada ${conSigno(q)}`],v/l[0].v,boton('Ver cliente',()=>verCliente(c)))),tabla:[['Cliente','Desde','Equipos','Total','Ganancia'],l.map(({c,o,v,q,desde})=>[c.nombre,desde?fechaDia(desde):'',String(o.length),pesos(v),conSigno(q)])],nada:'Todavía no hay clientes con valor guardado.',fijo:true};
+}];
+const losQuePesan=l=>{const s=total(l,x=>x[1]);let a=0;const r=[];for(const x of l){if(a>=s*.8)break;a+=x[1];r.push([...x,x[1]/s])}return r};
+ANALISIS.pesan=['Los pocos que más pesan','Clientes y servicios que juntos traen el 80 % de las ventas del periodo.',t=>{
+  const o=recibidasDe(t).filter(x=>x.valor>0),n=new Map(o.map(x=>[quien(x),x.nombre])),c=[...agrupar(o,quien,x=>x.valor)].sort(mayorA),s=[...agrupar(o,x=>deEquipo(`${x.equipo} ${x.falla||''}`),x=>x.valor)].sort(mayorA),pc=losQuePesan(c),ps=losQuePesan(s);
+  return {cifras:[[`${pc.length} de ${c.length}`,'Clientes que sostienen'],[ps.length,'Servicios que sostienen'],[pc[0]?cienDe(pc[0][2],1)+' %':'—','Pesa el primero']],lista:[...pc.map(([k,v,p])=>filaBarra(n.get(k),pesos(v),['Cliente · '+cienDe(p,1)+' % de las ventas'],p)),...ps.map(([k,v,p])=>filaBarra(k,pesos(v),['Servicio · '+cienDe(p,1)+' % de las ventas'],p))],tabla:[['Quién','Tipo','Valor','Parte'],[...pc.map(([k,v,p])=>[n.get(k),'Cliente',pesos(v),cienDe(p,1)+' %']),...ps.map(([k,v,p])=>[k,'Servicio',pesos(v),cienDe(p,1)+' %'])]],nada:'No hay órdenes con valor en este periodo.'};
+}];
+ANALISIS.embudo=['De la consulta al pago','Cuántas personas pasan de cada paso al siguiente.',t=>{
+  const v=visitas.filter(x=>enTramo(enBogota(x.creada_en||x.creado_en||x.fecha),t)),o=recibidasDe(t),ids=new Set(o.map(x=>x.id)),z=new Set(cotizas.filter(c=>ids.has(c.orden_id)).map(c=>c.orden_id)),a=new Set(cotizas.filter(c=>ids.has(c.orden_id)&&c.estado==='aprobada').map(c=>c.orden_id)),e=o.filter(x=>x.estado==='entregado'),p=e.filter(x=>x.valor>0&&abonado(x.id)>=x.valor);
+  const l=[['Visitas pedidas',v.length],['Equipos recibidos',o.length],['Con cotización',z.size],['Cotización aprobada',a.size],['Entregados',e.length],['Pagados del todo',p.length]],max=Math.max(1,...l.map(x=>x[1]));
+  return {cifras:[[o.length,'Equipos'],[cienDe(a.size,z.size)+' %','Aprueban la cotización'],[cienDe(p.length,e.length)+' %','Pagan del todo']],lista:l.map(([k,n],i)=>filaBarra(k,String(n),[i>1&&l[i-1][1]?`${cienDe(n,l[i-1][1])} % del paso anterior`:''],n/max)),tabla:[['Paso','Cantidad'],l.map(([k,n])=>[k,String(n)])],nada:''};
+}];
+ANALISIS.promocion=['Efecto de una promoción','Ventas de mostrador antes, durante y después de cada descuento, con la misma cantidad de días.',()=>{
+  const h=HOY(),v=(i,z)=>total(ventas().filter(m=>enTramo(enBogota(m.creado_en),[i,z])),m=>m.valor||0),l=descuentos.filter(d=>d.desde<=h).map(d=>{const z=d.hasta&&d.hasta<h?d.hasta:h,n=Math.max(1,Math.min(90,diasEntre(d.desde,z)+1)),fin=suma(d.desde,n-1),des=[suma(fin,1),suma(fin,n)];return {d,n,a:v(suma(d.desde,-n),suma(d.desde,-1)),b:v(d.desde,fin),c:des[1]<=h?v(...des):null}}).slice(0,30);
+  return {cifras:[[l.length,'Promociones'],[l.filter(x=>x.b>x.a).length,'Subieron las ventas']],lista:l.map(({d,n,a,b,c})=>{const m=Math.max(1,a,b,c||0),f=filaBarra(d.nombre||d.titulo||'Descuento',`${d.porcentaje} %`,[`${plural(n,'día','días')} desde ${fechaDia(d.desde)}`,`Antes: ${pesos(a)}`],a/m);f.append(el('small',{textContent:'Durante: '+pesos(b)}),barraDe(b/m),el('small',{textContent:'Después: '+(c==null?'todavía no se completa':pesos(c))}));if(c!=null)f.append(barraDe(c/m));return f}),tabla:[['Promoción','Antes','Durante','Después'],l.map(({d,a,b,c})=>[d.nombre||d.titulo||`${d.porcentaje} %`,pesos(a),pesos(b),c==null?'—':pesos(c)])],nada:'No hay descuentos guardados.',fijo:true};
+}];
+ANALISIS.municipiosnuevos=['Municipios nuevos','La primera vez que pidieron una visita desde cada municipio.',t=>{
+  const m=new Map();for(const v of [...visitas].sort((a,b)=>a.fecha<b.fecha?-1:1)){const k=municipioDe(v);if(k){const x=m.get(k)||{f:v.fecha,q:v.nombre,n:0};x.n++;m.set(k,x)}}
+  const l=[...m].sort((a,b)=>a[1].f<b[1].f?1:-1),n=l.filter(x=>enTramo(x[1].f,t));
+  return {cifras:[[n.length,'Nuevos en el periodo'],[l.length,'Municipios en total']],lista:l.map(([k,x])=>fichita(k,enTramo(x.f,t)?'Nuevo':'',[`Primera vez: ${fechaDia(x.f)} · ${x.q}`,plural(x.n,'visita','visitas')])),tabla:[['Municipio','Primera vez','Visitas'],l.map(([k,x])=>[k,fechaDia(x.f),String(x.n)])],nada:'Las visitas todavía no tienen municipio en la dirección.'};
+}];
+ANALISIS.aniversarios=['Aniversarios de clientes','Clientes que cumplen años trabajando con ustedes en los próximos 30 días.',()=>{
+  const h=HOY(),l=losClientesTodos().map(vidaCliente).filter(x=>x.desde).map(x=>{let a=+h.slice(0,4),d=`${a}${x.desde.slice(4)}`;if(d<h)d=`${++a}${x.desde.slice(4)}`;return {...x,d,n:a-+x.desde.slice(0,4)}}).filter(x=>x.n>0&&diasEntre(h,x.d)<=30).sort((a,b)=>a.d<b.d?-1:1);
+  return {cifras:[[l.length,'En los próximos 30 días']],lista:l.map(({c,d,n})=>fichita(c.nombre,fechaDia(d),[`Cumple ${plural(n,'año','años')} con ustedes`],wa(c.telefono,`Hola, ${c.nombre}. En TODOHIDRAULICOS cumplimos ${plural(n,'año','años')} trabajando con usted. Gracias por su confianza.`))),tabla:[['Cliente','Fecha','Años'],l.map(({c,d,n})=>[c.nombre,fechaDia(d),String(n)])],nada:'Nadie cumple un año o más en los próximos 30 días.',fijo:true};
+}];
+const TEMAVOZ={'Demora en la entrega':/demor|tard|esper|lent|incumpl/,'Precio':/precio|caro|cost|barat|cobr/,'Atención':/atenci|amabl|trato|groser|atend/,'Calidad del trabajo':/calidad|bien hecho|excelente|da[ñn]|volvi[oó]|mal\b|fall|garant/,'Comunicación':/avis|llam|respond|inform|contest/};
+ANALISIS.vozcliente=['Lo que más dicen los clientes','Agrupa por palabras las opiniones y las quejas del periodo.',t=>{
+  const l=[...calificaciones.filter(c=>c.comentario&&enTramo(enBogota(c.creado_en),t)).map(c=>({t:c.comentario,malo:c.estrellas<4})),...pqr.filter(q=>['queja','reclamo','sugerencia'].includes(q.clase)&&enTramo(enBogota(q.creado_en),t)).map(q=>({t:q.mensaje||q.texto||'',malo:true}))].filter(x=>x.t),g=Object.entries(TEMAVOZ).map(([k,r])=>[k,l.filter(x=>r.test(plano(x.t)))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length);
+  return {cifras:[[l.length,'Comentarios'],[l.filter(x=>x.malo).length,'Para mejorar'],[g[0]?.[0]||'—','Lo que más se repite']],lista:g.map(([k,x])=>filaBarra(k,plural(x.length,'vez','veces'),[`${x.filter(y=>y.malo).length} para mejorar`,...x.slice(0,2).map(y=>`«${y.t.slice(0,140)}»`)],x.length/g[0][1].length)),tabla:[['Tema','Veces','Para mejorar'],g.map(([k,x])=>[k,String(x.length),String(x.filter(y=>y.malo).length)])],nada:'No hay comentarios escritos en este periodo.'};
+}];
+
+// ---------- Inventario ----------
+ANALISIS.apartado=['Apartado para pedidos','Separa lo que ya tiene dueño de lo que se puede vender.',()=>{
+  const m=new Map();for(const p of pedidos)if(p.estado==='pendiente')for(const i of p.items||[]){const x=m.get(i.p)||{c:0,q:[]};x.c+=i.c;x.q.push(pd(p));m.set(i.p,x)}
+  const l=[...m].map(([id,x])=>({p:producto(id),...x})).filter(x=>x.p).map(x=>({...x,libre:x.p.existencia-x.c})).sort((a,b)=>a.libre-b.libre);
+  return {cifras:[[l.length,'Productos apartados'],[l.filter(x=>x.libre<0).length,'No alcanzan']],lista:l.map(({p,c,q,libre})=>fichita(p.nombre,libre<0?'Faltan '+cuanto(-libre,p):'Libres '+cuanto(libre,p),[`Hay ${cuanto(p.existencia,p)} · apartados ${cuanto(c,p)}`,'Pedidos: '+q.slice(0,6).join(', ')],boton('Ver producto',()=>fichaProducto(p.id)))),tabla:[['Producto','Hay','Apartado','Libre'],l.map(({p,c,libre})=>[rotulo(p),cuanto(p.existencia,p),cuanto(c,p),numero(libre)])],nada:'No hay pedidos pendientes con productos.',fijo:true};
+}];
+ANALISIS.contarprimero=['Qué contar primero','Pone arriba lo costoso, lo que más se mueve y lo que lleva más tiempo sin contar.',()=>{
+  const m=consumo(),h=HOY(),u=new Map();for(const x of movimientos)if(x.tipo==='conteo'&&!x.anulado_en){const d=enBogota(x.creado_en);if(d>(u.get(x.producto_id)||''))u.set(x.producto_id,d)}
+  const l=productos.filter(p=>p.activo&&p.existencia>0).map(p=>{const v=p.existencia*(preciosDe(p.id).costo||0),d=u.has(p.id)?diasEntre(u.get(p.id),h):null;return {p,v,d,r:(v/1e5+(m.get(p.id)||0))*Math.min(6,(d??180)/30)}}).sort((a,b)=>b.r-a.r).slice(0,40);
+  return {cifras:[[l.filter(x=>x.d===null).length,'Nunca contados'],[corto(total(l.slice(0,10),x=>x.v)),'Valen los diez primeros']],lista:l.map(({p,v,d})=>fichita(p.nombre,cuanto(p.existencia,p),[`Vale ${pesos(Math.round(v))}`,d===null?'Nunca se ha contado':`Contado hace ${plural(d,'día','días')}`],boton('Contar',()=>fichaProducto(p.id)))),tabla:[['Producto','Hay','Vale','Último conteo'],l.map(({p,v,d})=>[rotulo(p),cuanto(p.existencia,p),pesos(Math.round(v)),d===null?'Nunca':`Hace ${d} días`])],nada:'No hay productos con existencia.',fijo:true};
+}];
+ANALISIS.portecnicousa=['Repuestos por técnico','Lo que sacó cada técnico para sus órdenes, comparado con el promedio por trabajo.',t=>{
+  const de=new Map(ordenes.map(o=>[o.id,o])),m=new Map();for(const x of movimientos)if(x.orden_id&&!x.anulado_en&&x.tipo==='salida'&&enTramo(enBogota(x.creado_en),t)){const o=de.get(x.orden_id);if(!o)continue;const k=nombreDe(o.tecnico_id)||'Sin asignar',y=m.get(k)||{v:0,o:new Set()};y.v+=x.cantidad*(preciosDe(x.producto_id).costo||0);y.o.add(o.id);m.set(k,y)}
+  const l=[...m].map(([k,y])=>[k,y.v,y.o.size,y.v/y.o.size]).sort((a,b)=>b[3]-a[3]),pr=l.length?total(l,x=>x[1])/total(l,x=>x[2]):0;
+  return {cifras:[[corto(pr),'Promedio por trabajo'],[l.filter(x=>x[3]>pr*1.5).length,'Usan mucho más']],lista:l.map(([k,v,n,q])=>filaBarra(k,pesos(Math.round(q))+' por trabajo',[plural(n,'trabajo','trabajos'),`En total ${pesos(Math.round(v))}`,q>pr*1.5&&'Usa bastante más que el promedio. Mire si sus trabajos son más grandes.'],q/l[0][3])),tabla:[['Técnico','Trabajos','Total','Por trabajo'],l.map(([k,v,n,q])=>[k,String(n),pesos(Math.round(v)),pesos(Math.round(q))])],nada:'No hay repuestos usados en órdenes en este periodo.'};
+}];
+ANALISIS.asegurado=['Valor para el seguro','Cuánto hay en bodega a costo, para comparar con lo que cubre la póliza.',()=>{
+  const l=[...agrupar(productos.filter(p=>p.activo),p=>CLASES[p.tipo]||'Otros',p=>p.existencia*(preciosDe(p.id).costo||0))].filter(x=>x[1]>0).sort(mayorA),s=total(l,x=>x[1]),sin=productos.filter(p=>p.activo&&p.existencia>0&&!preciosDe(p.id).costo).length;
+  return {cifras:[[corto(s),'Vale el inventario'],[sin,'Productos sin costo']],lista:l.map(([k,v])=>filaBarra(k,pesos(Math.round(v)),[cienDe(v,s)+' % del total'],v/l[0][1])),tabla:[['Clase','Valor'],[...l.map(([k,v])=>[k,pesos(Math.round(v))]),['Total',pesos(Math.round(s))]]],botones:[boton('Ver los seguros',()=>abrirLista('seguro'))],nada:'Los productos todavía no tienen costo.',fijo:true};
+}];
+ANALISIS.compraanual=['Compra para el próximo año','Lo que salió en los últimos doce meses menos lo que ya hay.',()=>{
+  const lim=suma(HOY(),-365),m=new Map();for(const x of movimientos)if(!x.anulado_en&&enBogota(x.creado_en)>=lim&&['venta','salida','devolucion','retorno'].includes(x.tipo))m.set(x.producto_id,(m.get(x.producto_id)||0)+(x.tipo==='devolucion'||x.tipo==='retorno'?-x.cantidad:x.cantidad));
+  const l=[...m].map(([id,n])=>({p:producto(id),n})).filter(x=>x.p?.activo&&x.n>0).map(x=>{const f=Math.max(0,Math.ceil(x.n-x.p.existencia));return {...x,f,v:f*(preciosDe(x.p.id).costo||0)}}).sort((a,b)=>b.v-a.v);
+  return {cifras:[[l.filter(x=>x.f).length,'Productos por comprar'],[corto(total(l,x=>x.v)),'Costo aproximado']],lista:l.slice(0,80).map(({p,n,f,v})=>fichita(p.nombre,f?'Compre '+cuanto(f,p):'Alcanza',[`Salieron ${cuanto(Math.round(n*10)/10,p)} · hay ${cuanto(p.existencia,p)}`,v>0&&`Cuesta ${pesos(Math.round(v))}`])),tabla:[['Producto','Salieron','Hay','Comprar','Costo'],l.map(({p,n,f,v})=>[rotulo(p),numero(Math.round(n*10)/10),numero(p.existencia),numero(f),pesos(Math.round(v))])],nada:'Todavía no hay salidas para calcular.',fijo:true};
+}];
+ANALISIS.unproveedor=['Depender de un proveedor','Avisa cuando más de la mitad de las compras del año se le hacen a uno solo.',()=>{
+  const c=fichas.filter(f=>f.tipo==='compra'&&f.estado!=='anulada'&&enBogota(f.creado_en)>=suma(HOY(),-365)),l=[...agrupar(c,f=>f.titulo.trim(),valorCompra)].filter(x=>x[1]>0).sort(mayorA),s=total(l,x=>x[1]),k=l[0]?l[0][1]/s:0;
+  return {cifras:[[l.length,'Proveedores'],[cienDe(k,1)+' %','Se le compra al primero'],[k>.5?'Riesgo':'Bien','Dependencia']],lista:l.map(([t,v],i)=>filaBarra(t,pesos(v),[cienDe(v,s)+' % de las compras',!i&&k>.5&&'Busque otro proveedor de respaldo.'],v/s)),tabla:[['Proveedor','Compras','Parte'],l.map(([t,v])=>[t,pesos(v),cienDe(v,s)+' %'])],botones:[boton('Proveedores de respaldo',()=>abrirLista('respaldoprov'))],nada:'No hay compras guardadas en el último año.',fijo:true};
+}];
+
+// ---------- Taller y equipo ----------
+const porSemana=()=>{const i=suma(HOY(),-56);return ordenes.filter(o=>o.estado==='entregado'&&o.entregada_en&&enBogota(o.entregada_en)>=i).length/8};
+const quienesReparan=()=>equipo.filter(e=>e.id&&e.activo&&repara(e));
+ANALISIS.capacidad=['Capacidad del taller','Cuántos trabajos caben esta semana según lo que han entregado en ocho semanas.',()=>{
+  const r=porSemana(),l=ordenes.filter(o=>enTaller(o)&&o.estado!=='listo'),s=r?l.length/r:null,b=quienesReparan().map(e=>({n:nombreDe(e.id),c:cargaDe(e.id)})).sort((a,b)=>b.c-a.c),max=Math.max(1,...b.map(x=>x.c)),pr=mediaDe(b.map(x=>x.c));
+  return {cifras:[[unDecimal(r),'Entregan por semana'],[l.length,'Por terminar'],[s===null?'—':unDecimal(s),'Semanas de trabajo'],[l.filter(o=>!o.tecnico_id).length,'Sin técnico']],lista:b.map(x=>filaBarra(x.n,plural(x.c,'equipo','equipos'),[x.c>pr*1.5&&x.c>2?'Tiene demasiado':x.c<pr*.5||!x.c?'Está libre para recibir más':'Bien'],x.c/max)),tabla:[['Técnico','Equipos'],b.map(x=>[x.n,String(x.c)])],nada:'No hay técnicos creados.',fijo:true};
+}];
+ANALISIS.enriesgo=['Trabajos que podrían atrasarse','Entrega en tres días o menos y todavía les falta, o están en pausa.',()=>{
+  const h=HOY(),l=ordenes.filter(o=>enTaller(o)&&o.estado!=='listo'&&o.prometida&&o.prometida>=h).map(o=>{const d=diasEntre(h,o.prometida),q=PASOS.length-1-PASOS.indexOf(o.estado),p=pausaDe(o),y=[p&&'En pausa: '+(PAUSA[p.datos.motivo]||'sin motivo'),!o.tecnico_id&&'No tiene técnico',d<=3&&q>1&&`Le faltan ${q-1} pasos y quedan ${plural(d,'día','días')}`].filter(Boolean);return {o,d,y}}).filter(x=>x.y.length).sort((a,b)=>a.d-b.d);
+  return {cifras:[[l.length,'En riesgo'],[ordenes.filter(atrasada).length,'Ya atrasados']],lista:l.map(({o,d,y})=>fichita(`${ot(o)} · ${o.nombre}`,d?`En ${plural(d,'día','días')}`:'Hoy',[o.equipo,...y],abrirOrden(o))),tabla:[['Orden','Cliente','Entrega','Por qué'],l.map(({o,y})=>[ot(o),o.nombre,fechaDia(o.prometida),y.join('. ')])],nada:'Ningún trabajo está en riesgo de atrasarse.',fijo:true};
+}];
+ANALISIS.justicia=['Comparar técnicos con justicia','Compara el tiempo de cada trabajo con lo que suele tardar ese mismo tipo de equipo. Así el que recibe lo difícil no sale perdiendo.',t=>{
+  const T=o=>deEquipo(`${o.equipo} ${o.falla||''}`),todas=ordenes.filter(o=>o.estado==='entregado'&&o.entregada_en),n=new Map(Object.entries(Object.groupBy?Object.groupBy(todas,T):todas.reduce((a,o)=>((a[T(o)]??=[]).push(o),a),{})).map(([k,l])=>[k,Math.max(.25,mediaDe(l.map(diasDeTrabajo)))]));
+  const m=new Map();for(const o of entregadasDe(t))if(o.tecnico_id){const x=m.get(o.tecnico_id)||[];x.push(Math.max(.1,diasDeTrabajo(o))/n.get(T(o)));m.set(o.tecnico_id,x)}
+  const l=[...m].map(([id,x])=>[nombreDe(id),x.length,mediaDe(x)]).sort((a,b)=>a[2]-b[2]);
+  return {cifras:[[l.length,'Técnicos'],[l[0]?.[0]||'—','El más ágil para lo que recibe']],lista:l.map(([k,c,r])=>fichita(k,r<=.9?'Más rápido':r>=1.1?'Más lento':'Normal',[plural(c,'trabajo','trabajos'),`Tarda el ${Math.round(r*100)} % del tiempo normal`,c<3&&'Son pocos trabajos: todavía no es justo comparar.'])),tabla:[['Técnico','Trabajos','Del tiempo normal'],l.map(([k,c,r])=>[k,String(c),Math.round(r*100)+' %'])],nada:'No hay entregas con técnico en este periodo.'};
+}];
+ANALISIS.muerto=['Tiempo muerto','Horas que los equipos esperaron por repuestos, por el cliente o por otra causa.',t=>{
+  const l=actas.filter(a=>a.tipo==='pausa'&&!a.anulado_en&&enTramo(enBogota(a.creado_en),t)).map(a=>({a,h:horasEntre(a.creado_en,a.datos.fin||new Date().toISOString())})),g=[...agrupar(l,x=>PAUSA[x.a.datos.motivo]||'Otro motivo',x=>x.h)].sort(mayorA),o=[...agrupar(l,x=>x.a.orden_id,x=>x.h)].sort(mayorA).slice(0,15).map(([id,h])=>[ordenes.find(x=>x.id===id),h]).filter(x=>x[0]),d=h=>h>=48?`${unDecimal(h/24)} días`:`${unDecimal(h)} horas`;
+  return {cifras:[[d(total(l,x=>x.h)),'Tiempo perdido'],[g[0]?.[0]||'—','La causa principal']],lista:[...g.map(([k,h])=>filaBarra(k,d(h),[],h/g[0][1])),...o.map(([x,h])=>fichita(`${ot(x)} · ${x.equipo}`,d(h),[x.nombre],abrirOrden(x)))],tabla:[['Causa','Horas'],g.map(([k,h])=>[k,unDecimal(h)])],nada:'No hay pausas anotadas en este periodo.'};
+}];
+ANALISIS.quecambio=['¿Qué cambió desde ayer?','Compara hoy con ayer y muestra solo lo que es distinto.',()=>{
+  const h=HOY(),y=suma(h,-1),n=(l,f)=>[l.filter(x=>f(x)===h),l.filter(x=>f(x)===y)],ing=ingresos(),dia=k=>x=>x[k]&&enBogota(x[k]),v=ordenes.filter(o=>o.estado!=='anulado');
+  const F=[['Equipos recibidos',...n(v,dia('creada_en')).map(l=>l.length)],['Equipos entregados',...n(v,dia('entregada_en')).map(l=>l.length)],['Dinero que entró',...n(ing,diaDe).map(l=>total(l)),1],['Gastos',...n(gastos.filter(g=>!g.anulado_en),g=>g.fecha).map(l=>total(l)),1],['Pedidos',...n(pedidos,dia('creado_en')).map(l=>l.length)],['Visitas del día',...n(visitas.filter(x=>x.estado!=='cancelada'),x=>x.fecha).map(l=>l.length)],['Equipos atrasados',v.filter(atrasada).length,v.filter(o=>enTaller(o)&&o.prometida&&o.prometida<y).length],['Opiniones',...n(calificaciones,dia('creado_en')).map(l=>l.length)]].filter(x=>x[1]!==x[2]);
+  const P=(n,d)=>d?pesos(n):String(n);
+  return {cifras:[[F.length,'Cosas distintas']],lista:F.map(([t,a,b,d])=>fichita(t,(a>b?'Subió ':'Bajó ')+P(Math.abs(a-b),d),[`Hoy: ${P(a,d)}`,`Ayer: ${P(b,d)}`])),tabla:[['Dato','Hoy','Ayer'],F.map(([t,a,b,d])=>[t,P(a,d),P(b,d)])],nada:'Todo va igual que ayer.',fijo:true};
+}];
+ANALISIS.mejormes=['Comparar con su mejor mes','Pone el mes actual al lado del mes en que más dinero entró en dos años.',()=>{
+  const h=HOY().slice(0,7),m=new Map();for(const p of ingresos()){const k=diaDe(p).slice(0,7);if(k>=suma(HOY(),-730).slice(0,7))m.set(k,(m.get(k)||0)+p.valor)}
+  const b=[...m].filter(x=>x[0]!==h).sort(mayorA)[0];if(!b)return {cifras:[],lista:[],tabla:[['Dato','Valor'],[]],nada:'Se necesita al menos un mes completo con ingresos.',fijo:true};
+  const de=k=>{const o=ordenes.filter(x=>x.estado!=='anulado'&&enBogota(x.creada_en).startsWith(k)),e=ordenes.filter(x=>x.estado==='entregado'&&x.entregada_en&&enBogota(x.entregada_en).startsWith(k));return {'Dinero que entró':m.get(k)||0,'Equipos recibidos':o.length,'Equipos entregados':e.length,'Valor promedio por orden':Math.round(mediaDe(e.filter(x=>x.valor).map(x=>x.valor))),'Clientes distintos':new Set(o.map(quien)).size,'Ventas de mostrador':ventas().filter(x=>enBogota(x.creado_en).startsWith(k)).length,'Gastos':total(gastos.filter(x=>!x.anulado_en&&x.fecha.startsWith(k)))}},A=de(h),B=de(b[0]),P=(k,n)=>/Dinero|Valor|Gastos/.test(k)?pesos(n):numero(n),N=mayus(new Date(b[0]+'-15').toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'}));
+  return {cifras:[[N,'Su mejor mes'],[corto(b[1]),'Entró ese mes'],[cienDe(A['Dinero que entró'],b[1])+' %','Lleva este mes']],lista:Object.keys(A).map(k=>filaBarra(k,P(k,A[k]),[`${N}: ${P(k,B[k])}`],B[k]?A[k]/B[k]:0)),tabla:[['Dato','Este mes',N],Object.keys(A).map(k=>[k,P(k,A[k]),P(k,B[k])])],fijo:true};
+}];
+TEMAS_ANALISIS.Dinero.push('porservicio','conperdida','sincobrar','anticipos','gastoraro','banco','quecambio','mejormes');
+TEMAS_ANALISIS['Ventas y clientes'].push('embudo','vidacliente','pesan','promocion','municipiosnuevos','aniversarios','vozcliente');
+TEMAS_ANALISIS.Inventario.push('apartado','contarprimero','portecnicousa','asegurado','compraanual','unproveedor');
+TEMAS_ANALISIS.Taller.push('capacidad','enriesgo','justicia','muerto');temasAnalisis();
+const verAnalisis=k=>{ver('analisis');analisisDe=k;pintarAnalisis();scrollTo(0,0)};
+
+// ---------- Calculadoras ----------
+Object.assign(CALCULA,{
+  'Contratar a otra persona':[['c:Lo que cuesta al mes (pesos)','e:Trabajos que haría al mes','g:Lo que deja cada trabajo (pesos)'],v=>{if(!(v.c>0&&v.g>0))return falta1('Escriba el costo y lo que deja cada trabajo.');const q=v.e*v.g-v.c;return [['Para pagarse debe hacer',`${numero(Math.ceil(v.c/v.g))} trabajos al mes`],[q<0?'Le faltaría al mes':'Le quedaría al mes',pesos(Math.abs(q))],['Hoy entregan',`${unDecimal(porSemana()*4.3)} trabajos al mes`]]}],
+  'Fabricar o comprar':[['m:Material (pesos)','h:Horas de torno','v:Valor de la hora (pesos)','o:Otros costos (pesos)','p:Precio del proveedor (pesos)','n:Cuántas piezas'],v=>{if(!(v.p>0&&v.m+v.h*v.v>0))return falta1('Escriba el precio del proveedor y los costos del torno.');const f=v.m+v.h*v.v+v.o,n=v.n||1;return [['Fabricar una',pesos(Math.round(f))],['Comprar una',pesos(v.p)],['Le conviene',f<v.p?'Fabricarla':f>v.p?'Comprarla':'Cuesta lo mismo'],['Ahorra',pesos(Math.round(Math.abs(f-v.p)*n))]]}],
+});
+TEMACALC['Negocio']=['Contratar a otra persona','Fabricar o comprar',...['Costo real de un empleado','En cuánto se paga una máquina','Costo de una hora de máquina'].filter(k=>{for(const l of Object.values(TEMACALC)){const i=l.indexOf(k);if(i>=0)l.splice(i,1)}return CALCULA[k]})];
+
+// ---------- Mensaje a los dueños de una marca ----------
+function mensajeMarca(){
+  const m=[...agrupar(ordenes.filter(o=>o.estado!=='anulado'&&o.marca?.trim()),o=>mayus(plano(o.marca.trim())))].sort(mayorA);if(!m.length){tostar('Las órdenes todavía no tienen marca.');return}
+  const s=el('select',{},...m.map(([k,n])=>el('option',{value:k,textContent:`${k} (${n})`}))),t=el('textarea',{rows:4,maxLength:600,value:'Tenemos repuestos y mantenimiento para su máquina. ¿Le agendamos una revisión?'}),c=el('div',{className:'lista'});
+  const pinta=()=>{const u=new Map();for(const o of ordenes)if(o.marca&&mayus(plano(o.marca.trim()))===s.value&&celular(o.telefono))u.set(celular(o.telefono),o);c.replaceChildren(...[...u.values()].slice(0,80).map(o=>fichita(o.nombre,'',[[o.equipo,o.modelo].filter(Boolean).join(' ')],wa(o.telefono,`Hola, ${o.nombre}. Le escribimos de TODOHIDRAULICOS. ${t.value.trim()}`))))};
+  s.addEventListener('change',pinta);t.addEventListener('input',pinta);pinta();
+  detalle('Escribir a los dueños de una marca',[],[],el('label',{},'Marca de la máquina',s),el('label',{},'Mensaje',t),el('p',{className:'nota',textContent:'WhatsApp se abre con cada cliente y usted lo envía. Escriba solo a quien aceptó recibir mensajes.'}),c);
+}
+
+// ---------- Respuestas amables para redes y Google ----------
+const AMABLE={'Opinión buena':n=>[`¡Gracias, ${n}! Nos alegra que haya quedado contento con el trabajo. Aquí lo esperamos cuando nos necesite.`,`${n}, gracias por su confianza y por tomarse el tiempo de contarlo. Se lo compartimos a todo el equipo.`],'Opinión regular':n=>[`Gracias por contarnos, ${n}. Queremos mejorar: ¿nos escribe al WhatsApp 315 854 0467 con su número de orden para revisar qué pasó?`],'Opinión mala':n=>[`${n}, lamentamos lo que pasó. Queremos revisarlo con usted hoy mismo. Escríbanos al WhatsApp 315 854 0467 con su número de orden.`,`Gracias por avisarnos, ${n}. Esa no es la atención que queremos dar. Un responsable lo va a contactar para buscar una solución.`],'Pregunta de precio':n=>[`Hola, ${n}. El precio depende del equipo y del daño. Envíenos una foto al WhatsApp 315 854 0467 y le damos un valor.`],'Pregunta de dirección u horario':n=>[`Hola, ${n}. Estamos en Neiva: Calle 2 No. 3-06 Esquina y Sede Sur, Calle 4 Sur N.º 3A-07. En todohidraulicos.vercel.app están el mapa y el horario.`]};
+function respuestasAmables(){
+  const s=el('select',{},...Object.keys(AMABLE).map(k=>el('option',{textContent:k}))),i=el('input',{maxLength:60,autocomplete:'off'}),c=el('div',{className:'lista'}),pinta=()=>c.replaceChildren(...AMABLE[s.value](i.value.trim()||'§').map(t=>{const x=mayus(t.replace(/^§, /,'').replace(/,? §/,'')),f=fichita(x,'',[],boton('Copiar',()=>navigator.clipboard.writeText(x).then(()=>tostar('Texto copiado.'),()=>tostar('No se pudo copiar.'))));return f}));
+  s.addEventListener('change',pinta);i.addEventListener('input',pinta);pinta();
+  detalle('Responder comentarios',[],[],el('label',{},'Qué escribió la persona',s),el('label',{},'Nombre',i),c);
+}
+
+// ---------- Llamada guiada ----------
+const GUIALLAMADA=['Saludar y decir su nombre y el de la empresa','Preguntar qué máquina tiene, marca y modelo','Preguntar qué está fallando y desde cuándo','Preguntar si la máquina está parada','Preguntar dónde está y si se puede traer','Ofrecer la visita técnica o el taller','Decir el siguiente paso y la hora en que lo vuelve a llamar','Confirmar el teléfono y dar las gracias'];
+function llamadaGuiada(){
+  const n=el('input',{maxLength:120,autocomplete:'off'}),q=el('textarea',{rows:3,maxLength:600}),p=el('p',{className:'nota'});p.setAttribute('role','status');const l=GUIALLAMADA.map(t=>el('input',{type:'checkbox'})),pinta=()=>{const k=l.filter(x=>x.checked).length;p.textContent=k===l.length?'Llamada completa.':`Van ${k} de ${l.length}.`};
+  l.forEach(x=>x.addEventListener('change',pinta));pinta();
+  detalle('Llamada guiada',[],[],el('label',{},'Cliente',n),el('div',{className:'lista ge-guia'},...GUIALLAMADA.map((t,i)=>el('label',{},l[i],el('span',{textContent:t})))),p,el('label',{},'Lo que dijo',q),el('div',{className:'par ajusta'},boton('Agendar la visita',()=>{X.close();altaVisita()},'fuerte'),boton('Copiar el resumen',()=>navigator.clipboard.writeText(`Llamada con ${n.value.trim()||'cliente'} · ${momento(new Date())}\n${q.value.trim()}\n${GUIALLAMADA.filter((_,i)=>!l[i].checked).map(t=>'Falta: '+t).join('\n')}`.trim()).then(()=>tostar('Resumen copiado.'),()=>tostar('No se pudo copiar.')))));
+}
+
+// ---------- Foto lista para publicar: siempre con fotos de verdad ----------
+const FECHAS_FOTO={'Sin mensaje':['',''],'Trabajo de la semana':['Trabajo de la semana','Reparado y probado en nuestro taller'],'Navidad':['Feliz Navidad','Gracias por confiar en nosotros este año'],'Año nuevo':['Feliz año nuevo','Seguimos listos para que su máquina no se detenga'],'Día del Trabajo':['Feliz Día del Trabajo','A quienes mueven el país con sus manos'],'Día del Operador':['Feliz Día del Operador','A quienes manejan la máquina todos los días'],'Aniversario de la empresa':['Celebramos un año más','Gracias a nuestros clientes'],'Horario especial':['Horario especial','Escríbanos antes de venir']};
+async function fotoParaPublicar(archivos){
+  let l;try{l=await Promise.all(archivos.slice(0,2).map(a=>dibujar(a,1600)))}catch{tostar('No se pudo leer esa foto. Use JPG o PNG.');return}
+  const W=1080,H=1080,limpia=el('canvas',{width:W,height:H}),c=el('canvas',{width:W,height:H}),g=c.getContext('2d'),tapadas=[],lg=await logoJpg(NEGRO).then(x=>createImageBitmap(new Blob([x.datos],{type:'image/jpeg'}))).catch(()=>null);
+  {const q=limpia.getContext('2d'),w=W/l.length;l.forEach((f,i)=>{const k=Math.max(w/f.width,H/f.height),sw=w/k,sh=H/k;q.drawImage(f,(f.width-sw)/2,(f.height-sh)/2,sw,sh,i*w,0,w,H)});if(l.length>1){q.fillStyle='#fff';q.fillRect(W/2-3,0,6,H)}}
+  const s=el('select',{},...Object.keys(FECHAS_FOTO).map(k=>el('option',{textContent:k,selected:l.length>1&&k==='Trabajo de la semana'}))),a=el('input',{maxLength:40,autocomplete:'off'}),b=el('input',{maxLength:70,autocomplete:'off'}),marco=el('div',{className:'nv-plano'},c),av=el('p',{className:'nota'});av.setAttribute('role','status');c.setAttribute('role','img');c.setAttribute('aria-label','Así queda la foto');
+  const chico=el('canvas',{width:12,height:12}),pinta=()=>{
+    g.drawImage(limpia,0,0);
+    for(const [x,y] of tapadas){const r=70,z=chico.getContext('2d');z.drawImage(limpia,Math.max(0,x-r),Math.max(0,y-r),r*2,r*2,0,0,12,12);g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();g.imageSmoothingEnabled=false;g.drawImage(chico,Math.max(0,x-r),Math.max(0,y-r),r*2,r*2);g.restore();g.imageSmoothingEnabled=true}
+    if(l.length>1)for(const [t,x] of [['Antes',24],['Después',W/2+24]]){g.font='700 34px system-ui,sans-serif';const w=g.measureText(t).width+36;g.fillStyle='rgba(11,15,23,.85)';g.fillRect(x,130,w,56);g.fillStyle='#fff';g.fillText(t,x+18,170)}
+    const t=a.value.trim(),d=b.value.trim();if(t||d){const q=g.createLinearGradient(0,H-420,0,H);q.addColorStop(0,'rgba(11,15,23,0)');q.addColorStop(.55,'rgba(11,15,23,.85)');q.addColorStop(1,'rgba(11,15,23,.96)');g.fillStyle=q;g.fillRect(0,H-420,W,420);let n=84;do g.font=`800 ${n}px Archivo,system-ui,sans-serif`;while(g.measureText(t).width>W-96&&(n-=4)>30);g.fillStyle='#fff';g.fillText(t,48,H-120);n=38;do g.font=`500 ${n}px system-ui,sans-serif`;while(g.measureText(d).width>W-96&&(n-=2)>18);g.fillStyle='#ffd257';g.fillText(d,48,H-56)}
+    if(lg){const w=190,h=w*lg.height/lg.width;g.fillStyle=NEGRO;g.fillRect(24,24,w+24,h+16);g.drawImage(lg,36,32,w,h)}
+    av.textContent=tapadas.length?`Tapó ${plural(tapadas.length,'parte','partes')} de la foto.`:'Toque la foto donde haya una placa o un rostro para taparlo.';
+  };
+  const pone=()=>{[a.value,b.value]=FECHAS_FOTO[s.value];pinta()};s.addEventListener('change',pone);a.addEventListener('input',pinta);b.addEventListener('input',pinta);
+  c.addEventListener('click',e=>{const r=c.getBoundingClientRect();tapadas.push([(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]);pinta()});pone();
+  const texto=()=>[a.value.trim(),b.value.trim(),'TODOHIDRAULICOS · Neiva, Huila','WhatsApp 315 854 0467 · todohidraulicos.vercel.app'].filter(Boolean).join('\n');
+  detalle('Foto para publicar',[],[],el('label',{},'Mensaje de la foto',s),marco,av,el('div',{className:'par ajusta'},boton('Quitar lo último que tapó',()=>{tapadas.pop();pinta()})),el('label',{},'Título',a),el('label',{},'Texto pequeño',b),el('div',{className:'par ajusta'},boton('Crear la foto',()=>crearArchivo(async()=>new File([await new Promise(r=>c.toBlob(r,'image/jpeg',.92))],`TODOHIDRAULICOS-${HOY()}.jpg`,{type:'image/jpeg'}),av),'fuerte'),boton('Copiar el texto',()=>navigator.clipboard.writeText(texto()).then(()=>tostar('Texto copiado.'),()=>tostar('No se pudo copiar.')))),el('p',{className:'nota',textContent:'Pida permiso al cliente antes de publicar fotos de su máquina.'}));
+}
+
+AYUDAS.push(
+  ['Clientes','Foto lista para publicar','Pone el logo, un mensaje (Navidad y otras fechas) y tapa placas o rostros. Con dos fotos arma el antes y el después.',()=>elegirArchivo('image/*',fotoParaPublicar,true),oficina],
+  ['Clientes','Responder comentarios','Respuestas amables para Google y redes, según lo que escribió la persona.',respuestasAmables,oficina],
+  ['Clientes','Llamada guiada','Las preguntas que no se pueden olvidar al hablar con un cliente.',llamadaGuiada,oficina],
+  ['Clientes','Escribir a los dueños de una marca','Un mensaje para quienes tienen esa máquina.',mensajeMarca,oficina],
+  ['Administración','Contratar a otra persona','Cuántos trabajos debe hacer para que se pague su sueldo.',()=>calculadoras('Contratar a otra persona'),jefe],
+  ['Compras','Fabricar o comprar','Compara el costo del torno con el del proveedor.',()=>calculadoras('Fabricar o comprar'),oficina],
+);
+;
+// ===== panel/flotas.js
+// Informes para empresas con varias máquinas, búsqueda con palabras normales y ajustes para usar la aplicación en el taller
+
+// ---------- Máquinas de cada empresa ----------
+const serieDe=o=>plano(o.serie||'').replace(/[^a-z0-9]/g,''),maquinaDe=o=>serieDe(o)||plano([o.equipo,o.marca,o.modelo].filter(Boolean).join(' '));
+const nombreMaquina=o=>[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')+(o.serie?` · ${o.serie}`:'');
+const maquinasDe=l=>{const m=new Map();for(const o of l)if(o.estado!=='anulado'){const k=maquinaDe(o);m.set(k,[...m.get(k)||[],o])}return [...m.values()].map(x=>x.sort((a,b)=>a.creada_en<b.creada_en?1:-1))};
+const trabajosDe=(n,i='0000',z='9999')=>ordenes.filter(o=>o.estado!=='anulado'&&plano(o.nombre)===plano(n)&&enTramo(enBogota(o.creada_en),[i,z]));
+// Días que una máquina pasó en el taller dentro del periodo
+function diasEnTaller(l,[i,z]){const d=new Set();for(const o of l){let a=enBogota(o.creada_en),b=o.entregada_en?enBogota(o.entregada_en):HOY();if(a<i)a=i;if(b>z)b=z;for(let n=0;a<=b&&n<800;n++,a=suma(a,1))d.add(a)}return d.size}
+ANALISIS.disponibilidad=['Días disponibles de cada máquina','Qué parte del periodo estuvo lista para trabajar. Solo cuenta los días que pasó en este taller.',t=>{
+  const z=t[1]>HOY()?HOY():t[1],n=Math.max(1,diasEntre(t[0],z)+1),l=maquinasDe(ordenes).map(x=>({o:x[0],d:diasEnTaller(x,[t[0],z])})).filter(x=>x.d).sort((a,b)=>b.d-a.d);
+  return {cifras:[[l.length,'Máquinas que pararon'],[l.length?cienDe(n-mediaDe(l.map(x=>x.d)),n)+' %':'—','Disponibles en promedio']],lista:l.slice(0,60).map(({o,d})=>filaBarra(nombreMaquina(o),cienDe(n-d,n)+' %',[o.nombre,`${plural(d,'día','días')} en el taller · ${plural(d*8,'hora','horas')} de trabajo perdidas, a 8 por día`],(n-d)/n)),tabla:[['Máquina','Cliente','Días parada','Disponible'],l.map(({o,d})=>[nombreMaquina(o),o.nombre,String(d),cienDe(n-d,n)+' %'])],nada:'Ninguna máquina estuvo en el taller en este periodo.'};
+}];
+ANALISIS.repetidaflota=['La misma falla en varias máquinas','Cuando una empresa tiene dos o más máquinas con el mismo problema en un año, puede ser la operación, el aceite o el repuesto.',()=>{
+  const lim=suma(HOY(),-365),m=new Map();for(const o of ordenes)if(o.estado!=='anulado'&&enBogota(o.creada_en)>=lim)for(const [k,r] of Object.entries(FALLA_DE))if(r.test(`${o.falla} ${o.diagnostico||''}`.toLowerCase())){const c=quien(o)+'|'+k,x=m.get(c)||{o,k,s:new Map()};x.s.set(maquinaDe(o),o);m.set(c,x)}
+  const l=[...m.values()].filter(x=>x.s.size>1).sort((a,b)=>b.s.size-a.s.size);
+  return {cifras:[[l.length,'Fallas repetidas'],[new Set(l.map(x=>quien(x.o))).size,'Empresas']],lista:l.slice(0,50).map(({o,k,s})=>fichita(`${o.nombre}: ${k}`,plural(s.size,'máquina','máquinas'),[...s.values()].slice(0,5).map(nombreMaquina),wa(o.telefono,`Hola, ${o.nombre}. Vimos la misma falla (${k.toLowerCase()}) en ${s.size} de sus máquinas. Queremos revisar la causa con usted. TODOHIDRAULICOS.`))),tabla:[['Empresa','Falla','Máquinas'],l.map(({o,k,s})=>[o.nombre,k,String(s.size)])],nada:'Ninguna empresa tiene la misma falla en dos máquinas.',fijo:true};
+}];
+ANALISIS.incompletosdatos=['Datos por completar','Teléfonos cortos, equipos sin serie y productos sin foto.',()=>{
+  const f=[],c=new Set();for(const o of ordenes)if(o.estado!=='anulado'){const k=quien(o);if(String(o.telefono||'').replace(/\D/g,'').length<10&&!c.has(k)){c.add(k);f.push([`${o.nombre}`,'Teléfono incompleto',o.telefono||'Sin teléfono',abrirOrden(o)])}if(enTaller(o)&&!o.serie)f.push([`${ot(o)} · ${o.equipo}`,'Sin serie o placa',o.nombre,abrirOrden(o)])}
+  for(const p of productos)if(p.activo&&!p.foto&&p.existencia>0)f.push([p.nombre,'Producto sin foto',p.codigo||'',boton('Abrir',()=>fichaProducto(p.id))]);
+  const n=t=>f.filter(x=>x[1]===t).length;return {cifras:[[n('Teléfono incompleto'),'Teléfonos'],[n('Sin serie o placa'),'Sin serie'],[n('Producto sin foto'),'Sin foto']],lista:f.slice(0,80).map(([t,q,d,b])=>fichita(t,q,[d],b)),tabla:[['Qué','Falta','Dato'],f.map(x=>x.slice(0,3))],nada:'Todo está completo.',fijo:true};
+}];
+TEMAS_ANALISIS['Ventas y clientes'].push('repetidaflota','incompletosdatos');TEMAS_ANALISIS.Taller.push('disponibilidad');temasAnalisis();
+
+// ---------- Informes en PDF para la empresa ----------
+const filaTrabajo=(o,$$)=>[fechaDia(enBogota(o.creada_en)),`${ot(o)} · ${[o.equipo,o.serie].filter(Boolean).join(' · ')}`,o.diagnostico||o.falla||'',...$$?[o.valor?pesos(o.valor):'']:[]];
+const COLS=$$=>[{t:'Fecha',w:65},{t:'Orden y máquina',w:150},{t:'Qué se encontró o se hizo',w:$$?220:300},...$$?[{t:'Valor',w:80,a:'d'}]:[]];
+async function pdfEmpresa(tipo,n,i,z){
+  const l=trabajosDe(n,i,z).sort((a,b)=>a.creada_en<b.creada_en?-1:1),M1=maquinasDe(l),plata=tipo==='trimestre'||tipo==='seguro',T={mes:'Acta mensual de servicio',trimestre:'Informe trimestral',seguro:'Informe para la aseguradora'}[tipo];if(!l.length)throw new Error('nada');
+  const {P,H,fin}=await documento(T,`${fechaDia(i)} al ${fechaDia(z)}`,[['Empresa',l[0].nombre],['Máquinas atendidas',String(M1.length)],['Servicios',String(l.length)],plata&&tiene('dinero')&&['Valor',pesos(total(l,o=>o.valor||0))]].filter(Boolean));
+  if(tipo==='seguro')for(const x of M1){H.titulo(nombreMaquina(x[0]));for(const o of [...x].reverse())H.parrafo([`${fechaDia(enBogota(o.creada_en))} · ${ot(o)}`,'Falla que reportó el cliente: '+(o.falla||'Sin anotar'),'Lo que encontró el taller: '+(o.diagnostico||'Sin anotar'),o.valor&&tiene('dinero')&&'Valor de la reparación: '+pesos(o.valor),o.entregada_en&&'Entregado el '+fechaDia(enBogota(o.entregada_en))].filter(Boolean).join('\n'))}
+  else{H.titulo('Trabajos del periodo');H.tabla(COLS(plata&&tiene('dinero')),l.map(o=>filaTrabajo(o,plata&&tiene('dinero'))))}
+  if(tipo==='trimestre'){const f=Object.entries(FALLA_DE).map(([k,r])=>[k,l.filter(o=>r.test(`${o.falla} ${o.diagnostico||''}`.toLowerCase())).length]).filter(x=>x[1]).sort(mayorA);H.titulo('Lo que más falló');H.parrafo(f.length?f.slice(0,5).map(([k,c])=>`• ${k}: ${plural(c,'vez','veces')}`).join('\n'):'No hay fallas escritas.');H.titulo('Para revisar juntos');H.parrafo([f[0]?.[1]>1&&`• ${f[0][0]} se repitió. Conviene revisar la causa en las demás máquinas.`,l.some(o=>enTaller(o))&&`• Siguen en el taller: ${l.filter(enTaller).map(ot).join(', ')}.`,'• Próximas revisiones: ______________________________'].filter(Boolean).join('\n'))}
+  if(tipo!=='seguro')firmas(P,H,['Por TODOHIDRAULICOS','Recibe por la empresa'],[miFirma()]);
+  return fin(`${T.replace(/ /g,'-')}-${plano(n).replace(/\W+/g,'-')}-${i}`);
+}
+const nombresClientes=()=>[...new Set(ordenes.filter(o=>o.estado!=='anulado').map(o=>o.nombre.trim()))].sort((a,b)=>a.localeCompare(b,'es'));
+function informeEmpresa(){
+  const h=HOY();formulario('Informe para una empresa',[['empresa','Empresa o cliente','texto',{req:true,max:120,lista:'lnombres'}],['tipo','Qué informe','lista',{de:{mes:'Acta mensual, lista para firmar',trimestre:'Reunión trimestral: gastos, fallas y recomendaciones',seguro:'Para la aseguradora: fallas y costo por máquina'}}],['desde','Desde','fecha',{req:true,valor:h.slice(0,8)+'01'}],['hasta','Hasta','fecha',{req:true,valor:h}]],async d=>{
+    if(d.hasta<d.desde)throw noVale('La fecha final va después de la inicial.');if(!trabajosDe(d.empresa,d.desde,d.hasta).length)throw noVale('Esa empresa no tiene trabajos en esas fechas. Revise el nombre.');setTimeout(()=>crearArchivo(()=>pdfEmpresa(d.tipo,d.empresa,d.desde,d.hasta),$('#fallo')),0)},{boton:'Crear PDF'});
+}
+async function pdfVender(x){
+  const o=x[0],{P,H,fin}=await documento('Historial de la máquina',fechaDia(HOY()),[['Máquina',[o.equipo,o.marca,o.modelo].filter(Boolean).join(' ')],['Serie o placa',o.serie],['Último horómetro',o.horometro!=null&&numero(o.horometro)+' horas'],['Trabajos en este taller',String(x.length)]]);
+  H.titulo('Trabajos hechos');H.tabla(COLS(false),[...x].reverse().map(y=>filaTrabajo(y,false)));H.parrafo('Este resumen solo incluye lo que se hizo en TODOHIDRAULICOS. No es un avalúo ni garantiza el estado actual de la máquina.',{t:8.5,c:GRIS});firmas(P,H,['Por TODOHIDRAULICOS'],[miFirma()]);return fin(`Historial-${(serieDe(o)||plano(o.equipo)).replace(/\W+/g,'-')}`);
+}
+function informeVender(){
+  const i=el('input',{type:'search',autocomplete:'off',placeholder:'Serie, placa, marca o cliente'}),c=el('div',{className:'lista'}),l=maquinasDe(ordenes),pinta=()=>{const q=plano(i.value.trim());c.replaceChildren(...(q.length<2?[]:l.filter(x=>plano(`${nombreMaquina(x[0])} ${x[0].nombre}`).includes(q))).slice(0,20).map(x=>fichita(nombreMaquina(x[0]),plural(x.length,'trabajo','trabajos'),[x[0].nombre],boton('Crear PDF',()=>crearArchivo(()=>pdfVender(x),X.querySelector('.fl-aviso'))))))};
+  i.addEventListener('input',pinta);const p=el('p',{className:'nota fl-aviso',textContent:'Muestra las reparaciones sin precios ni nombre del dueño. Entréguelo solo al dueño de la máquina.'});p.setAttribute('role','status');detalle('Historial para vender la máquina',[],[],el('label',{},'¿Cuál máquina?',i),p,c);
+}
+function exportarEmpresa(){formulario('Órdenes para el sistema de la empresa',[['empresa','Empresa o cliente','texto',{req:true,max:120,lista:'lnombres'}]],async d=>{
+  const l=trabajosDe(d.empresa);if(!l.length)throw noVale('Esa empresa no tiene órdenes. Revise el nombre.');const f=[['orden','fecha_recibido','fecha_entregado','estado','equipo','marca','modelo','serie','horometro','falla','diagnostico',...tiene('dinero')?['valor']:[]],...l.map(o=>[ot(o),enBogota(o.creada_en),o.entregada_en?enBogota(o.entregada_en):'',NOMBRES[o.estado]||TALLER[o.estado]||o.estado,o.equipo,o.marca||'',o.modelo||'',o.serie||'',o.horometro??'',o.falla||'',o.diagnostico||'',...tiene('dinero')?[o.valor??'']:[]])];
+  // Un texto que empieza con =, +, - o @ se volvería fórmula en Excel
+  const x=f.map(r=>r.map(v=>celdaCsv(typeof v==='string'&&/^[=+\-@\t\r]/.test(v)?"'"+v:v)).join(';')).join('\r\n');setTimeout(()=>crearArchivo(async()=>new File(['\ufeff'+x],`Ordenes-${plano(d.empresa).replace(/\W+/g,'-')}-${HOY()}.csv`,{type:'text/csv'}),$('#fallo')),0)},{boton:'Crear archivo',nota:'Sale un archivo CSV que abre en Excel y en casi cualquier programa.'})}
+
+// ---------- Preparar una reunión con un cliente ----------
+function prepararReunion(){formulario('Preparar una reunión',[['empresa','Con quién','texto',{req:true,max:120,lista:'lnombres'}]],async d=>{
+  const l=trabajosDe(d.empresa);if(!l.length)throw noVale('Ese cliente no tiene órdenes. Revise el nombre.');const o=l[0],debe=deudas().filter(x=>quien(x.o)===quien(o)),t=l.filter(enTaller),z=cotizas.filter(c=>c.estado==='enviada'&&l.some(x=>x.id===c.orden_id)),q=l.map(x=>calificaciones.find(c=>c.orden_id===x.id)).filter(Boolean),a=alertasDe(o.nombre,o.telefono),f=Object.entries(FALLA_DE).map(([k,r])=>[k,l.filter(x=>r.test(`${x.falla} ${x.diagnostico||''}`.toLowerCase())).length]).filter(x=>x[1]).sort(mayorA);
+  setTimeout(()=>detalle('Reunión con '+o.nombre,[['Trabajos',`${l.length}, el primero el ${fechaDia(l.map(x=>enBogota(x.creada_en)).sort()[0])}`],tiene('dinero')&&['Valor de sus trabajos',pesos(total(l,x=>x.valor||0))],['Debe hoy',debe.length?`${pesos(total(debe,x=>x.saldo))} en ${plural(debe.length,'orden','órdenes')}`:'Nada'],['En el taller',t.length?t.map(x=>`${ot(x)} (${TALLER[x.estado]})`).join(', '):'Nada'],['Cotizaciones sin respuesta',z.length?z.map(c=>`${cz(c)} por ${pesos(c.total)}`).join(', '):'Ninguna'],['Máquinas',maquinasDe(l).slice(0,6).map(x=>nombreMaquina(x[0])).join('; ')],['Lo que más le falla',f[0]?`${f[0][0]} (${f[0][1]})`:'Sin datos'],['Cómo ha calificado',q.length?`${unDecimal(mediaDe(q.map(c=>c.estrellas)))} de 5`:'No ha calificado'],a.length&&['Tenga en cuenta',a.join('. ')]].filter(Boolean),[boton('Escuchar',e=>leerVoz(e.currentTarget.closest('dialog').querySelector('dl').innerText)),wa(o.telefono,`Hola, ${o.nombre}. Le confirmo nuestra reunión. TODOHIDRAULICOS.`)]),0)},{boton:'Ver el resumen'})}
+
+// ---------- Buscar con palabras normales: «la bomba roja de Gigante» ----------
+const SOBRAN=new Set('la el los las de del un una que y en con para por mi su al lo se es fue ese esa esta este senor senora don dona'.split(' ')),raizDe=w=>w.replace(/(es|s)$/,'');
+function buscarNormal(){
+  const lugares=new Map(visitas.map(v=>[celular(v.telefono),v.lugar||''])),base=ordenes.map(o=>[o,[o.equipo,o.marca,o.modelo,o.serie,o.nombre,o.falla,o.diagnostico,o.accesorios,o.ubicacion,ot(o),lugares.get(celular(o.telefono))].map(x=>plano(x||''))]);
+  const i=el('input',{type:'search',autocomplete:'off',placeholder:'La bomba roja de Gigante'}),c=el('div',{className:'lista'}),pinta=()=>{
+    const q=plano(i.value).split(/[^a-z0-9-]+/).filter(w=>w.length>1&&!SOBRAN.has(w)).map(raizDe);
+    const l=q.length?base.map(([o,t])=>{const s=q.filter(w=>t.some(x=>x.includes(w)));return [o,s.length+(t[0].includes(q[0])?.5:0),s]}).filter(x=>x[1]>=Math.max(1,q.length*.5)).sort((a,b)=>b[1]-a[1]||(a[0].creada_en<b[0].creada_en?1:-1)).slice(0,15):[];
+    c.replaceChildren(...l.length?l.map(([o,,s])=>fichita(`${ot(o)} · ${o.equipo}`,NOMBRES[o.estado]||TALLER[o.estado]||'',[o.nombre,(o.falla||'').slice(0,120),s.length<q.length&&`Coincide en: ${s.join(', ')}`],abrirOrden(o))):[vacio(q.length?'No encontré ninguna orden parecida.':'Escriba como lo diría: qué era, de quién o de dónde.')])};
+  i.addEventListener('input',pinta);pinta();detalle('Buscar una orden con sus palabras',[],[],el('label',{},'¿Cuál busca?',i),c);i.focus();
+}
+
+// ---------- Lo último que abrió ----------
+let recientes=(()=>{try{return JSON.parse(sessionStorage.getItem('th-recientes'))||[]}catch{return []}})();
+const recordar=(k,id)=>{if(!id)return;recientes=[[k,id],...recientes.filter(x=>x[0]!==k||x[1]!==id)].slice(0,10);try{sessionStorage.setItem('th-recientes',JSON.stringify(recientes))}catch{}};
+{const a=fichaOrden,b=fichaProducto;fichaOrden=function(id,...x){recordar('o',id);return a(id,...x)};fichaProducto=function(id=null,...x){recordar('p',id);return b(id,...x)}}
+function verRecientes(){
+  const l=recientes.map(([k,id])=>k==='o'?(o=>o&&fichita(`${ot(o)} · ${o.equipo}`,'Orden',[o.nombre],abrirOrden(o)))(ordenes.find(o=>o.id===id)):(p=>p&&fichita(p.nombre,'Producto',[`Hay ${cuanto(p.existencia,p)}`],boton('Abrir',()=>fichaProducto(p.id))))(producto(id))).filter(Boolean);
+  detalle('Lo último que abrió',[],[],el('div',{className:'lista'},...l.length?l:[vacio('Todavía no ha abierto órdenes ni productos en esta sesión.')]));
+}
+
+// ---------- Oír la orden y oír los análisis ----------
+const enVoz=o=>[`Orden ${o.numero}. ${o.equipo} ${[o.marca,o.modelo].filter(Boolean).join(' ')}.`,`Cliente: ${o.nombre}.`,`Está en ${TALLER[o.estado]||o.estado}.`,o.falla&&`Falla: ${o.falla}.`,o.diagnostico&&`Diagnóstico: ${o.diagnostico}.`,o.prometida&&`Se prometió para el ${fecha(new Date(o.prometida),{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'})}.`,o.ubicacion&&`Está en ${o.ubicacion}.`].filter(Boolean).join(' ');
+if(window.speechSynthesis)ACCIONES_NUEVAS.push(['Oír la orden',o=>leerVoz(enVoz(o))]);
+function explicarAnalisis(){
+  const c=[...document.querySelectorAll('#cifrasanalisis > div')].map(d=>(b=>`${d.textContent.replace(b,'').trim()}: ${b}`)(d.querySelector('b')?.textContent||'')),[t,n]=ANALISIS[analisisDe],l=[...document.querySelectorAll('#lanalisis .fichita')].slice(0,3).map(a=>a.querySelector('.cabeza')?.innerText.replace(/\s+/g,' ')).filter(Boolean);
+  const x=[`${t}. ${n}`,c.length&&'Los números: '+c.join('. ')+'.',l.length&&'Primero aparece: '+l.join('. Después: ')+'.'].filter(Boolean);
+  detalle('Explicar en palabras',[],window.speechSynthesis?[boton('Escuchar',()=>leerVoz(x.join(' ')))]:[],...x.map(y=>el('p',{textContent:y})));
+}
+$('#cifrasanalisis').after(boton('Explicar en palabras',explicarAnalisis,'fl-explica'));
+
+// ---------- Modos para usar en el taller ----------
+{
+  const nuevos={guantes:['Modo para guantes','M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15'],sol:['Modo sol','M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10M12 1v3M12 20v3M1 12h3M20 12h3'],compacta:['Listas más juntas','M4 5h16M4 9h16M4 13h16M4 17h16']};let antes=$('#letragrande');
+  for(const [k,[t,d]] of Object.entries(nuevos)){const b=antes.cloneNode(true);b.id='modo'+k;b.querySelector('b').textContent=t;b.querySelector('svg').replaceChildren(svg('path',{d}));antes.after(b);antes=b;APARIENCIA[k]=['#'+b.id,t];b.addEventListener('click',()=>{const si=localStorage.getItem('th-'+k)!=='1';localStorage.setItem('th-'+k,si?'1':'0');if(k==='sol'&&si)localStorage.setItem('th-claro','1');verApariencia()})}
+  verApariencia();
+}
+AYUDAS.push(
+  ['Clientes','Informe para una empresa','Acta mensual, reunión trimestral o informe para la aseguradora, en PDF.',informeEmpresa,()=>oficina()&&tiene('equipos')],
+  ['Clientes','Historial para vender la máquina','Las reparaciones de una máquina, sin precios.',informeVender,()=>oficina()&&tiene('equipos')],
+  ['Clientes','Órdenes para el sistema de la empresa','Un archivo que la empresa sube a su programa.',exportarEmpresa,()=>oficina()&&tiene('equipos')],
+  ['Clientes','Preparar una reunión','Lo importante de un cliente en una sola hoja.',prepararReunion,()=>oficina()&&tiene('equipos')],
+  ['Taller','Buscar una orden con sus palabras','Escriba «la bomba roja de Gigante» y la encuentra.',buscarNormal,()=>tiene('equipos')],
+  ['Taller','Lo último que abrió','Vuelva a las diez órdenes o productos más recientes.',verRecientes],
+);
+;
 // ===== panel/sinred.js
 // Trabajar sin internet: recepción y ventas se guardan cifradas en este celular y se suben solas.
 // La llave sale de la contraseña de la persona: sin ella nadie puede leer lo guardado
-const SIN_RED=['recepcion','venta','inventario'],DIAS_COPIA=15;
+const SIN_RED=['recepcion','venta','inventario','ayudas'],DIAS_COPIA=15;
 let boveda=null,desconectado=false,porSubir=[],contactos=[],claveCorta=null,subiendo=false,volviendo=false,hayDatos=false;
 
 const abrirBase=()=>new Promise((si,no)=>{const r=indexedDB.open('th-sin-red',1);r.onupgradeneeded=()=>{r.result.createObjectStore('llaves',{keyPath:'de'});r.result.createObjectStore('datos',{keyPath:'de'});r.result.createObjectStore('cola',{keyPath:'id'})};r.onsuccess=()=>si(r.result);r.onerror=()=>no(r.error)});

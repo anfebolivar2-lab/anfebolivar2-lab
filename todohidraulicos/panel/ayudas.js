@@ -79,7 +79,7 @@ async function lectorCodigos(titulo,cuerpo,alLeer){
 const buscaA=$('#buscarayuda');
 function verAyudas1(){
   if(!rol||vista!=='ayudas')return;
-  const q=plano(buscaA.value.trim()),l=AYUDAS.filter(a=>(!a[4]||a[4]())&&q.split(/\s+/).every(w=>plano(a[0]+' '+a[1]+' '+a[2]).includes(w))),areas=[...new Set(l.map(a=>a[0]))];
+  const q=plano(buscaA.value.trim()),l=ayudasMias().filter(a=>q.split(/\s+/).every(w=>plano(a[0]+' '+a[1]+' '+a[2]).includes(w))),areas=[...new Set(l.map(a=>a[0]))];
   $('#temasayudas').replaceChildren(...areas.length?areas.map(a=>el('details',{className:'li-tema',open:!!q||abiertas.has('ay:'+a),ontoggle:e=>{if(!buscaA.value.trim())abiertas[e.target.open?'add':'delete']('ay:'+a)}},el('summary',{textContent:`${a} (${l.filter(x=>x[0]===a).length})`}),el('div',{className:'ay-lista'},...l.filter(x=>x[0]===a).map(x=>el('button',{type:'button',onclick:x[3]},el('b',{textContent:x[1]}),el('small',{textContent:x[2]})))))):[vacio('No hay herramientas con ese nombre.')]);
 }
 buscaA.addEventListener('input',verAyudas1);abiertas.add('ay:Taller');

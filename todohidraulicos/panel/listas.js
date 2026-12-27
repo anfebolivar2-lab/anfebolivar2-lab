@@ -192,10 +192,10 @@ function verLibro(f){
   let extra='';try{extra=g.x7.x?.(d,f)||''}catch{/* faltan datos para la cuenta */}
   return [m,[f.estado!=='activa'&&[d.como||(f.estado==='anulada'?'Quitado':'Terminado'),d.cuando&&fechaDia(d.cuando),d.respuesta].filter(Boolean).join(' · '),extra,...g.p.filter(q=>q.k!=='titulo'&&q.k!==g.dinero).map(q=>decir(q,f)),g.quien==='M'&&'Lo pidió '+(nombreDe(f.persona_id)||'alguien del equipo'),f.estado==='activa'&&f.hasta&&g.x7.aviso!=null&&cuando(f.hasta)]];
 }
-for(const [a,l] of Object.entries(MASLIBRO))(LIBRO[a]??=[]).push(...l);
+for(const [a,l] of [...Object.entries(MASLIBRO),...Object.entries(LIBRONUEVO)])(LIBRO[a]??=[]).push(...l);
 for(const [area,l] of Object.entries(LIBRO))for(const [t0,quien,modulo,uno,otros,texto,x={}] of l){
   const t=t0.toLowerCase(),p=preguntasDe(texto),dinero=p.find(q=>q.tipo==='$')?.k;
-  REGLA[t]={area,quien,modulo,p,x7:x,dinero};
+  REGLA[t]={area:SEMUDA[t]||area,quien,modulo,p,x7:x,dinero};
   FICHA[t]={uno,otros,nueva:'Agregar',nota:x.nota,campos:(f,e)=>p.map(q=>campoLibro(q,f||e)),ver:verLibro,mas:botonesLibro,propia:botonesLibro,
     arma:(d,f)=>{for(const q of p)if(q.tipo==='e'&&d[q.k]&&!/^https:\/\/[^\s<>"]+$/.test(d[q.k]))throw noVale('El enlace debe empezar por https://');const no=x.revisa?.(d,f);if(no)throw noVale(no);return t==='gastofijo'?{...d,dia:+d.hasta.slice(8)}:quien==='M'||quien==='P'?{...d,persona_id:f?.persona_id||miId}:d}};
 }
@@ -207,7 +207,7 @@ const libroCrea=t=>libroPuede(t)&&(libroEscribe(t)||REGLA[t].quien==='M');
 let listaDe='',ultimaLista=null;
 const buscaL=$('#buscarlista'),estadoL=$('#estadolista');
 const textoFicha=f=>plano([f.titulo,nombreDe(f.persona_id),...verLibro(f)[1]].filter(Boolean).join(' '));
-const abiertas=new Set(['Taller']);
+const abiertas=new Set([ORDENAREAS[0]]);
 function pintarListas(){
   if(!rol||vista!=='listas')return;
   const q=plano(buscaL.value.trim()),todas=Object.keys(REGLA).filter(libroPuede);
@@ -215,7 +215,7 @@ function pintarListas(){
   if(!listaDe){
     const halla=q?fichas.filter(f=>REGLA[f.tipo]&&f.estado!=='anulada'&&todas.includes(f.tipo)&&textoFicha(f).includes(q)).slice(0,20):[];
     $('#hallado').replaceChildren(...halla.length?[el('h2',{textContent:'Encontrado'}),...halla.map(f=>{const y=filaFicha(f);y.querySelector('.cabeza').before(el('small',{textContent:FICHA[f.tipo].otros}));return y})]:[]);
-    const grupos=Object.keys(LIBRO).map(a=>[a,todas.filter(t=>REGLA[t].area===a&&(!q||plano(FICHA[t].otros+' '+FICHA[t].uno+' '+a).includes(q)))]).filter(x=>x[1].length);
+    const grupos=[...ORDENAREAS,...Object.keys(LIBRO).filter(a=>!ORDENAREAS.includes(a))].map(a=>[a,todas.filter(t=>REGLA[t].area===a&&(!q||plano(FICHA[t].otros+' '+FICHA[t].uno+' '+a).includes(q)))]).filter(x=>x[1].length);
     $('#temaslistas').replaceChildren(...grupos.length?grupos.map(([a,l])=>el('details',{className:'li-tema',open:!!$('#buscarlista').value.trim()||abiertas.has(a),ontoggle:e=>{if($('#buscarlista').value.trim())return;abiertas[e.target.open?'add':'delete'](a)}},el('summary',{textContent:`${a} (${l.length})`}),el('div',{className:'li-botones'},...l.map(t=>{const n=deTipo(t).length,b=boton(FICHA[t].otros,()=>abrirLista(t));if(n)b.append(el('span',{className:'li-cuenta',textContent:n}));return b})))):halla.length?[]:[vacio('No hay listas con ese nombre.')]);
     return;
   }

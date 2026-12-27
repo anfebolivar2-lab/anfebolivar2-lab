@@ -64,7 +64,7 @@ const CHAT=(()=>{
   }
   const puntos=(q,claves)=>claves.split(' ').reduce((s,c)=>{const w=raiz(plano(c).replace('!',''));return s+(q.some(x=>parecida(x,w))?c.endsWith('!')?2:1:0)},0);
 
-  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,voz=false,micro=null,viva=null,calificado=false,turno=0,tram=null;const habladas=[];
+  let caja,lista,campo,pista,boton,titulo,subtitulo,paso=null,preguntas=[],tienda=null,charla=[],ia=null,voz=false,micro=null,viva=null,calificado=false,turno=0,tram=null,sabe=[],delicado=[],fallos=0;const habladas=[];
   const quieto=matchMedia('(prefers-reduced-motion:reduce)'),espera=ms=>new Promise(r=>setTimeout(r,ms));
   const boto=(t,hacer,clase='')=>{const b=nodo('button',t,clase);b.type='button';b.addEventListener('click',()=>hacer(b));return b};
   const guardar=()=>{try{sessionStorage.setItem('th-chat',JSON.stringify({abierto:!caja.hidden,charla:charla.slice(-24),viva:viva&&{llave:viva.llave,ultimo:viva.ultimo},calificado}))}catch{/* el celular no deja guardar */}};
@@ -148,6 +148,16 @@ const CHAT=(()=>{
     const m={de:'el',texto:limpio(),links,sigue,tema:temas[0]?.[0]||'otro'};anota(m);remata(b,m);pistas(sigue);abajo(b);return true;
   }
 
+  // Lo que hizo el asistente queda anotado sin datos personales, para que la empresa le enseñe
+  const apunta=(clase,t,motivo)=>{bd('asistente_anota',{p_clase:clase,p_pregunta:t.slice(0,300),p_motivo:motivo||null}).catch(()=>{})};
+  const clavesDe=t=>[...new Set(palabras(t).filter(w=>w.length>2&&!VACIAS.has(w)).map(raiz))];
+  // Busca en lo que la empresa le enseñó: la pregunta igual, o el párrafo del documento que más se parece
+  function aprendido(q){
+    let m=null;for(const d of sabe){const t=clavesDe(d.t),n=t.filter(y=>q.some(z=>parecida(z,y))).length;if(n>=Math.min(2,t.length)&&n/t.length>=.6&&(!m||n/t.length>=m[0]))m=[n/t.length+1,d.x.length>420?mejorParrafo(d.x,q)||d.x.slice(0,400):d.x]}
+    if(m)return m[1];if(q.length<2)return null;for(const d of sabe){const x=mejorParrafo(d.x,q);if(x)return x}return null;
+  }
+  function mejorParrafo(x,q){let m=null;for(const p of x.split(/\n+|(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ¿])/)){const w=clavesDe(p),n=q.filter(z=>w.some(y=>parecida(z,y))).length;if(n>=2&&n/q.length>=.6&&(!m||n>m[0]))m=[n,p.trim()]}return m&&m[1].slice(0,420)}
+  const afan=()=>charla.filter(m=>m.de==='yo').slice(-3).some(m=>/\b(rapido|urgente|afan|ya mismo|de una|corto)\b/.test(plano(m.texto)));
   async function responde(t){
     if(/^(dejarlo asi|cancelar|salir)$/.test(plano(t).trim())){paso=null;return dice('Listo. ¿Le ayudo con otra cosa?',[],INICIO)}
     if(/^buscar (un|otro) repuesto$/i.test(t)){paso=null;return repuesto('')}
@@ -164,31 +174,37 @@ const CHAT=(()=>{
     const ot=/\bot[\s-]*0*(\d{1,7})\b/i.exec(t);if(ot){paso={que:'orden',numero:+ot[1]};return dice('Escriba el teléfono que dejó al entregar el equipo.',[],['Dejarlo así'])}
     // Las preguntas que la empresa ya respondió en el panel
     const propia=preguntas.map(x=>{const w=[...new Set(palabras(x.pregunta).filter(y=>y.length>2&&!VACIAS.has(y)).map(raiz))],n=w.filter(y=>q.some(z=>parecida(z,y))).length;return [w.length?n/w.length:0,n,x]}).sort((a,b)=>b[0]-a[0])[0];
+    const quiere=INICIO.includes(t)||MENU.has(t),del=!quiere&&delicado.some(d=>{const w=clavesDe(d);return w.length&&w.every(y=>q.some(z=>parecida(z,y)))});
+    if(del){apunta('delicada',t);return dice('Esa respuesta se la da una persona del taller, para no decirle algo equivocado.',[['Preguntar por WhatsApp','wa','Hola, TODOHIDRAULICOS. '+t.slice(0,300)],LLAMAR],['Hablar con una persona'])}
+    const ens=!quiere&&q.length?aprendido(q):null;if(ens){apunta('aprendida',t);return dice(ens,[],['Cotizar','Hablar con una persona'],{tema:'pregunta'})}
     if(propia&&propia[1]>=2&&propia[0]>=.6)return dice(propia[2].respuesta,[],['Horario','Cotizar'],{tema:'pregunta'});
     // Escribió el nombre de un producto de la tienda
     if(q.length>1&&tienda?.some(x=>{const d=plano([x.nombre,x.marca,x.codigo].join(' '));return q.every(w=>d.includes(w))}))return repuesto(t);
     if(mejor?.[1][0]==='persona'&&mejor[0]>=2)return persona();
     // Los botones, la orden y las emergencias no esperan a la IA
     const fijo=INICIO.includes(t)||MENU.has(t)||FALLAS.some(x=>x[0]===t)||/^(emergencia|orden)$/.test(mejor?.[1][0])&&mejor[0]>=2;
-    if(!fijo&&await conIA(t))return;
+    if(!fijo&&await conIA(t)){fallos=0;return}
     // Nombrar la máquina o el sistema no le gana a la falla: «mi volqueta no levanta» pregunta por la falla
     const rival=temas.find(x=>!/^(maquinas|motores|hidraulico|neumatico|saludo)$/.test(x[1][0]));
     if(f[0]&&f[0]>=(rival?.[0]||0)&&!/^(horario|sedes)$/.test(mejor?.[1][0]))return verFalla(f[1]);
     // Una sola palabra floja en una pregunta larga no alcanza para responder
     if(!mejor||mejor[0]<2&&q.length>2){
       if(t.trim().length>2){try{tienda??=await bd('tienda');if(q.length&&tienda.some(x=>{const d=plano([x.nombre,x.marca,x.codigo].join(' '));return q.every(w=>w.length>2&&d.includes(w))}))return repuesto(t)}catch{/* sin conexión: sigue con la respuesta de siempre */}}
-      return dice('Eso no lo sé responder. Una persona del taller sí le puede ayudar.',[['Preguntar por WhatsApp','wa','Hola, TODOHIDRAULICOS. '+t.slice(0,300)],LLAMAR,['Dejar la pregunta','tramite:pregunta']],['Hablar con una persona',...INICIO.slice(0,4)]);
+      apunta('no_supo',t);fallos++;
+      return dice(fallos>1?'Tampoco lo sé, y no quiero hacerle perder tiempo. Lo mejor es que hable con una persona.':'Eso no lo sé responder. Una persona del taller sí le puede ayudar.',[['Preguntar por WhatsApp','wa','Hola, TODOHIDRAULICOS. '+t.slice(0,300)],LLAMAR,['Dejar la pregunta','tramite:pregunta']],['Hablar con una persona',...INICIO.slice(0,4)]);
     }
     const [,[k,,r,links=[],sigue=[]]]=mejor;
     if(k==='orden'){paso={que:'orden'};return dice('Escriba el número de la orden. Está en el recibo que le dimos: OT-0001.',[],['Dejarlo así'])}
     if(k==='repuestos')return repuesto(t);
     if(k==='persona')return persona();
     if(k==='falla')return dice('¿Qué le pasa a la máquina? Escoja lo que más se parezca o escríbalo.',[],FALLAS.map(x=>x[0]));
-    return dice(typeof r==='function'?r():r,links,sigue,{tema:/^(saludo|gracias)$/.test(k)?null:k});
+    fallos=0;const rr=typeof r==='function'?r():r;if(afan()&&rr.length>160)return dice(rr.match(/^[^.!?]+[.!?](?:[^.!?]+[.!?])?/)?.[0]||rr,links,sigue,{tema:/^(saludo|gracias)$/.test(k)?null:k});
+    return dice(rr,links,sigue,{tema:/^(saludo|gracias)$/.test(k)?null:k});
   }
   // ---------- Hablar con una persona: nombre, fila y conversación ----------
   const SINGENTE=()=>dice(`En este momento no hay nadie del taller conectado en el chat. ${horario().texto}`,[['Escribir por WhatsApp','wa'],LLAMAR,LLAMENME],INICIO.slice(0,4));
   function persona(){
+    apunta('persona',charla.filter(m=>m.de==='yo').at(-1)?.texto||'Pidió una persona');
     lista.querySelector('.pensando')?.remove();pistas([]);const f=nodo('form',null,'burbuja el pidepersona'),c=(t,n,max,g)=>{const i=document.createElement('input');i.name=n;i.required=true;i.maxLength=max;i.autocomplete=n==='nombre'?'given-name':'off';i.placeholder=g;return nodo('label',t,'',i)};
     const si=document.createElement('input');si.type='checkbox';si.required=true;si.name='si';const nota=nodo('p',null,'avisochat');nota.setAttribute('role','alert');const ok=nodo('button','Entrar a la fila');ok.type='submit';
     const ult=charla.filter(m=>m.de==='yo'&&!INICIO.includes(m.texto)).at(-1)?.texto||'',n=c('Su nombre','nombre',60,''),q=c('Qué necesita','que',300,'');q.lastChild.value=/persona|asesor|humano/i.test(ult)?'':ult;
@@ -282,7 +298,7 @@ const CHAT=(()=>{
     charla=Array.isArray(antes.charla)?antes.charla:[];calificado=!!antes.calificado;
     if(charla.length)charla.forEach(pinta);else{const h={de:'el',texto:'Hola. ¿En qué le ayudo?',sigue:INICIO};charla.push(h);pinta(h)}
     fetch('/api/asistente').then(r=>r.json()).then(r=>{ia=r.ia===true;voz=r.voz===true;verMicro();if(ia&&!viva){t.textContent='Asistente con IA';subtitulo.textContent='Responde con inteligencia artificial'}}).catch(()=>{ia=false});
-    contenido().then(c=>{preguntas=c?.preguntas||[]}).catch(()=>{});bd('tienda').then(l=>{tienda=l}).catch(()=>{});
+    contenido().then(c=>{preguntas=c?.preguntas||[]}).catch(()=>{});bd('tienda').then(l=>{tienda=l}).catch(()=>{});bd('saber_asistente').then(x=>{sabe=x?.sabe||[];delicado=x?.delicado||[]}).catch(()=>{});
     if(antes.viva?.llave){viva={llave:antes.viva.llave,ultimo:0};enVivo()}
   }
   // Un botón de la página abre el trámite: espera a que termine el saludo

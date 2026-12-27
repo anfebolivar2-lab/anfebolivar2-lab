@@ -1,7 +1,7 @@
 # Las 500 funciones nuevas de TODOHIDRAULICOS
 
-- Hechas: **467**
-- Pendientes: **18**
+- Hechas: **484**
+- Pendientes: **1** (nº 45: el código al correo necesita un servicio de correo)
 - Necesitan un equipo o un servicio pago (💲): **15**
 
 Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funciones-todohidraulicos.md`.
@@ -83,27 +83,27 @@ Van por áreas, en el mismo orden del panel. Las primeras 500 están en `funcion
 - [x] 70. Costo por hora trabajada: divide lo gastado por las horas del horómetro.
 
 ## Chat, asistente y agentes con IA
-- [ ] 71. Contestar notas de voz: el cliente manda un audio y el asistente lo pasa a texto y responde.
-- [ ] 72. Leer la foto de una placa: saca marca, modelo y serie, y los pone en el formulario.
-- [ ] 73. Reconocer la pieza en la foto: sugiere qué repuesto parece ser y pide confirmarlo.
-- [ ] 74. Resumen del chat para el vendedor: cinco renglones antes de tomar la conversación.
-- [ ] 75. Pasar a una persona: el asistente reconoce cuándo no sabe y llama al empleado indicado.
-- [ ] 76. Tono según el cliente: más corto para quien tiene afán y más explicado para quien pregunta.
-- [ ] 77. Detectar cliente molesto: pone la conversación de primera y avisa a gerencia.
-- [ ] 78. Preguntas sin respuesta: lista de lo que el asistente no supo, para que usted le enseñe.
-- [ ] 79. Enseñarle con documentos: sube un manual y el asistente responde con lo que dice.
-- [ ] 80. Respuestas aprobadas por usted: las delicadas quedan pendientes hasta que las autorice.
-- [ ] 81. Cotización en borrador: el asistente la arma con sus precios y una persona la envía.
-- [ ] 82. Agente que revisa fotos de avance: avisa si una orden lleva días sin foto nueva.
-- [ ] 83. Agente de agenda: propone cómo acomodar el día cuando se cancela una visita.
+- [x] 71. Contestar notas de voz: el cliente manda un audio y el asistente lo pasa a texto y responde.
+- [x] 72. Leer la foto de una placa: saca marca, modelo y serie, y los pone en el formulario.
+- [x] 73. Reconocer la pieza en la foto: sugiere qué repuesto parece ser y pide confirmarlo.
+- [x] 74. Resumen del chat para el vendedor: cinco renglones antes de tomar la conversación.
+- [x] 75. Pasar a una persona: el asistente reconoce cuándo no sabe y llama al empleado indicado.
+- [x] 76. Tono según el cliente: más corto para quien tiene afán y más explicado para quien pregunta.
+- [x] 77. Detectar cliente molesto: pone la conversación de primera y avisa a gerencia.
+- [x] 78. Preguntas sin respuesta: lista de lo que el asistente no supo, para que usted le enseñe.
+- [x] 79. Enseñarle con documentos: sube un manual y el asistente responde con lo que dice.
+- [x] 80. Respuestas aprobadas por usted: las delicadas quedan pendientes hasta que las autorice.
+- [x] 81. Cotización en borrador: el asistente la arma con sus precios y una persona la envía.
+- [x] 82. Agente que revisa fotos de avance: avisa si una orden lleva días sin foto nueva.
+- [x] 83. Agente de agenda: propone cómo acomodar el día cuando se cancela una visita.
 - [x] 84. Agente que busca datos incompletos: teléfonos cortos, correos malos y productos sin foto.
 - [x] 85. Explicar una gráfica: toca un gráfico y el asistente dice en palabras qué pasó.
 - [x] 86. Preparar una reunión: junta lo importante de un cliente en una hoja.
-- [ ] 87. Corregir la escritura: arregla los errores de una nota antes de mandarla al cliente.
-- [ ] 88. Traducir la conversación: el cliente escribe en inglés y usted lo lee en español.
+- [x] 87. Corregir la escritura: arregla los errores de una nota antes de mandarla al cliente.
+- [x] 88. Traducir la conversación: el cliente escribe en inglés y usted lo lee en español.
 - [x] 89. Buscar con palabras normales: «la bomba roja de Gigante» encuentra la orden correcta.
-- [ ] 90. Comparar dos cotizaciones de proveedor: lee los archivos y muestra las diferencias.
-- [ ] 91. Historial de decisiones del asistente: qué hizo, cuándo y por qué, para poder revisarlo.
+- [x] 90. Comparar dos cotizaciones de proveedor: lee los archivos y muestra las diferencias.
+- [x] 91. Historial de decisiones del asistente: qué hizo, cuándo y por qué, para poder revisarlo.
 
 ## Recepción y patio
 - [x] 92. Lista de espera del patio: quién sigue por descargar y cuánto falta.

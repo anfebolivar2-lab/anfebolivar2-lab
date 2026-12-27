@@ -722,7 +722,12 @@ const dibujoDias=()=>svg('svg',{viewBox:'0 0 24 24',width:20,height:20,'aria-hid
 for(const [k,[donde]] of Object.entries(CON_DIAS)){
   const b=boton('',()=>abrirDias(k)),x=boton('×',()=>{ponerDias(k,null);b.focus()});
   b.append(dibujoDias(),el('span'));x.setAttribute('aria-label','Quitar la fecha y ver todo');
-  barraDias[k]=el('div',{className:'verdias'},b,x);$(donde).before(barraDias[k]);pintarBarraDias(k);
+  barraDias[k]=el('div',{className:'verdias'},b,x);
+  // Va junto a los filtros de la pantalla. Si la lista tiene su propio encabezado, se queda sobre ella
+  const antes=$(donde),fila=antes.matches('.grupo')?antes.querySelector('.elegir'):antes.parentElement.id!==k?null:[...document.querySelectorAll(`#${k}>.filtros,#${k}>.elegir,#${k}>.titulo`)].filter(x=>x.compareDocumentPosition(antes)&4).at(-1);
+  if(!fila)antes.before(barraDias[k]);else if(!fila.matches('.titulo'))fila.append(barraDias[k]);
+  else{let p=fila.querySelector(':scope>.par');if(!p)fila.append(p=el('div',{className:'par'}));p.append(barraDias[k])}
+  pintarBarraDias(k);
 }
 
 // ---------- La ventana: un toque es un día; dos toques, de un día a otro ----------

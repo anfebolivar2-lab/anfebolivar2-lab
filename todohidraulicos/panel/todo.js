@@ -3662,7 +3662,7 @@ function pintarGrupos(){
 // ===== panel/servicio.js
 // Lo que llega de la página: quejas, solicitudes y la tienda de repuestos
 let pqr=[];
-const CLASEPQR={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Quiere trabajar aquí',llamada:'Pide que lo llamen',pregunta:'Pregunta para la página',volumen:'Precio por volumen',reserva:'Separar un repuesto',capacitacion:'Inscripción a capacitación',convenio:'Convenio para empresa',proveedor:'Quiere ser proveedor',maquina:'Máquina usada',consulta:'Pregunta sobre una orden',recogida:'Recogida de equipo',garantia:'Reporte de garantía',credito:'Solicitud de crédito',referido:'Cliente recomendado',video:'Videollamada',tecnico:'Calificación de una visita',traspaso:'Venta de una máquina',cierre:'Cerró su cuenta',canje:'Cambio de puntos',cancelar:'Cancelar un pedido',falla:'Falla de una máquina',avisame:'Avisar cuando llegue un producto',llegada:'Viene en camino con un equipo'},ESTADOPQR={nueva:'Sin responder',proceso:'En revisión',cerrada:'Respondida'};
+const CLASEPQR={peticion:'Petición',queja:'Queja',reclamo:'Reclamo',sugerencia:'Sugerencia',trabajo:'Quiere trabajar aquí',llamada:'Pide que lo llamen',pregunta:'Pregunta para la página',volumen:'Precio por volumen',reserva:'Separar un repuesto',capacitacion:'Inscripción a capacitación',convenio:'Convenio para empresa',proveedor:'Quiere ser proveedor',maquina:'Máquina usada',consulta:'Pregunta sobre una orden',recogida:'Recogida de equipo',garantia:'Reporte de garantía',credito:'Solicitud de crédito',referido:'Cliente recomendado',video:'Videollamada',tecnico:'Calificación de una visita',traspaso:'Venta de una máquina',cierre:'Cerró su cuenta',canje:'Cambio de puntos',cancelar:'Cancelar un pedido',falla:'Falla de una máquina',avisame:'Avisar cuando llegue un producto',llegada:'Viene en camino con un equipo',colegio:'Visita de un colegio',foto:'Pide una foto',mirar:'Quiere ver su equipo',recoger:'Viene a recoger',retomar:'Retoma un trabajo aplazado',gracias:'Le agradece a un técnico',datos:'Corregir sus datos'},ESTADOPQR={nueva:'Sin responder',proceso:'En revisión',cerrada:'Respondida'};
 const DEPQR=['peticion','queja','reclamo','sugerencia'];
 const responderPqr=q=>formulario(`${CLASEPQR[q.clase]} número ${q.numero}`,[['estado','Cómo va','lista',{de:ESTADOPQR,valor:q.estado==='nueva'?'proceso':q.estado}],['respuesta','Respuesta para la persona','largo',{max:2000,valor:q.respuesta||''}]],async d=>{
   if(d.estado==='cerrada'&&!d.respuesta)throw Object.assign(new Error('falta_respuesta'),{estado:400});
@@ -4455,6 +4455,12 @@ const LIBRO={
   ['personaweb','J',null,'Persona del equipo','Equipo que sale en la página','titulo:Nombre*|cargo:Cargo*',{nota:'Sale en «La empresa». Pida permiso a cada persona antes de publicar su nombre y su foto.',botones:f=>jefe()?[boton(f.datos.foto?'Cambiar foto':'Poner foto',()=>fotoPersona(f))]:[],x:d=>d.foto?'Con foto':'Sin foto'}],
   ['hitoweb','J',null,'Momento de la historia','Historia de la empresa','ano:Año*:n|titulo:Qué pasó*|texto:Cuéntelo en pocas palabras:T',{revisa:d=>d.ano<1950||d.ano>+HOY().slice(0,4)||d.ano%1?'Revise el año.':'',nota:'Sale en orden de año en «La empresa».'}],
   ['casoweb','J',null,'Caso de éxito','Casos de éxito','titulo:Título*|problema:El problema*:T|solucion:La solución*:T|resultado:El resultado*:T',{nota:'Sale en la página. No escriba el nombre del cliente sin su permiso.'}],
+  ['preciodesde','J',null,'Precio desde','Precios desde que salen en la página','titulo:Servicio*|valor:Desde cuánto cuesta*:$|texto:De qué depende:T',{nota:'Sale en «El taller hoy». Si no lo publica aquí, la página no muestra precios.'}],
+  ['municipioweb','J',null,'Lugar donde trabajaron','Lugares donde han trabajado','titulo:Municipio*',{nota:'Sale en el mapa de «El taller hoy». Los municipios del Huila donde terminan visitas se agregan solos.'}],
+  ['semanaweb','J',null,'Pregunta de la semana','Preguntas de la semana','titulo:La pregunta*|respuesta:La respuesta*:T|quien:Quién responde|fecha:Sale desde el:f*',{nota:'Sale en «Ayuda técnica» la más reciente. Puede dejar varias listas para las semanas que vienen.'}],
+  ['glosariofoto','J',null,'Palabra con foto','Palabras del diccionario con foto','titulo:Palabra*|texto:Qué es:T',{nota:'Guarde la palabra y después toque «Poner foto». Use una foto real tomada en el taller.',botones:f=>jefe()?[boton(f.datos.foto?'Cambiar foto':'Poner foto',()=>fotoPersona(f),f.datos.foto?'':'fuerte')]:[],x:d=>d.foto?'Con foto':'Sin foto: todavía no sale en la página'}],
+  ['estudioweb','J',null,'Material para estudiantes','Material para estudiantes','titulo:Título*|texto:De qué trata*:T|enlace:Enlace al archivo (https://…)',{revisa:d=>d.enlace&&!/^https:\/\/\S+$/.test(d.enlace)?'El enlace debe empezar por https://':'',nota:'Sale en la página «Para estudiantes».'}],
+  ['distribuyeweb','J',null,'Marca que distribuyen','Marcas que distribuyen','titulo:Marca*|texto:Qué productos*:T|documento:Documento que lo respalda*|enlace:Enlace al documento (https://…)|hasta:Vigente hasta:f',{aviso:30,revisa:d=>d.enlace&&!/^https:\/\/\S+$/.test(d.enlace)?'El enlace debe empezar por https://':'',nota:'Sale en «La empresa» mientras el documento esté vigente. Publique solo las marcas que de verdad distribuyen.'}],
   ['marcaweb','J',null,'Marca que atienden','Marcas que atienden','titulo:Marca*|texto:Qué hacen para esa marca*:T',{nota:'Sale en la página.'}],
   ['aliadoweb','J',null,'Aliado','Talleres y transportadores aliados','titulo:Nombre*|que:Qué hace*|ciudad:Ciudad',{nota:'Sale en la página. Pídale permiso antes de publicarlo.'}],
   ['cursoweb','O',null,'Capacitación','Capacitaciones abiertas al público','titulo:Curso*|hasta:Qué día es:f*|entra:Hora:h|lugar:Lugar*|cupos:Cupos:n|texto:De qué trata:T',{aviso:3,fin:'Ya se dictó',nota:'La gente se inscribe en la página hasta que se llenen los cupos.',revisa:d=>d.cupos!=null&&(d.cupos<1||d.cupos>9999||d.cupos%1)?'Los cupos van en números enteros.':'',x:(d,f)=>{const n=inscritos(f.id);return `Inscritos: ${n}${d.cupos?' de '+d.cupos:''}`}}],
@@ -5108,7 +5114,7 @@ const vistaCz=c=>c.vistas?`El cliente la abrió ${c.vistas===1?'una vez':numero(
 const condicionesDe=c=>{const d=c.condiciones||{};return [['Tiempo de entrega',d.plazo],['Garantía',d.garantia],['Forma de pago',d.pago],['Descuento por pagar pronto',d.dto&&`${numero(d.dto)} % si paga todo en los ${d.dtodias} días siguientes a la entrega`],['Preparada por',d.autores]].filter(x=>x[1])};
 function abrirCotiza(base=null,como=''){
   const o=orden1(),c=base?.condiciones||{},guardadas=(()=>{try{return JSON.parse(localStorage.getItem('th-condiciones'))||{}}catch{return {}}})();
-  FZ.reset();FZ.querySelector('.error').textContent='';$('#renglones').replaceChildren();fotosZ=[];deZ=como==='version'?{version_de:base.id,grupo:base.grupo}:como==='opcion'?{grupo:base.grupo}:{};
+  FZ.reset();FZ.querySelector('.error').textContent='';$('#renglones').replaceChildren();fotosZ=[];ponerExtrasZ(base);deZ=como==='version'?{version_de:base.id,grupo:base.grupo}:como==='opcion'?{grupo:base.grupo}:{};
   for(const i of base?.items||[null]){const r=renglon();if(i){r.querySelector('.d').value=i.d;r.querySelector('.c').value=i.c;r.querySelector('.v').value=i.v}}
   if(base){FZ.iva.value=base.iva;FZ.dias.value=base.dias;FZ.nota.value=base.nota||''}
   for(const k of ['plazo','garantia','pago'])FZ[k].value=(base?c:guardadas)[k]||'';FZ.dto.value=c.dto||'';FZ.dtodias.value=c.dtodias||'';
@@ -5145,10 +5151,12 @@ function guardarCotiza(o,items){
   const viva=cotizas.find(x=>x.orden_id===o.id&&x.estado==='enviada'&&x.nivel),grupo=nivel?deZ.grupo||viva?.grupo||crypto.randomUUID():null;
   if(nivel&&cotizas.some(x=>x.grupo===grupo&&x.estado==='enviada'&&x.nivel===nivel&&x.id!==deZ.version_de)){a.textContent=`Ya hay una opción «${OPCION[nivel]}» sin responder. Escoja otra o use «Nueva versión» en esa cotización.`;return}
   const otro=nombreDe(FZ.autor.value),condiciones=JSON.parse(JSON.stringify({plazo:t('plazo'),garantia:t('garantia'),pago:t('pago'),autores:otro?[nombreDe(miId)||miNombre,otro].filter(Boolean).join(' y ').slice(0,250):undefined,...dto?{dto,dtodias}:{}})),fotos=fotosZ.map(f=>({...f,renglon:f.renglon<items.length?f.renglon:null}));
+  const suman=extrasZ(); // antes de guardar: al guardar se vacía el formulario
   localStorage.setItem('th-condiciones',JSON.stringify({plazo:condiciones.plazo,garantia:condiciones.garantia,pago:condiciones.pago}));
   crear(FZ,'/rest/v1/cotizaciones',{orden_id:o.id,items,iva:+FZ.iva.value,dias:+FZ.dias.value,nota:FZ.nota.value.trim()||null,nivel,grupo,condiciones,...deZ.version_de?{version_de:deZ.version_de}:{}},async c=>{
     if(deZ.version_de)cotizas=cotizas.map(x=>x.id===deZ.version_de&&x.estado==='enviada'?{...x,estado:'reemplazada'}:x);
     cotizas.unshift(c);Z.close();pintarDinero();
+    if(suman.length)try{await api('POST','/rest/v1/cotizaciones_extra',suman.map(x=>({cotizacion_id:c.id,...x})))}catch{tostar('La cotización quedó guardada, pero los adicionales no. Haga una nueva versión para ponerlos.')}
     if(fotos.length)try{await api('POST','/rest/v1/cotizaciones_fotos',fotos.map(f=>({cotizacion_id:c.id,...f})))}catch{tostar('La cotización quedó guardada, pero las fotos no subieron. Haga una nueva versión para ponerlas.')}
     crearArchivo(()=>pdfCotizacion(c,o));
   });
@@ -5380,7 +5388,7 @@ const cambiarPuede=(x,luego)=>formulario('Qué puede aprobar '+x.nombre,CAMPOSPU
 async function verPortal(t){
   let c,m;try{[[c],m]=await Promise.all([api('GET','/rest/v1/portal_cuentas?select=*&telefono=eq.'+t),api('GET','/rest/v1/portal_maquinas?select=telefono,clave,datos&telefono=eq.'+t)])}catch{return}
   if(!X.open||!X.querySelector('.personas'))return;
-  const a=c?.datos||{},s=v=>String(v??'').slice(0,200),l=[['Avisarle',{whatsapp:'Por WhatsApp',llamada:'Con una llamada',correo:'Por correo'}[a.avisar]],['No molestar',a.desde&&`De ${s(a.desde)} a ${s(a.hasta)}`],['Facturar a',[a.factnombre,a.factnit,a.factcorreo,a.factdir].filter(Boolean).map(s).join(' · ')],['Aprueban dos personas',c?.dos_pasos&&'Sí'],['Responderle en',c?.respuesta_horas&&`${c.respuesta_horas} ${c.respuesta_horas===1?'hora':'horas'}`]].filter(x=>x[1]);
+  const a=c?.datos||{},s=v=>String(v??'').slice(0,200),l=[['Avisarle',{whatsapp:'Por WhatsApp',llamada:'Con una llamada',correo:'Por correo'}[a.avisar]],['No molestar',a.desde&&`De ${s(a.desde)} a ${s(a.hasta)}`],['Prefiere',[a.aceite&&'aceite '+s(a.aceite),a.color&&'pintura '+s(a.color),a.gusto&&s(a.gusto)].filter(Boolean).join(' · ')],['Facturar a',[a.factnombre,a.factnit,a.factcorreo,a.factdir].filter(Boolean).map(s).join(' · ')],['Aprueban dos personas',c?.dos_pasos&&'Sí'],['Responderle en',c?.respuesta_horas&&`${c.respuesta_horas} ${c.respuesta_horas===1?'hora':'horas'}`]].filter(x=>x[1]);
   $('#dcuerpo').append(el('div',{className:'personas'},el('h3',{textContent:'Lo que anotó el cliente'}),...l.length?l.map(([k,v])=>el('p',{textContent:`${k}: ${v}`})):[vacio('Todavía no ha puesto sus preferencias.')],
     ...m.map(x=>{const d=x.datos||{},h=Array.isArray(d.lecturas)?d.lecturas.at(-1):null;return el('p',{textContent:[s(d.apodo)||x.clave.toUpperCase(),{trabajando:'Trabajando',parada:'Parada'}[d.uso],h&&`${numero(+h.h)} horas`,Array.isArray(d.lugares)&&d.lugares.length&&s(d.lugares.at(-1).obra)].filter(Boolean).join(' · ')})}),
     boton('Tiempo acordado para responderle',()=>formulario('Tiempo de respuesta',[['horas','En cuántas horas se comprometen a responderle','numero',{req:true,min:1,max:240,valor:c?.respuesta_horas}]],async d=>{const h=Math.round(d.horas);if(c)await api('PATCH','/rest/v1/portal_cuentas?telefono=eq.'+t,{respuesta_horas:h});else await api('POST','/rest/v1/portal_cuentas',{telefono:t,respuesta_horas:h});X.close();tostar('Guardado. El cliente ve si se le cumple.')},{nota:'El cliente ve en su cuenta cuántas veces se le cumplió.'}))));
@@ -5389,7 +5397,7 @@ async function verPortal(t){
 // ---------- En el buzón ----------
 function datosPortal(q){
   if(!q.portal_id)return [];const d=q.datos||{},s=v=>String(v).slice(0,200),o=q.clave&&ordenes.find(x=>(plano(x.serie)||plano([x.equipo,x.marca,x.modelo].filter(Boolean).join(' '))).replace(/[^a-z0-9]/g,'')===plano(q.clave).replace(/[^a-z0-9]/g,''));
-  return [q.clave&&'Máquina: '+(o?[o.equipo,o.marca,o.modelo,o.serie&&'serie '+o.serie].filter(Boolean).join(' '):q.clave),d.fecha&&`Para el ${fechaDia(d.fecha)}${d.hora?' a las '+s(d.hora):''}`,d.direccion&&'Dirección: '+s(d.direccion),d.contacto&&'Entrega: '+s(d.contacto),d.valor&&`Pide ${pesos(+d.valor)} a ${s(d.plazo)} días`,d.nombre&&`${q.clase==='traspaso'?'Nuevo dueño':'Persona'}: ${s(d.nombre)} · ${s(d.telefono)}`,d.puntos&&`${s(d.puntos)} puntos, que son ${pesos(+d.descuento||0)} de descuento`,d.pedido&&'Pedido PD-'+s(d.pedido).padStart(4,'0'),d.visita&&`Visita ${s(d.visita)}: ${s(d.estrellas)} de 5 estrellas`,d.parada&&'La máquina está parada',d.aprobado&&(d.aprobado==='si'?'Aprobado':'No aprobado')].filter(Boolean);
+  return [q.clave&&'Máquina: '+(o?[o.equipo,o.marca,o.modelo,o.serie&&'serie '+o.serie].filter(Boolean).join(' '):q.clave),d.fecha&&`Para el ${fechaDia(d.fecha)}${d.hora?' a las '+s(d.hora):''}`,q.clase!=='datos'&&d.direccion&&'Dirección: '+s(d.direccion),d.contacto&&'Entrega: '+s(d.contacto),d.valor&&`Pide ${pesos(+d.valor)} a ${s(d.plazo)} días`,d.nombre&&`${q.clase==='traspaso'?'Nuevo dueño':'Persona'}: ${s(d.nombre)} · ${s(d.telefono)}`,d.puntos&&`${s(d.puntos)} puntos, que son ${pesos(+d.descuento||0)} de descuento`,d.pedido&&'Pedido PD-'+s(d.pedido).padStart(4,'0'),d.renglon&&'Sobre el renglón: '+s(d.renglon),d.oc&&'Orden de la empresa: '+s(d.oc),d.quien&&'Va: '+s(d.quien),q.clase==='datos'&&['Pide cambiar',d.telefono&&'teléfono a '+s(d.telefono),d.correo&&'correo a '+s(d.correo),d.direccion&&'dirección a '+s(d.direccion)].filter(Boolean).join(' · '),d.visita&&`Visita ${s(d.visita)}: ${s(d.estrellas)} de 5 estrellas`,d.parada&&'La máquina está parada',d.aprobado&&(d.aprobado==='si'?'Aprobado':'No aprobado')].filter(Boolean);
 }
 async function fotosPortal(q){
   await intentar(async()=>{
@@ -5402,7 +5410,8 @@ async function fotosPortal(q){
 const decidir=(q,si,respuesta)=>cambiarPqr(q,{estado:'cerrada',respuesta,datos:{...q.datos,aprobado:si?'si':'no'}});
 function botonesPortal(q){
   if(!q.portal_id)return [];const l=[],d=q.datos||{};
-  if(['recogida','garantia','credito','falla'].includes(q.clase))l.push(boton('Ver fotos',()=>fotosPortal(q)));
+  if(['recogida','garantia','credito','falla','consulta'].includes(q.clase))l.push(boton('Ver fotos',()=>fotosPortal(q)));
+  l.push(...botonesCuentaMas(q));
   if((q.clase==='traspaso'||q.clase==='canje')&&!d.aprobado){
     l.push(boton('Aprobar',()=>confirm(q.clase==='traspaso'?`¿Pasar el historial de esta máquina a ${d.nombre}, teléfono ${d.telefono}? Confirme antes con las dos personas. El nuevo dueño ve los trabajos, sin valores.`:`¿Aprobar el descuento de ${pesos(+d.descuento||0)}? Aplíquelo en el próximo trabajo del cliente.`)&&intentar(()=>decidir(q,true,q.clase==='traspaso'?'Listo. El nuevo dueño ya puede ver los trabajos de esta máquina en su cuenta.':`Aprobado. Tiene ${pesos(+d.descuento||0)} de descuento en su próximo trabajo.`),'Aprobado. Ya se le avisó en su cuenta.'),'fuerte'),
       boton('No aprobar',()=>formulario('No aprobar',[['motivo','Qué le decimos al cliente','largo',{req:true,max:600}]],r=>decidir(q,false,r.motivo))));
@@ -7773,6 +7782,80 @@ function verRecibo(r){
   f.addEventListener('change',async()=>{const a=f.files[0];f.value='';if(!a||b.disabled)return;b.disabled=true;b.textContent='Leyendo… puede tardar un poco';try{verRecibo(await leerRecibo(a))}catch{tostar('No se pudo leer el recibo. Revise internet la primera vez, o escriba los datos.')}b.disabled=false;b.textContent='Leer recibo con la cámara'});
   AYUDAS.push(['Compras','Leer un recibo o factura','Tome la foto: saca los productos, el IVA y el total, y llena el gasto.',()=>{ver('gastos');scrollTo(0,0);b.focus()},()=>menuDe().includes('gastos')]);
 }
+;
+// ===== panel/cuentamas.js
+// Lo que el taller le muestra al cliente en su cuenta: fotos por etapa, adicionales en la cotización y cambios de datos
+const ETAPAFOTO={llegada:'Llegada',desarme:'Desarme',reparacion:'Reparación',prueba:'Prueba'};
+async function fotoParaCliente(archivo){
+  for(const [ancho,q] of [[900,.7],[760,.6],[600,.55],[460,.45]]){const t=(await dibujar(archivo,ancho)).toDataURL('image/jpeg',q).split(',')[1];if(t.length<=130000)return t}
+  throw noVale('Esa foto pesa mucho. Pruebe con otra.');
+}
+const lienzoB64=(t,de)=>{const c=el('canvas',{className:'fotoportal'});c.setAttribute('role','img');c.setAttribute('aria-label',de);createImageBitmap(new Blob([bytesDe(t)],{type:'image/jpeg'})).then(b=>{c.width=b.width;c.height=b.height;c.getContext('2d').drawImage(b,0,0)}).catch(()=>c.remove());return c};
+function subirParaCliente(o){
+  const i=el('input',{type:'file',accept:'image/*',multiple:true,required:true}),e=el('select'),t=el('input',{maxLength:160,autocomplete:'off'}),av=el('p',{className:'error'});av.setAttribute('role','status');
+  opciones(e,ETAPAFOTO);e.value={recibido:'llegada',diagnostico:'desarme',reparacion:'reparacion',listo:'prueba'}[o.estado]||'reparacion';
+  const b=boton('Enviar a la cuenta del cliente',async()=>{
+    const l=[...i.files];if(!l.length){av.textContent='Escoja una foto.';return}if(l.length>8){av.textContent='Máximo 8 fotos a la vez.';return}b.disabled=true;av.textContent='Subiendo…';
+    try{for(const f of l)await api('POST','/rest/v1/portal_avance',{orden_id:o.id,etapa:e.value,texto:t.value.trim()||null,imagen:await fotoParaCliente(f)});tostar(l.length===1?'Foto enviada. Ya sale en la cuenta del cliente.':'Fotos enviadas. Ya salen en la cuenta del cliente.');X.close();verDelCliente(o)}catch(x){av.textContent=mensaje(x);b.disabled=false}
+  },'fuerte');
+  return [el('label',{},'Fotos',i),el('label',{},'De qué etapa son',e),el('label',{},'Qué muestran (opcional)',t),b,av];
+}
+async function verDelCliente(o){
+  let fotos,parte=[],luego=[];
+  try{[fotos,parte,luego]=await Promise.all([api('GET',`/rest/v1/portal_avance?select=*&orden_id=eq.${o.id}&order=creada_en`),oficina()&&tiene('dinero')?api('GET','/rest/v1/portal_reparto?select=partes&orden_id=eq.'+o.id):[],oficina()&&tiene('dinero')?api('GET',`/rest/v1/portal_despues?select=*&estado=neq.quitado&orden_id=eq.${o.id}`):[]])}catch(x){tostar(mensaje(x));return}
+  const pide=pqr.filter(q=>q.orden===ot(o)&&['foto','mirar','recoger'].includes(q.clase)&&q.estado!=='cerrada');
+  detalle('Lo que ve el cliente de '+ot(o),[['Cliente',o.nombre],...parte.length?[['Pago partido',parte[0].partes.map(x=>`${x.n}: ${pesos(x.v)}`).join(' · ')]]:[]],[],
+    el('div',{className:'lista'},...pide.map(q=>fichita(CLASEPQR[q.clase],'',[q.mensaje,...datosPortal(q)],boton('Responder',()=>{X.close();responderPqr(q)}))),
+    ...luego.map(d=>fichita('Dejó para después','',d.items.map(i=>`${i.d}: ${pesos(Math.round(i.c*i.v))}`),...o.estado!=='entregado'?[boton('Cotizar de nuevo',()=>{X.close();abrirCotiza({items:d.items,iva:d.iva,dias:15,nota:'',id:null})})]:[]))),
+    el('h3',{textContent:'Mandar fotos'}),
+    ...subirParaCliente(o),
+    ...Object.entries(ETAPAFOTO).flatMap(([k,t])=>{const l=fotos.filter(f=>f.etapa===k);return l.length?[el('h3',{textContent:`${t} (${l.length})`}),...l.map(f=>el('div',{className:'fichita'},lienzoB64(f.imagen,f.texto||t),el('p',{textContent:[f.texto,momento(f.creada_en),f.oculta&&'Oculta: el cliente no la ve'].filter(Boolean).join(' · ')}),...oficina()||f.creada_por===miId?[boton(f.oculta?'Mostrar al cliente':'Ocultar al cliente',()=>intentar(()=>api('PATCH','/rest/v1/portal_avance?id=eq.'+f.id,{oculta:!f.oculta}),f.oculta?'El cliente ya la ve.':'El cliente ya no la ve.').then(ok=>{if(ok){X.close();verDelCliente(o)}}))]:[]))]:[]}));
+}
+{const b=boton('Fotos para el cliente',()=>{const o=orden1();if(o)verDelCliente(o)});b.id='ofotoscliente';$('#opreguntas').after(b)}
+
+// ---------- En el buzón ----------
+function botonesCuentaMas(q){
+  const o=q.orden&&ordenes.find(x=>ot(x)===q.orden),d=q.datos||{},l=[];
+  if(q.clase==='foto'&&o)l.push(boton('Mandar la foto',()=>verDelCliente(o),'fuerte'));
+  if(['mirar','recoger'].includes(q.clase)&&q.estado!=='cerrada')l.push(boton('Confirmar',()=>intentar(()=>cambiarPqr(q,{estado:'cerrada',respuesta:`Confirmado. Lo esperamos el ${fechaDia(d.fecha)} a las ${d.hora}.${q.clase==='recoger'?' Traiga la cédula y el código para recoger.':' Pregunte en recepción.'}`}),'Confirmado. El cliente ya lo ve en su cuenta.'),'fuerte'));
+  if(q.clase==='retomar'&&o)l.push(boton('Ver lo que dejó para después',()=>verDelCliente(o),'fuerte'));
+  if(q.clase==='datos'&&q.estado!=='cerrada'&&d.telefono)l.push(boton('Cambiar el teléfono',()=>confirm(`¿Llamó al cliente al número de siempre y confirmó que el nuevo es ${d.telefono}? Pasan juntos el historial, la cuenta y las máquinas.`)&&intentar(async()=>{try{await api('POST','/rest/v1/rpc/cambiar_telefono',{p_solicitud:q.id})}catch(x){if(/telefono_ocupado/.test(x.message))throw noVale('Ese número ya es de otro cliente. Si es la misma persona, únalos en Listas, «Clientes unidos».');throw x}setTimeout(()=>location.reload(),900)},'Teléfono cambiado.'),'fuerte'));
+  return l;
+}
+
+// ---------- Cotización: adicionales que el cliente puede sumar, y repuesto con instalación ----------
+const cajaExtrasZ=el('details',{className:'ayudaz'},el('summary',{textContent:'Adicionales que el cliente puede sumar'}),el('p',{textContent:'No entran en el total. El cliente los marca en su cuenta y el valor cambia.'}),el('div',{id:'extrasz'}));
+function renglonExtra(x={}){
+  const d=el('input',{maxLength:160,autocomplete:'off',value:x.d||''}),v=el('input',{type:'number',min:0,max:999999999,step:'any',value:x.v??''}),f=el('div',{className:'fila'},el('label',{},'Qué es',d),el('label',{},'Valor',v));
+  f.append(boton('Quitar',()=>f.remove()));f.leer=()=>({d:d.value.trim(),c:1,v:+v.value||0});$('#extrasz').append(f);return f;
+}
+$('#renglones').after(cajaExtrasZ);
+cajaExtrasZ.append(boton('Agregar adicional',()=>renglonExtra().querySelector('input').focus()));
+const extrasZ=()=>[...$('#extrasz').children].map(f=>f.leer()).filter(x=>x.d&&x.v>0).slice(0,12);
+function ponerExtrasZ(base){
+  $('#extrasz').replaceChildren();cajaExtrasZ.open=false;if(!base?.id)return;
+  api('GET','/rest/v1/cotizaciones_extra?select=d,c,v&order=id&cotizacion_id=eq.'+base.id).then(l=>{if(Z.open&&l.length&&!$('#extrasz').children.length){l.forEach(renglonExtra);cajaExtrasZ.open=true}}).catch(()=>{});
+}
+$('#otrorenglon').after(boton('Repuesto con instalación',()=>formulario('Repuesto con instalación',[['producto','Repuesto','texto',{req:true,max:110,lista:'lproductos'}],['cantidad','Cantidad','numero',{req:true,min:.01,paso:.01,valor:1}],['precio','Valor del repuesto, cada uno','numero',{req:true,min:0}],['mano','Valor de la instalación','numero',{req:true,min:0}]],d=>{
+  const p=productos.find(x=>plano(rotulo(x))===plano(d.producto)||plano(x.nombre)===plano(d.producto)),vacio1=[...$('#renglones').children].find(r=>!r.querySelector('.d').value),r=vacio1||renglon();
+  r.querySelector('.d').value=`${d.producto.slice(0,130)}, instalado`;r.querySelector('.c').value=1;r.querySelector('.v').value=Math.round(d.cantidad*d.precio+d.mano);totalZ();
+  if(p&&p.existencia<d.cantidad)setTimeout(()=>tostar(`Ojo: de ese repuesto hay ${cuanto(p.existencia,p)}.`));
+},{boton:'Poner en la cotización',nota:'El cliente ve un solo valor. La salida del repuesto se anota aparte, en la orden.'})));
+
+// ---------- Qué hay en las cuentas: máquinas paradas y desde dónde escriben por WhatsApp ----------
+ANALISIS.escribenwa=['De dónde escriben por WhatsApp','Cuántas veces tocaron cada botón de WhatsApp de la página en los últimos 60 días.',()=>({cifras:[],nada:'Toque «Ver los botones».',fijo:true,botones:[boton('Ver los botones',verBotonesWa,'fuerte')]})];
+TEMAS_ANALISIS[Object.keys(TEMAS_ANALISIS).find(k=>/client/i.test(k))||Object.keys(TEMAS_ANALISIS)[0]].push('escribenwa');
+async function verBotonesWa(){
+  let l;try{l=await api('POST','/rest/v1/rpc/visitas_de_pagina',{})}catch(e){tostar(mensaje(e));return}
+  const m=new Map();for(const x of l)if(x.ruta.startsWith('/wa/'))m.set(x.ruta,(m.get(x.ruta)||0)+x.veces);
+  const f=[...m].sort((a,b)=>b[1]-a[1]),mayor=f[0]?.[1]||1,di=t=>mayus(t.replace(/-/g,' '));
+  detalle('De dónde escriben por WhatsApp',[['Veces en total',numero(f.reduce((a,x)=>a+x[1],0))]],[],...f.length?f.map(([r,n])=>{const [,,h,p]=r.split('/');return el('div',{className:'fichita'},el('p',{textContent:`${di(p||'')} · página ${di(h)}: ${numero(n)}`}),barraDe(n/mayor))}):[vacio('Todavía no hay datos. Se empezó a contar con esta versión.')]);
+}
+async function maquinasParadas(){
+  let l;try{l=await api('GET','/rest/v1/portal_maquinas?select=telefono,clave,datos,actualizada_en&datos->>uso=eq.parada&order=actualizada_en')}catch(e){tostar(mensaje(e));return}
+  detalle('Máquinas paradas de clientes',[['Cuántas',String(l.length)]],[],...l.length?l.map(m=>{const o=ordenes.find(x=>x.telefono.replace(/\D/g,'').slice(-10)===m.telefono);return fichita(String(m.datos.apodo||m.clave.toUpperCase()).slice(0,80),`${Math.max(0,Math.floor((Date.now()-new Date(m.actualizada_en))/864e5))} días`,[o?.nombre,m.telefono],wa(m.telefono,`Hola${o?', '+o.nombre:''}. Vimos que tiene una máquina parada. ¿Quiere que vayamos a revisarla? TODOHIDRAULICOS.`))}):[vacio('Ningún cliente tiene máquinas marcadas como paradas.')]);
+}
+AYUDAS.push(['Clientes','Máquinas paradas de clientes','Las que cada cliente marcó como paradas en su cuenta, de la más antigua a la más nueva.',maquinasParadas,()=>oficina()&&tiene('clientes')]);
 ;
 // ===== panel/sinred.js
 // Trabajar sin internet: recepción y ventas se guardan cifradas en este celular y se suben solas.

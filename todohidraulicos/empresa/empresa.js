@@ -4,6 +4,7 @@
   const {$,nodo,enlace,contenido,foto}=TH,pon=(id,l)=>{if(!l.length)return;$(id+' .contenido').replaceChildren(...l);$(id).hidden=false;const s=$(`.saltos a[href="${id}"]`);if(s)s.hidden=false};
   const ficha=(t,...h)=>nodo('article',null,'bloque',nodo('h3',t),...h),p=(t,c)=>t?nodo('p',t,c):null;
   TH.comparar($('#cambios .contenido')).then(n=>{if(n){$('#cambios').hidden=false;$('.saltos a[href="#cambios"]').hidden=false}}).catch(()=>{});
+  TH.bd('taller_vivo').then(t=>pon('#distribuye',t.distribuye.map(x=>ficha(x.t,p(x.x),p(x.d&&'Documento: '+x.d),p(x.h&&'Vigente hasta el '+TH.dia(x.h)),x.u?enlace('Ver el documento',x.u):null)))).catch(()=>{});
   let c;try{c=await contenido()}catch{return}
   pon('#equipo',c.equipo.map(x=>{const f=ficha(x.nombre,p(x.cargo));if(x.foto)foto('trabajos',x.foto,'Foto de '+x.nombre,500).then(i=>f.prepend(i)).catch(()=>{});return f}));
   pon('#logros',[nodo('ol',null,'linea',...c.historia.map(x=>nodo('li',null,'',nodo('b',x.ano),nodo('span',x.titulo),p(x.texto))))].filter(()=>c.historia.length));

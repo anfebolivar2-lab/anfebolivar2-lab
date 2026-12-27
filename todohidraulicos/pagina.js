@@ -112,6 +112,12 @@ const TH=(()=>{
     una(location.pathname.replace(/^\/todohidraulicos/,'').replace(/(index)?(\.html)?\/?$/,'').toLowerCase()||'/');
     const c=(new URLSearchParams(location.search).get('c')||'').toLowerCase();if(/^[a-z0-9]{2,20}$/.test(c))una('/c-'+c);
   }
+  // Desde qué parte de la página escriben por WhatsApp. Solo suma uno, sin guardar quién fue
+  document.addEventListener('click',e=>{
+    const a=e.target.closest?.('a[href^="https://wa.me"]');if(!a||navigator.webdriver)return;const limpio=t=>plano(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24);
+    const hoja1=limpio(location.pathname.replace(/^\/todohidraulicos/,''))||'inicio',parte=limpio(a.closest('#chat')?'asistente':a.matches('.wa-fijo')?'boton-fijo':a.closest('footer')?'pie':a.closest('.utiles')?'ayudas':a.closest('section[id]')?.id||'arriba');
+    bd('contar_visita',{p_ruta:`/wa/${hoja1}/${parte}`}).catch(()=>{});
+  },true);
   if(document.readyState==='complete')setTimeout(contar,800);else addEventListener('load',()=>setTimeout(contar,800));
   if(ahorra())guardarFotos();puesto();utiles();extrana();asistente();
   if(!$('.novedades'))setTimeout(()=>novedades().catch(()=>{}),2500);

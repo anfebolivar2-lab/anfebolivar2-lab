@@ -186,7 +186,7 @@ const vistaCz=c=>c.vistas?`El cliente la abrió ${c.vistas===1?'una vez':numero(
 const condicionesDe=c=>{const d=c.condiciones||{};return [['Tiempo de entrega',d.plazo],['Garantía',d.garantia],['Forma de pago',d.pago],['Descuento por pagar pronto',d.dto&&`${numero(d.dto)} % si paga todo en los ${d.dtodias} días siguientes a la entrega`],['Preparada por',d.autores]].filter(x=>x[1])};
 function abrirCotiza(base=null,como=''){
   const o=orden1(),c=base?.condiciones||{},guardadas=(()=>{try{return JSON.parse(localStorage.getItem('th-condiciones'))||{}}catch{return {}}})();
-  FZ.reset();FZ.querySelector('.error').textContent='';$('#renglones').replaceChildren();fotosZ=[];deZ=como==='version'?{version_de:base.id,grupo:base.grupo}:como==='opcion'?{grupo:base.grupo}:{};
+  FZ.reset();FZ.querySelector('.error').textContent='';$('#renglones').replaceChildren();fotosZ=[];ponerExtrasZ(base);deZ=como==='version'?{version_de:base.id,grupo:base.grupo}:como==='opcion'?{grupo:base.grupo}:{};
   for(const i of base?.items||[null]){const r=renglon();if(i){r.querySelector('.d').value=i.d;r.querySelector('.c').value=i.c;r.querySelector('.v').value=i.v}}
   if(base){FZ.iva.value=base.iva;FZ.dias.value=base.dias;FZ.nota.value=base.nota||''}
   for(const k of ['plazo','garantia','pago'])FZ[k].value=(base?c:guardadas)[k]||'';FZ.dto.value=c.dto||'';FZ.dtodias.value=c.dtodias||'';
@@ -223,10 +223,12 @@ function guardarCotiza(o,items){
   const viva=cotizas.find(x=>x.orden_id===o.id&&x.estado==='enviada'&&x.nivel),grupo=nivel?deZ.grupo||viva?.grupo||crypto.randomUUID():null;
   if(nivel&&cotizas.some(x=>x.grupo===grupo&&x.estado==='enviada'&&x.nivel===nivel&&x.id!==deZ.version_de)){a.textContent=`Ya hay una opción «${OPCION[nivel]}» sin responder. Escoja otra o use «Nueva versión» en esa cotización.`;return}
   const otro=nombreDe(FZ.autor.value),condiciones=JSON.parse(JSON.stringify({plazo:t('plazo'),garantia:t('garantia'),pago:t('pago'),autores:otro?[nombreDe(miId)||miNombre,otro].filter(Boolean).join(' y ').slice(0,250):undefined,...dto?{dto,dtodias}:{}})),fotos=fotosZ.map(f=>({...f,renglon:f.renglon<items.length?f.renglon:null}));
+  const suman=extrasZ(); // antes de guardar: al guardar se vacía el formulario
   localStorage.setItem('th-condiciones',JSON.stringify({plazo:condiciones.plazo,garantia:condiciones.garantia,pago:condiciones.pago}));
   crear(FZ,'/rest/v1/cotizaciones',{orden_id:o.id,items,iva:+FZ.iva.value,dias:+FZ.dias.value,nota:FZ.nota.value.trim()||null,nivel,grupo,condiciones,...deZ.version_de?{version_de:deZ.version_de}:{}},async c=>{
     if(deZ.version_de)cotizas=cotizas.map(x=>x.id===deZ.version_de&&x.estado==='enviada'?{...x,estado:'reemplazada'}:x);
     cotizas.unshift(c);Z.close();pintarDinero();
+    if(suman.length)try{await api('POST','/rest/v1/cotizaciones_extra',suman.map(x=>({cotizacion_id:c.id,...x})))}catch{tostar('La cotización quedó guardada, pero los adicionales no. Haga una nueva versión para ponerlos.')}
     if(fotos.length)try{await api('POST','/rest/v1/cotizaciones_fotos',fotos.map(f=>({cotizacion_id:c.id,...f})))}catch{tostar('La cotización quedó guardada, pero las fotos no subieron. Haga una nueva versión para ponerlas.')}
     crearArchivo(()=>pdfCotizacion(c,o));
   });

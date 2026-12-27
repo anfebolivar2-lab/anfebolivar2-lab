@@ -33,12 +33,13 @@ function pintarCotizacion(c){
   hoja.replaceChildren(...otras,...nombre?[nodo('p',nombre[0].toUpperCase()+nombre.slice(1)+'.','estadito')]:[],nodo('p',`Para ${c.nombre}. Equipo: ${c.equipo}. Orden OT-${String(c.orden).padStart(4,'0')}.`),nodo('p',`Hecha el ${dia(local(c.creada))}. Válida hasta el ${dia(c.hasta)}.`),tabla,...(c.fotos||[]).length?[nodo('h2','Fotos del daño'),nodo('div',null,'danos',...c.fotos.map(f=>foto(f,c.items)))]:[],...condiciones(c),...c.nota?[nodo('p',c.nota)]:[],
     ...c.abierta?[]:[nodo('p',{aceptada:'Usted aceptó esta cotización. Ya le avisamos al taller.',rechazada:'Esta cotización no fue aceptada.',reemplazada:c.nueva?'Hay una cotización más nueva para este trabajo.':'Esta opción ya no está disponible.'}[c.estado]||'Esta cotización ya no está disponible. Escríbanos y le hacemos una nueva.','estadito'),...nueva]);
   const propia=!!(portal&&cuentaDe);forma.hidden=!c.abierta;$('#imprimir').hidden=false;forma.nombre.required=!propia;forma.nombre.parentElement.hidden=propia;
-  if(propia)hoja.prepend(nodo('p',null,'noimprime volver',tecla('Volver a mi cuenta',()=>{location.hash='cuenta='+cuentaDe})),...pasosDe(enlace));
+  tabla.after(...porPartes(c,propia));if(propia)hoja.prepend(nodo('p',null,'noimprime volver',tecla('Volver a mi cuenta',()=>{location.hash='cuenta='+cuentaDe})),...pasosDe(enlace));
 }
 const num=e=>'OT-'+String(e.orden).padStart(4,'0'),nombreEq=e=>[e.equipo,e.marca,e.modelo].filter(Boolean).join(' '),plano=t=>String(t||'').toLowerCase().replace(/[^a-z0-9ñáéíóú]/g,'');
 const pregunta=(t,texto,clase='btn')=>{const a=nodo('a',t,clase);a.href='https://wa.me/573158540467?text='+encodeURIComponent(texto);a.target='_blank';a.rel='noopener noreferrer';return a};
 const tecla=(t,hacer)=>{const b=nodo('button',t,'btn');b.type='button';b.addEventListener('click',hacer);return b};
-let cuenta=null,cuentaDe='',portal=null;
+const NADAEXTRA={fotos:{},despues:[],hechos:[],contratos:[],ahorro:null,flota:[],prestados:[],repartos:{}};
+let cuenta=null,cuentaDe='',portal=null,extra=NADAEXTRA;
 function quienRecoge(e){
   const f=nodo('form',null,'recoge'),i=nodo('input'),l=nodo('label','Quién va a recoger el equipo','',i),b=nodo('button',e.recoge?'Cambiar':'Autorizar','btn'),n=nodo('p','','aviso');n.setAttribute('role','status');
   i.name='recoge';i.required=true;i.minLength=2;i.maxLength=120;i.autocomplete='off';i.placeholder='Nombre y apellido';i.value=e.recoge||'';f.append(l,b,n);
@@ -97,12 +98,12 @@ async function verPagos(){
 }
 async function abrir(){
   $('#pagar').hidden=true;
-  const m=location.hash.match(/^#(cotizacion|cuenta)=([0-9a-f-]{36})$/i);hoja.replaceChildren();forma.hidden=true;
+  const m=location.hash.match(/^#(cotizacion|cuenta|orden)=([0-9a-f-]{36})$/i);hoja.replaceChildren();forma.hidden=true;
   if(!m){titulo('Enlace incompleto');hoja.append(nodo('p','Abra el enlace completo que le mandamos por WhatsApp.'));return}
-  titulo('Cargando…');enlace=m[2];
+  titulo('Cargando…');enlace=m[2];if(m[1]==='orden')return abrirPrestada(m[2]);
   try{
     // Si falla lo nuevo del portal, la cuenta abre igual
-    const [c,p]=await Promise.all([bd(m[1]==='cuenta'?'mi_cuenta':'ver_cotizacion',{p_enlace:enlace}),m[1]==='cuenta'?bd('mi_portal',{p_enlace:enlace}).catch(()=>null):portal]);if(enlace!==m[2])return;portal=p?.maquinas?p:null;
+    const [c,p,x]=await Promise.all([bd(m[1]==='cuenta'?'mi_cuenta':'ver_cotizacion',{p_enlace:enlace}),m[1]==='cuenta'?bd('mi_portal',{p_enlace:enlace}).catch(()=>null):portal,m[1]==='cuenta'?bd('mi_portal_mas',{p_enlace:enlace}).catch(()=>null):extra]);if(enlace!==m[2])return;portal=p?.maquinas?p:null;extra=x?.fotos?x:NADAEXTRA;
     if(!c){titulo('Enlace no disponible');hoja.append(nodo('p','Este enlace ya no funciona. Escríbanos y le mandamos uno nuevo.'));return}
     (m[1]==='cuenta'?pintarCuenta:pintarCotizacion)(c);if(m[1]!=='cuenta')bd('cotizacion_vista',{p_enlace:enlace}).catch(()=>{});if(m[1]==='cuenta'?c.equipos.some(e=>e.valor>e.pagado):c.estado==='aceptada')verPagos();$('h1').focus();scrollTo(0,0);
   }catch{titulo('No pudimos cargar la página');const b=nodo('button','Intentar de nuevo','btn');b.addEventListener('click',abrir);hoja.append(nodo('p','Revise su conexión a internet.'),b)}

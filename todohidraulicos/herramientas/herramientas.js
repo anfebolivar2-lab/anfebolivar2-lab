@@ -9,9 +9,10 @@
   calcula('#ccaudal',(v,t)=>{const D=v('diametro')*(t('u')==='in'?2.54:1),d=v('vastago')*(t('u')==='in'?2.54:1),L=v('carrera')*(t('u')==='in'?2.54:1),q=v('caudal')*(t('uq')==='gpm'?3.785:1);if(d>=D)return 'El vástago debe ser más delgado que el cilindro.';
     const A=Math.PI*D*D/4,a=A-Math.PI*d*d/4,vs=q*1000/60/A,vr=q*1000/60/a;return `Sale a ${num(vs)} cm por segundo: ${num(L/vs)} segundos en todo el recorrido.\nEntra a ${num(vr)} cm por segundo: ${num(L/vr)} segundos.\nAceite que necesita para salir: ${num(A*L/1000)} litros.`});
   calcula('#cpotencia',(v,t)=>{const q=v('caudal')*(t('uq')==='gpm'?3.785:1),p=v('presion')*(t('up')==='psi'?.0689476:1),kw=q*p/600/(v('ef')/100);return `Necesita un motor de ${num(kw/.7457)} HP (${num(kw)} kW).\nEscoja el tamaño comercial que sigue hacia arriba.`});
-  // Diccionario
-  const Q=$('#buscapalabra'),L=$('#palabras'),pinta=()=>{const q=plano(Q.value.trim()),l=PALABRAS.filter(p=>plano(p.join(' ')).includes(q));L.replaceChildren(...l.flatMap(([t,d])=>[nodo('dt',t),nodo('dd',d)]));$('#nohay').hidden=!!l.length};
-  const pide=new URLSearchParams(location.search).get('palabra');if(pide)Q.value=pide.slice(0,40);Q.addEventListener('input',pinta);pinta();
+  // Diccionario. La empresa puede poner la foto de la pieza real de cada palabra; se baja al tocar «Ver la pieza»
+  let conFoto=[];const fotoDe=t=>{const x=conFoto.find(y=>plano(y.p)===plano(t));if(!x)return null;const s=nodo('span',null,'junto'),b=boton('Ver la pieza',async()=>{b.disabled=true;try{const c=await TH.foto('trabajos',x.f,'Foto de '+t,700);s.replaceChildren(nodo('span',null,'fotopalabra',c),...x.t?[nodo('small',x.t)]:[])}catch{b.disabled=false;b.textContent='No cargó. Reintentar'}});s.append(' ',b);return s};
+  const Q=$('#buscapalabra'),L=$('#palabras'),pinta=()=>{const q=plano(Q.value.trim()),l=PALABRAS.filter(p=>plano(p.join(' ')).includes(q));L.replaceChildren(...l.flatMap(([t,d])=>[nodo('dt',t),nodo('dd',d,'',fotoDe(t))]));$('#nohay').hidden=!!l.length};
+  const pide=new URLSearchParams(location.search).get('palabra');if(pide)Q.value=pide.slice(0,40);Q.addEventListener('input',pinta);pinta();TH.bd('taller_vivo').then(t=>{conFoto=t.glosario;for(const x of conFoto)if(!PALABRAS.some(p=>plano(p[0])===plano(x.p)))PALABRAS.push([x.p,x.t||'']);PALABRAS.sort((a,b)=>a[0].localeCompare(b[0]));pinta()}).catch(()=>{});
   // Prueba: el orden de las respuestas cambia cada vez
   const PRUEBA=[
     ['El aceite del tanque se ve lechoso. ¿Qué puede ser?','Le entró agua o aire','Está recién cambiado','Le falta color',"El aceite sano se ve claro. Lechoso quiere decir agua o burbujas de aire."],

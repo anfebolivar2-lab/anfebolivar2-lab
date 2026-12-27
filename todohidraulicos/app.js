@@ -430,4 +430,11 @@ const verNovedades=async()=>{
     novedades.append(c);novedades.hidden=false;
   }catch{/* sin conexión: la página sigue igual */}
 };
+// Saludo según la hora de Colombia, con lo que más se pide a esa hora
+{
+  const h=new Date(Date.now()-5*36e5).getUTCHours(),s=document.querySelector('#saludo'),dice=h<5||h>=19?'Buenas noches':h<12?'Buenos días':'Buenas tardes',NOM={cilindros:['reparar cilindros','sistemas-hidraulicos'],bombas:['revisar bombas','sistemas-hidraulicos'],mangueras:['armar mangueras','repuestos'],motores:['arreglar motores','motores-diesel'],neumatica:['arreglar sistemas de aire','sistemas-neumaticos'],maquinado:['maquinar piezas','maquinado'],mantenimiento:['hacer mantenimiento','maquinaria-pesada']};
+  s.textContent=dice+'.';
+  const pedir=()=>bd('taller_vivo',{}).then(t=>{const k=NOM[t.hora||t.pedidos[0]?.s];if(!k)return;const a=document.createElement('a');a.href='/todohidraulicos/servicios/'+k[1];a.className='subraya';a.textContent=k[0];s.replaceChildren(`${dice}. ${t.hora?'A esta hora':'Este mes'} lo que más nos piden es `,a,'.')}).catch(()=>{});
+  if(document.readyState==='complete')pedir();else addEventListener('load',()=>setTimeout(pedir,600));
+}
 if(document.readyState==='complete')verNovedades();else addEventListener('load',()=>setTimeout(verNovedades,300));

@@ -43,3 +43,5 @@ function convertir(){
   da.textContent=`${n2(v,4)} ${a[0]} = ${n2(r,Math.abs(r)<10?4:2)} ${b[0]}`;
 }
 con.addEventListener('input',e=>{if(e.target===E.que)unidades();convertir()});con.addEventListener('submit',e=>e.preventDefault());unidades();convertir();
+// La pregunta de la semana la escoge la empresa en el panel
+TH.bd('taller_vivo').then(({semana:q})=>{if(!q?.r)return;$('.semana').replaceChildren(TH.nodo('h3',q.p),TH.nodo('p',q.r),TH.nodo('small',[q.q&&'Responde '+q.q,TH.dia(q.f)].filter(Boolean).join(' · ')));$('#semana').hidden=false}).catch(()=>{});

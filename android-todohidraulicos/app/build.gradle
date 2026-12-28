@@ -1,0 +1,43 @@
+plugins { id 'com.android.application' }
+
+// La llave de firma no está en el repositorio: la guarda el dueño. Sin ella se arma un APK sin firmar.
+def firma = new Properties()
+def archivo = System.getenv('TH_FIRMA')
+if (archivo) new File(archivo).withInputStream { firma.load(it) }
+
+android {
+    namespace 'co.todohidraulicos.panel'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'co.todohidraulicos.panel'
+        minSdk 24
+        targetSdk 36
+        versionCode 4
+        versionName '1.3'
+    }
+    signingConfigs {
+        if (archivo) dueno {
+            storeFile new File(firma.archivo)
+            storeType 'PKCS12'
+            storePassword firma.clave
+            keyAlias 'todohidraulicos'
+            keyPassword firma.clave
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (archivo) signingConfig signingConfigs.dueno
+        }
+    }
+}
+
+android.testOptions.unitTests.includeAndroidResources = true
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

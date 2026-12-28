@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="recepcion" android:icon="@mipmap/icono" android:shortcutShortLabel="@string/recibir">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://todohidraulicos.vercel.app/panel?app=4&amp;ir=recepcion"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="co.todohidraulicos.panel" />
+    </shortcut>
+    <shortcut android:shortcutId="venta" android:icon="@mipmap/icono" android:shortcutShortLabel="@string/vender">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://todohidraulicos.vercel.app/panel?app=4&amp;ir=venta"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="co.todohidraulicos.panel" />
+    </shortcut>
+    <shortcut android:shortcutId="taller" android:icon="@mipmap/icono" android:shortcutShortLabel="@string/taller">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://todohidraulicos.vercel.app/panel?app=4&amp;ir=taller"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="co.todohidraulicos.panel" />
+    </shortcut>
+    <shortcut android:shortcutId="agenda" android:icon="@mipmap/icono" android:shortcutShortLabel="@string/agenda">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://todohidraulicos.vercel.app/panel?app=4&amp;ir=agenda"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:targetPackage="co.todohidraulicos.panel" />
+    </shortcut>
+</shortcuts>

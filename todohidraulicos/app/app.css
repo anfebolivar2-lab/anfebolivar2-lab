@@ -1,0 +1,20 @@
+@font-face{font-family:'Archivo TH';src:url('/todohidraulicos/fuentes/archivo-800.woff2') format('woff2');font-weight:800;font-display:swap}
+:root{--bg:#0b0f17;--panel:#131b27;--yellow:#f5b301;--white:#f4f5f7;--muted:#b4bdc9;--line:#303945;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font:17px/1.6 Arial,Helvetica,sans-serif}
+h1,h2{margin:0;font-family:'Archivo TH',Arial,sans-serif;font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}h3{margin:0;font-size:18px;line-height:1.35}p{margin:0;color:var(--muted)}a{color:var(--yellow);text-underline-offset:4px}img{display:block;max-width:100%;height:auto}ul,ol{margin:0;padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--white);outline-offset:3px;border-radius:4px}
+.ancho{width:min(1120px,100% - 40px);margin-inline:auto}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(20px,(100% - 1120px)/2);border-bottom:1px solid var(--line)}.marca img{width:110px}.barra nav{display:flex;gap:22px}.barra nav a{padding:10px 0;color:var(--white)}
+.icono{width:104px;border-radius:26px}
+.portada{background:radial-gradient(120% 90% at 100% 0,#4a3506,transparent 60%),linear-gradient(#151d2a,var(--bg))}.portada .ancho{padding-block:56px 64px}.portada h1{margin:26px 0 16px;font-size:clamp(20px,7.5vw,62px)}.portada p{max-width:34em;font-size:19px}.celular{display:none}
+.botones{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.boton{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:12px 26px;border:1px solid var(--yellow);border-radius:14px;color:var(--yellow);font-weight:700;text-align:center;text-decoration:none}.boton:hover{background:#f5b3011f}.lleno,.lleno:hover{background:var(--yellow);color:#11151b}.lleno:hover{background:#ffc62e}
+main>section.ancho{padding-block:56px}main>section.ancho+section.ancho{border-top:1px solid var(--line)}h2{margin-bottom:12px;font-size:clamp(26px,3.6vw,38px)}
+.cosas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:26px}.cosas li{padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.cosas svg,.que svg{color:var(--yellow)}.cosas h3{margin:12px 0 6px}
+.pantallas{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}figure{margin:0}.pantallas img{border:1px solid var(--line);border-radius:18px}figcaption{margin-top:10px;color:var(--muted)}
+.preguntas{display:grid;gap:10px;margin-top:22px;max-width:760px}details{border:1px solid var(--line);border-radius:14px;background:var(--panel)}summary{padding:16px 20px;font-weight:700;cursor:pointer}details p{padding:0 20px 18px}
+footer{padding-block:28px 48px;border-top:1px solid var(--line)}
+.bajar{display:grid;justify-items:center;gap:18px;padding:40px 20px 60px;background:radial-gradient(90% 520px at 50% 0,#4a3506,transparent);text-align:center}.bajar>*{width:min(560px,100%)}.bajar>a:first-child{width:auto}.bajar h1{font-size:clamp(24px,7.4vw,40px)}.bajar .boton{min-height:64px;font-size:18px}.nota{font-size:15px}
+.cuadro{padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:left}.cuadro h2{margin-bottom:18px;font-size:22px}.que{display:grid;gap:18px}.que li{display:flex;gap:16px}.que svg{flex:none;margin-top:2px}.que h3{font-size:17px}.que p{font-size:15px}ol{display:grid;gap:12px;padding-left:24px;list-style:decimal}ol+.nota{margin-top:18px}
+@media(min-width:900px){.portada h1{font-size:min(5.2vw,60px)}.portada .ancho{display:grid;grid-template-columns:1.3fr 1fr;gap:60px;align-items:center;padding-bottom:0}.portada .ancho>div{padding-bottom:64px}.celular{display:block;justify-self:center;width:320px;height:520px;object-fit:cover;object-position:top;border:8px solid #05070b;border-bottom:0;border-radius:36px 36px 0 0}}
+@media(max-width:700px){.pantallas{grid-template-columns:1fr 1fr;gap:14px}.boton{width:100%}main>section.ancho{padding-block:44px}.portada .ancho{padding-block:36px 44px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

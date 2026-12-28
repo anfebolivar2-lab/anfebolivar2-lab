@@ -1,2 +1,11 @@
 node_modules
 .vercel
+
+# Claves y firmas: nunca se suben
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem

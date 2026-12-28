@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Todohidraulicos</string>
+    <string name="enlace_pagina" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://todohidraulicos.vercel.app\"}}]</string>
+    <string name="panel" translatable="false">https://todohidraulicos.vercel.app/panel?app=4</string>
+    <string name="recibir">Recibir equipo</string>
+    <string name="vender">Vender</string>
+    <string name="taller">Taller</string>
+    <string name="agenda">Agenda</string>
+    <string name="tarjeta_que">El taller y las ventas del día, sin abrir la aplicación</string>
+    <string name="tarjeta_vacia">Abra la aplicación y entre para ver el taller aquí.</string>
+    <string name="compartir" translatable="false">{\"action\":\"https://todohidraulicos.vercel.app/panel?compartir=1\",\"method\":\"POST\",\"enctype\":\"multipart/form-data\",\"params\":{\"title\":\"titulo\",\"text\":\"texto\",\"files\":[{\"name\":\"fotos\",\"accept\":[\"image/*\"]}]}}</string>
+    <color name="oro">#F5B301</color>
+    <color name="fondo">#0B0F17</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:statusBarColor">@color/fondo</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+    </style>
+    <style name="Boton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/boton</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">#0B0F17</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

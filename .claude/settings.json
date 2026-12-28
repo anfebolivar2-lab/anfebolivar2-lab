@@ -1,13 +1,20 @@
 {
+  "enabledPlugins": {
+    "codex@openai-codex": true,
+    "ory-agent-plugin@ory-agent-plugins": true
+  },
   "extraKnownMarketplaces": {
     "openai-codex": {
       "source": {
         "source": "github",
         "repo": "openai/codex-plugin-cc"
       }
+    },
+    "ory-agent-plugins": {
+      "source": {
+        "source": "directory",
+        "path": "/root/.config/ory-agent-plugins/claude-code"
+      }
     }
-  },
-  "enabledPlugins": {
-    "codex@openai-codex": true
   }
 }
